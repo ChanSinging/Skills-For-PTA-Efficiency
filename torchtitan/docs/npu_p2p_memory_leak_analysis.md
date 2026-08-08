@@ -47,13 +47,15 @@ allocated 在 step 之间的 **baseline 线性增长**，确认有泄漏。
 
 ### 2.3 定位泄漏形状
 
+**流程**: _gc_scan()（line 114）遍历 gc.get_objects()，把所有 NPU tensor 按 (shape, dtype) 分组统计 (count, total_bytes)。得到当前堆里每种形状有多少个。
 **手段**：`gc.get_objects()` 全量扫描，按 `(shape, dtype)` 分组统计 count 和 total_bytes。在 step 2→3 各采样一次做 diff，找出 count 增长 ≥4 的 shape：
 
 ```python
 def _gc_scan():
     torch.npu.synchronize()
     gc.collect()
-    groups = collections.defaultdict(lambda: [0, 0])  # key → (count, total_bytes)
+    groups = collections.defaultdict(lambda: [0, 0])  
+    # key → (count, total_bytes) 取4是因为p2p接受buffer：pp=2, microbatch=4, fwd+backward,总共16个revc每一个步，而且排序是按照delta张量个数增量来排的，取5刚好能覆盖top-5的主要的张量。它的张量有fwd/bwd的hidden state（pp stage中传递）,positions等。从泄露内存占用来看，fwd/bwd复符合要求
     for obj in gc.get_objects():
         if type(obj) is not torch.Tensor or obj.device.type != "npu":
             continue
@@ -85,9 +87,11 @@ if step in (2, 3):
 
 每步严格递增 16 个 `[1, 1024, 4096] bf16` tensor（8.4 MB/个）。
 
+
 ### 2.4 定位持有者
 
 **手段**：BFS 从 `self._stages` 遍历所有属性，追踪到 `PipelineStage.args_recv_info[*][*].buffer`
+**原因**: pipelineStage → schedule → stages 的对象图是有环，递归会导致栈溢出，BFS + visited（按 id(obj)）天然处理环。用队列而不用递归也避免了深递归。对`self._stage`进行遍历，这对属于pp的特性。
 
 ```python
 def _trace_holders(stages):
@@ -124,6 +128,28 @@ grad_fn=None, requires_grad=False, is_leaf=True, _version=0
 ```
 
 纯 P2P 接收 buffer，不在 autograd 图中，不会被 `backward()` 自动释放。
+
+**结论**: 定位出来的`args_recv_info[*][*].buffer` 是持有者，不是形状； hidden state（fwd 激活 / bwd 梯度） │ 形状(2, 1024, 4096) bf16 │ 16MB │ 第一类（泄漏目标） ，占用大于1MB。从内存占用判断，精准定位。其他的比如positions也跟随schedule转发到每个stage，但是recv的buffer小于1Mb，不再考虑范围内。
+再结合qwen3 8b中是36层，每一层买内部流动的hidden states，跨stage只有stage边界的hidden state走p2p irecv，因此这个是泄露源
+
+#### 2.4.1 定位泄漏的推理链
+  1. MEM_TRACE 确认"每步泄漏"而非一次性分配
+  BEGIN/END 快照的 alloc Δ 每个 step 都增长 ~134MB（PP=2、4 微批 → 16 个 P2P 算子/步），说明存在随 step 单调累积的对象，不是冷启动缓存。这框定了问题范围：有东西每步新建、永不释放。
+
+  2. GC_SCAN 给堆做指纹
+  _gc_scan()（line 114）遍历 gc.get_objects()，把所有 NPU tensor 按 (shape, dtype) 分组统计 (count, total_bytes)。得到当前堆里每种形状有多少个。
+
+  3. GC_DIFF 两步差分，隔离"生长的形状"
+  在 step 2 和 step 3 各做一次扫描，按形状对比 count：delta = cur_cnt - prev_cnt >= 4 的 shape 就是泄漏候选（_resize_targets，取前 5 个）。这一步把嫌疑从"所有对象"缩小到具体几个张量形状——它们每步新增若干个、且从未被 GC 回收。
+
+  4. TENSOR_INV 刻画嫌疑张量
+  对匹配目标形状的张量输出 grad_fn / requires_grad / is_leaf / version / id，判断它们是 autograd 中间结果还是普通 buffer。
+
+  5. BFS 持有者追踪，锁定归属
+  _trace_holders(self._stages)（line 147，在 step 3 调用）回答"谁还引用着这些张量，导致 GC 收不掉"。从 self._stages 出发做 BFS，最终打出的路径就是根因：  stages[0].args_recv_info[0][3].buffer → tensor[4,512,2048] float32 512.0MB
+
+  6. P2P_INSPECT 印证与通信机制的关联
+  统计 fwd_recv_ops/bwd_recv_ops 数量和 args_recv_info 的 buffer 计数，把泄漏位置和流水线 P2P 接收机制对上号。
 
 ### 2.5 确认 Python GC 无法释放
 
