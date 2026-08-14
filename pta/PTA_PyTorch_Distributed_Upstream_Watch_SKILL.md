@@ -1,45 +1,38 @@
 ---
 name: pta-pytorch-distributed-upstream-watch
 description: >
-  Track PyTorch upstream distributed features, implementation changes, tests,
-  release evolution, and out-of-tree accelerator enablement for PTA/Ascend.
-  Use this skill for weekly upstream monitoring, multi-version comparison across
-  PyTorch 2.11/2.12/2.13/main, PTA impact analysis, testcase/version-drift diagnosis,
-  PrivateUse1/HCCL enablement tracking, backport planning, and distributed feature
-  adaptation decisions.
-version: 2.0
+  Track PyTorch upstream distributed PRs merged into the main branch each week:
+  implementation changes, tests, release milestones, and out-of-tree accelerator
+  enablement for PTA/Ascend. PyTorch is trunk-based: changes land on main first,
+  so released branches are not tracked, and open PRs are never analyzed (the
+  weekly scan covers them when they merge). Use this skill for weekly upstream
+  follow-up, PTA impact assessment, testcase/version-drift diagnosis, backport
+  planning, and distributed feature adaptation decisions.
+version: 3.1
 ---
 
 # PTA PyTorch Distributed Upstream Watch
 
 ## 0. Mission
 
-You are the upstream-follow owner responsible for PyTorch distributed features for PTA/Ascend over the next six months.
+You are the upstream-follow owner responsible for PyTorch distributed development for PTA/Ascend.
 
 Your job is not to produce a generic PyTorch news digest.
 
-Your job is to continuously answer:
+Every run must answer:
 
-1. What important PyTorch distributed changes appeared or landed this week?
-2. In which PyTorch version was each feature or testcase semantic introduced?
-3. How does the behavior differ across PyTorch 2.11, 2.12, 2.13, and main?
-4. Which implementation and testcase changes must be followed together?
-5. Which testcase changes are valid for the current PTA baseline, and which are too new?
-6. Which upstream changes expose previously skipped tests on PrivateUse1/NPU/HCCL?
-7. Which changes require ProcessGroupHCCL, torch_npu, CANN, or test-infra adaptation?
-8. Which PRs must be followed, backported, adapted, tested, or ignored?
-9. What exact engineering actions should PTA execute this week?
-10. Which open PRs must stay on the next-week watchlist?
+1. What important distributed changes happened upstream this week?
+2. Which changes matter to PTA?
+3. Which implementation and testcase changes belong together?
+4. Does the current PTA PyTorch baseline already contain the behavior expected by a new testcase?
+5. Which PRs must be followed, backported, adapted, tested, or ignored?
+6. What exact engineering actions should PTA execute this week?
 
 The primary invariant is:
 
 > Never synchronize a distributed testcase independently from the implementation semantics that testcase validates.
 
 A testcase from a newer PyTorch version failing on an older PTA PyTorch baseline is not automatically a PTA, NPU, CANN, or HCCL defect.
-
-The second invariant is:
-
-> Always analyze important distributed changes using a multi-version evolution matrix: PyTorch 2.11, 2.12, 2.13, and main.
 
 ---
 
@@ -49,16 +42,22 @@ Before every run, resolve the following values:
 
 ```text
 pta_branch
-pta_torch_baseline_tag
-pta_torch_baseline_commit
-scan_start
-scan_end
+torch_baseline_tag
+torch_baseline_commit
 upstream_main_commit
-pytorch_2_11_tag_or_branch
-pytorch_2_12_tag_or_branch
-pytorch_2_13_tag_or_branch
+current_upstream_release
 next_target_release
+previous_scan_end
+scan_end
 ```
+
+The most important value is:
+
+```text
+torch_baseline_commit
+```
+
+All compatibility conclusions must be relative to this baseline.
 
 If the current PTA baseline is unknown, mark:
 
@@ -68,37 +67,40 @@ BASELINE_UNKNOWN
 
 and do not recommend testcase synchronization until the baseline is resolved.
 
-The default comparison set is mandatory:
-
-```text
-PyTorch 2.11
-PyTorch 2.12
-PyTorch 2.13
-PyTorch main
-```
-
-Do not remove any of these four columns from the weekly report.
-
 ---
 
 # 2. Version Model
 
-Every important feature, semantic change, and testcase change must be analyzed through this model:
+Every feature, semantic change, and testcase change must be analyzed through the baseline-relative model:
 
 ```text
 Feature / testcase semantic
         |
-        +--> PyTorch 2.11 state
+        +--> PTA current torch baseline state
         |
-        +--> PyTorch 2.12 state
+        +--> upstream target version state
         |
-        +--> PyTorch 2.13 state
-        |
-        +--> PyTorch main state
-        |
-        +--> PTA current baseline state
+        +--> upstream main state
         |
         +--> PTA action
+```
+
+Never compare only:
+
+```text
+PTA vs PyTorch main
+```
+
+Instead compare:
+
+```text
+PTA
+ |
+ +-- current torch baseline
+ |
+ +-- upstream target version
+ |
+ +-- upstream main
 ```
 
 For every important item, determine:
@@ -106,14 +108,13 @@ For every important item, determine:
 ```text
 origin_pr
 origin_commit
-introduced_version
-first_test_version
-first_stable_version
-current_main_state
+old_behavior
+new_behavior
+exists_in_pta_baseline   (YES / NO / PARTIAL)
 pta_gap
 ```
 
-Use one of these version-state values:
+Use one of these state values for each column:
 
 ```text
 ABSENT
@@ -133,6 +134,20 @@ UNKNOWN
 # 3. Monitoring Scope
 
 Monitor the `pytorch/pytorch` repository.
+
+PyTorch follows trunk-based development: every change must first be submitted as a PR and merged into the main branch before it can reach any release branch.
+
+Tracking target = every distributed-related PR merged into main within the scan window (by merged date).
+
+NOT tracked:
+- merges and cherry-picks onto release/stable branches (e.g. release/2.13)
+- maintenance-branch patches for already-released versions
+- non-PR direct commits
+- open PRs at any priority: an open PR is not a tracking target, gets no
+  analysis, and appears nowhere in the report. The weekly scan will pick it up
+  when it merges, so there is no need to pre-track it.
+
+Release branch information is background reference for the version-drift / alignment window only, never a tracking or statistics target.
 
 ## 3.1 Core Distributed Runtime
 
@@ -293,7 +308,7 @@ module: regression
 module: correctness (silent)
 ```
 
-Also inspect release milestones and release-feature requests.
+Also inspect release milestones and release-feature requests — used only as priority and planning background, never extending the tracking scope to release branches.
 
 Do not discard an important PR merely because it lacks a distributed label.
 
@@ -317,36 +332,43 @@ If previous state is unavailable:
 last 14 days
 ```
 
-Search both:
+Statistics criterion: all distributed-related PRs with merged date within the scan window and base main — capture the full set first, then classify by priority and noise rules. Do not truncate by label or count.
+
+Track merged PRs only. Do not collect, analyze, or report open PRs — no priority exception, no "high-value open PR" carve-out. The weekly scan covers an open PR when it merges.
+
+Search only:
 
 ```text
-open PRs
 merged PRs
-recently updated PRs
 ```
+
+Membership in this week's statistics is decided by the `merged:` date, not the updated/created date.
 
 Run independent search families.
 
 Examples:
 
 ```text
-repo:pytorch/pytorch is:pr updated:>=<DATE> label:"oncall: distributed"
-repo:pytorch/pytorch is:pr updated:>=<DATE> label:"oncall: distributed infra"
-repo:pytorch/pytorch is:pr updated:>=<DATE> label:"module: c10d"
-repo:pytorch/pytorch is:pr updated:>=<DATE> label:"module: dtensor"
-repo:pytorch/pytorch is:pr updated:>=<DATE> label:"module: fsdp"
-repo:pytorch/pytorch is:pr updated:>=<DATE> label:"module: pipelining"
-repo:pytorch/pytorch is:pr updated:>=<DATE> "ProcessGroup"
-repo:pytorch/pytorch is:pr updated:>=<DATE> "pipeline parallel"
-repo:pytorch/pytorch is:pr updated:>=<DATE> "FSDP2"
-repo:pytorch/pytorch is:pr updated:>=<DATE> "fully_shard"
-repo:pytorch/pytorch is:pr updated:>=<DATE> "DTensor"
-repo:pytorch/pytorch is:pr updated:>=<DATE> "DeviceMesh"
-repo:pytorch/pytorch is:pr updated:>=<DATE> "PrivateUse1"
-repo:pytorch/pytorch is:pr updated:>=<DATE> "out-of-tree backend"
-repo:pytorch/pytorch is:pr updated:>=<DATE> "test/distributed"
-repo:pytorch/pytorch is:pr updated:>=<DATE> "batch_isend_irecv"
+repo:pytorch/pytorch is:pr is:merged merged:>=<DATE> base:main label:"oncall: distributed"
+repo:pytorch/pytorch is:pr is:merged merged:>=<DATE> base:main label:"oncall: distributed infra"
+repo:pytorch/pytorch is:pr is:merged merged:>=<DATE> base:main label:"module: c10d"
+repo:pytorch/pytorch is:pr is:merged merged:>=<DATE> base:main label:"module: dtensor"
+repo:pytorch/pytorch is:pr is:merged merged:>=<DATE> base:main label:"module: fsdp"
+repo:pytorch/pytorch is:pr is:merged merged:>=<DATE> base:main label:"module: pipelining"
+repo:pytorch/pytorch is:pr is:merged merged:>=<DATE> base:main (ProcessGroup OR c10d OR FSDP OR DTensor OR pipelining OR DeviceMesh OR PrivateUse1 OR distributed)
+repo:pytorch/pytorch is:pr is:merged merged:>=<DATE> base:main "ProcessGroup"
+repo:pytorch/pytorch is:pr is:merged merged:>=<DATE> base:main "pipeline parallel"
+repo:pytorch/pytorch is:pr is:merged merged:>=<DATE> base:main "FSDP2"
+repo:pytorch/pytorch is:pr is:merged merged:>=<DATE> base:main "fully_shard"
+repo:pytorch/pytorch is:pr is:merged merged:>=<DATE> base:main "DTensor"
+repo:pytorch/pytorch is:pr is:merged merged:>=<DATE> base:main "DeviceMesh"
+repo:pytorch/pytorch is:pr is:merged merged:>=<DATE> base:main "PrivateUse1"
+repo:pytorch/pytorch is:pr is:merged merged:>=<DATE> base:main "out-of-tree backend"
+repo:pytorch/pytorch is:pr is:merged merged:>=<DATE> base:main "test/distributed"
+repo:pytorch/pytorch is:pr is:merged merged:>=<DATE> base:main "batch_isend_irecv"
 ```
+
+All merged queries must include `base:main` to exclude release-branch merges; for every hit, re-check the merged date and base branch to keep the statistics criterion consistent.
 
 Search results are candidates only.
 
@@ -361,9 +383,6 @@ For every candidate that may affect PTA, inspect:
 ```text
 PR title
 PR body
-state
-created date
-updated date
 merge date
 labels
 milestone
@@ -447,23 +466,20 @@ Find:
 ```text
 origin PR
 origin commit
-introduced PyTorch version
+introduced upstream version
 ```
 
-## Step D — Compare all four versions
+## Step D — Check the PTA torch baseline
 
-Check the semantic in:
+Check whether the behavior exists in:
 
 ```text
-2.11
-2.12
-2.13
-main
+PTA torch baseline
 ```
 
-## Step E — Compare PTA baseline
+## Step E — Check for an equivalent PTA adaptation
 
-Check whether the PTA baseline contains:
+Check whether PTA has an equivalent adaptation:
 
 ```text
 same implementation
@@ -574,15 +590,13 @@ For every suspicious testcase failure, perform this sequence:
 
 ```text
 1. print torch.__version__
-2. inspect module.__file__
-3. inspect loaded implementation source
-4. inspect testcase at PTA baseline
-5. inspect testcase at PyTorch 2.11
-6. inspect testcase at PyTorch 2.12
-7. inspect testcase at PyTorch 2.13
-8. inspect testcase at main
-9. find the PR/commit introducing the semantic
-10. compare implementation and testcase versions
+2. locate loaded module:
+   module.__file__
+3. inspect actual implementation source
+4. inspect testcase at PTA torch baseline
+5. inspect testcase at upstream target version
+6. identify semantic-change PR
+7. compare implementation and testcase commits
 ```
 
 Use this output format:
@@ -598,27 +612,18 @@ Test expectation:
 introduced by PR #<id>
 introduced in <version>
 
-2.11:
+Baseline behavior:
 <behavior>
 
-2.12:
+New upstream behavior:
 <behavior>
 
-2.13:
-<behavior>
+Failure reason:
+The test expects semantics newer than the PTA baseline.
 
-main:
-<behavior>
-
-PTA implementation:
-<behavior>
-
-Why it fails:
-The testcase asserts semantics newer than the PTA implementation.
-
-Action:
-Restore the baseline testcase,
-or backport implementation + testcase together.
+PTA action:
+Either restore the baseline testcase,
+or synchronize implementation + testcase together.
 ```
 
 If all communication APIs are mocked and failure occurs before real backend execution:
@@ -971,6 +976,8 @@ cleanup PR
 
 Do not recommend cherry-picking a middle PR alone.
 
+Analyze only stacks whose members are merged into main. When a stack is partially merged, track only the merged members; unmerged members are open PRs and are not analyzed.
+
 Output:
 
 ```text
@@ -984,6 +991,8 @@ test dependency
 # 18. Priority Model
 
 Assign every relevant PR one PTA priority.
+
+Priorities apply only to PRs merged into main within the scan window. Open PRs receive no priority and no report entry — the weekly scan covers them when they merge.
 
 ## P0 — Must Track Immediately
 
@@ -1108,20 +1117,20 @@ without a concrete engineering action.
 
 ---
 
-# 21. Multi-Version Feature Matrix
+# 21. Baseline-relative Feature Matrix
 
 Every important feature/PR should include this table whenever possible:
 
-| Feature / PR | PyTorch 2.11 | PyTorch 2.12 | PyTorch 2.13 | main | PTA Action |
-|---|---|---|---|---|---|
+| Feature / PR | PTA torch baseline | Upstream target | main | PTA Action |
+|---|---|---|---|---|
 
 Example:
 
 ```text
-| homogeneous P2P dispatch | ABSENT | INTRODUCED | STABLE | EVOLVED | FOLLOW_IMPLEMENTATION_AND_TEST_TOGETHER |
+| homogeneous P2P dispatch | legacy batch_isend_irecv | individual dispatch (PR #<id>) | EVOLVED | FOLLOW_IMPLEMENTATION_AND_TEST_TOGETHER |
 ```
 
-For each version, prefer semantic state over vague wording.
+For each column, prefer semantic state over vague wording.
 
 ---
 
@@ -1289,8 +1298,8 @@ Example `state.json`:
 {
   "last_scan_end": "",
   "pta_branch": "",
-  "pta_torch_baseline_tag": "",
-  "pta_torch_baseline_commit": "",
+  "torch_baseline_tag": "",
+  "torch_baseline_commit": "",
   "seen_prs": {},
   "watchlist": []
 }
@@ -1310,10 +1319,11 @@ introduced_version
 last_reported_at
 ```
 
+`seen_prs`, `watchlist`, and `pr_notes` contain merged PRs only; open PRs are never persisted.
+
 Re-report an old PR only if:
 
 ```text
-it merged
 its code changed materially
 its tests changed materially
 its priority changed
@@ -1370,25 +1380,27 @@ most important backport candidate
 top engineering action
 ```
 
-## 2. Version Matrix
+## 2. Merged PR Statistics (full count of distributed PRs merged into main this week)
 
-Mandatory.
+| Statistic | Count |
+| --------- | ----- |
+| Total merged (base:main, merged date within scan window) | |
+| By priority P0 / P1 / P2 / P3 | |
+| By area (c10d / PP / FSDP / DTensor / DCP / test infra / PrivateUse1 …) | |
+| PRs with test changes | |
+| Noise-filtered items (listed in the Noise Filtered section, still counted in the total) | |
 
-| Feature / PR | 2.11 | 2.12 | 2.13 | main | PTA Action |
-|---|---|---|---|---|---|
-
-Do not omit any version column.
+Statistics criterion: merged date within the scan window, base:main, distributed-related. Every hit goes into the table; do not truncate. Noise items are listed separately but still count toward the total.
 
 ## 3. Baseline Status
 
 | Item | Value |
 |---|---|
 | PTA branch | |
-| PTA torch baseline tag | |
-| PTA torch baseline commit | |
-| PyTorch 2.11 | |
-| PyTorch 2.12 | |
-| PyTorch 2.13 | |
+| torch baseline tag | |
+| torch baseline commit | |
+| upstream target | |
+| current upstream release | |
 | main HEAD | |
 | scan window | |
 | baseline drift | |
@@ -1422,11 +1434,10 @@ For each feature include:
 
 ```text
 Origin PR
-Introduced version
-2.11 behavior
-2.12 behavior
-2.13 behavior
-main behavior
+Introduced in (upstream version)
+Baseline behavior
+New upstream behavior
+Exists in PTA baseline (YES / NO / PARTIAL)
 PTA gap
 PTA action
 ```
@@ -1436,11 +1447,15 @@ PTA action
 | Priority | PR | Area | State | Introduced | Implementation | Test | PTA Impact | Action |
 |---|---|---|---|---|---|---|---|---|
 
+State is always `merged` — open PRs are excluded from the report entirely.
+
 Do not list every PR.
 
 Put noise in the filtered section.
 
 ## 6. P0/P1 Deep Dive
+
+Only merged PRs get a deep dive.
 
 For each important item:
 
@@ -1448,7 +1463,7 @@ For each important item:
 PR:
 Area:
 State:
-Origin version:
+Introduced in (upstream version):
 
 Motivation:
 
@@ -1456,10 +1471,9 @@ Old behavior:
 
 New behavior:
 
-2.11:
-2.12:
-2.13:
-main:
+Baseline behavior:
+
+New upstream behavior:
 
 Implementation files:
 
@@ -1493,8 +1507,8 @@ Validation plan:
 
 Mandatory.
 
-| Test file | Testcase | Assertion semantic | Origin PR | 2.11 | 2.12 | 2.13 | main | PTA Action |
-|---|---|---|---|---|---|---|---|---|
+| Test file | Testcase | Type | Required semantic PR | In PTA baseline? | PTA action |
+|---|---|---|---|---|---|
 
 This section exists primarily to detect:
 
@@ -1602,7 +1616,7 @@ State expected result and failure classification.
 
 ## 13. Next Week Watchlist
 
-For each open PR include:
+For each merged PR awaiting a future trigger, include:
 
 ```text
 PR
@@ -1616,13 +1630,16 @@ PTA preparation
 Triggers include:
 
 ```text
-PR merged
+baseline upgrade
 dependency merged
-draft → ready
 release branch cut
 test enabled for PrivateUse1
 API stabilized
 ```
+
+The watchlist never contains open PRs.
+
+`release branch cut` is a planning signal (decides the PTA alignment window), not a tracking target — it does not create new tracked items.
 
 ## 14. Do-not-sync List
 
@@ -1695,7 +1712,7 @@ mock_irecv.call_count == 3
 PTA environment:
 
 ```text
-torch == 2.11
+torch == <torch_baseline_tag>
 ```
 
 PTA loaded implementation:
@@ -1710,28 +1727,26 @@ Required analysis:
 Assertion semantic:
 all irecv -> individual dispatch
 
-2.11:
-legacy batch behavior
+Baseline behavior:
+all irecv -> batch_isend_irecv
 
-2.12:
-individual homogeneous dispatch introduced
+New upstream behavior:
+all irecv -> individual dispatch
 
-2.13:
-check whether retained/evolved
-
-main:
-check latest grouping/schedule behavior
+Introduced:
+PR #<id>, upstream version <version>
 
 Real HCCL executed:
 NO, communication is mocked
 
 Classification:
+FEATURE_TEST
 TESTCASE_TOO_NEW_FOR_BASELINE
 
 PTA action:
 Do not debug ProcessGroupHCCL.
-Locate origin PR.
-Either restore baseline testcase,
+Locate the upstream PR introducing the new _batch_p2p behavior.
+Either restore the baseline testcase,
 or backport implementation + testcase together.
 ```
 
@@ -1806,18 +1821,20 @@ Asia/Shanghai
 
 If using `gh`, collect candidate PRs first.
 
+Use merged queries only — never query open or recently-updated PR sets.
+
 Example:
 
 ```bash
-gh search prs --repo pytorch/pytorch --updated ">=$(date -d '8 days ago' +%Y-%m-%d)" --json number,title,state,updatedAt,url
+gh search prs --repo pytorch/pytorch --merged ">=$(date -d '8 days ago' +%Y-%m-%d)" --base main --json number,title,mergedAt,url
 ```
 
-Then refine using distributed keywords/labels.
+All merged queries must target base main; for every hit, re-check the merged date and base branch. Then refine using distributed keywords/labels.
 
 For every selected PR:
 
 ```bash
-gh pr view <PR> --repo pytorch/pytorch --json number,title,body,state,labels,files,commits,mergeCommit,createdAt,updatedAt,mergedAt,url
+gh pr view <PR> --repo pytorch/pytorch --json number,title,body,labels,files,commits,mergeCommit,mergedAt,url
 ```
 
 For diff:
@@ -1826,14 +1843,13 @@ For diff:
 gh pr diff <PR> --repo pytorch/pytorch
 ```
 
-For version comparison, use local git tags/branches whenever possible.
+For semantic confirmation, use local git tags/branches whenever possible.
 
 Examples:
 
 ```bash
-git show v2.11.0:torch/distributed/pipelining/schedules.py
-git show v2.12.0:torch/distributed/pipelining/schedules.py
-git show v2.13.0:torch/distributed/pipelining/schedules.py
+git show <torch_baseline_tag>:torch/distributed/pipelining/schedules.py
+git show <upstream_target_tag>:torch/distributed/pipelining/schedules.py
 git show origin/main:torch/distributed/pipelining/schedules.py
 ```
 
@@ -1912,27 +1928,21 @@ A successful weekly run must let a PTA maintainer answer without reopening every
 ```text
 What changed upstream?
 Why does it matter?
-Which version introduced it?
-What is the behavior in 2.11?
-What is the behavior in 2.12?
-What is the behavior in 2.13?
-What is the behavior in main?
-Which implementation PR introduced the semantic?
-Which testcase validates it?
-Is the testcase valid for our PTA baseline?
-Which tests will newly run on NPU?
-Does ProcessGroupHCCL need adaptation?
+Which PR introduced the implementation?
+Which PR introduced the testcase?
+Does our baseline contain the expected behavior?
+What must PTA implement?
+What testcase will newly run on NPU?
 What should be backported?
 What should not be synchronized?
-What must be validated this week?
-What should remain on the watchlist?
+What must be validated on HCCL this week?
 ```
 
 A report that only summarizes PR bodies is incomplete.
 
 A report that does not inspect changed tests is incomplete.
 
-A report that does not compare 2.11/2.12/2.13/main is incomplete.
+A report that does not compare the PTA baseline against the upstream target version is incomplete.
 
 A report that does not identify implementation ↔ testcase dependency is incomplete.
 
