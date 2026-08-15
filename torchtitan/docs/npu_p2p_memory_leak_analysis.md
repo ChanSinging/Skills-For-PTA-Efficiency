@@ -334,3 +334,15 @@ else:
 | seqP2P_ 递增 | 每个 op 递增 | coalescing 时按 group 递增一次 |
 
 核心思路：将多个 P2P ops 合并为一个 coalescing group 统一调度，从架构层面解决 Work 对象粒度和 tensor 生命周期管理问题。
+
+#### 复盘
+在8+x的机器上，torch=2.10版本下，不会出现预留显存值波动，一直稳定在76.71%
+
+显存波动是正常的，NPU 显存分配器在不同平衡态之间的切换；波动是正常现象预留显存在两者中间，max reserved ≈ 75.9% min reserved ≈ 73.80%
+
+> 显存泄露的依据是训练稳定后，active/allocated 是否持续增长。
+##### 合理解释
+
+1. 在pp执行中，step1和step2同时在临时分配和释放内存时，会迫使caching allocator再扩一个block
+   1. 对 PP 来说，通信和计算本身就存在阶段和 microbatch 间的重叠；因此即使最终 live tensor 集合相同，瞬时峰值也可能不同。
+2. 1000 step 内激活显存一直保持不变，而只有 reserved 在比如 73.10% → 73.13% → 74.95% → 75.90% 之间变化，这更符合 caching allocator 的缓存池扩缩、block split/reuse、临时峰值变化，而不是 tensor 生命周期泄漏。
