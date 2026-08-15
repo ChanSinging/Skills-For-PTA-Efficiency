@@ -1108,9 +1108,9 @@ NO_ACTION
 Never output only:
 
 ```text
-关注
-持续观察
-后续看看
+watch
+keep observing
+check later
 ```
 
 without a concrete engineering action.
@@ -1691,6 +1691,55 @@ Watch next:
 ```
 
 The action section must contain concrete engineering work.
+
+## 17. PR Change Classification (torch native code / test cases / both)
+
+Mandatory. Covers every PR named anywhere in this report (§4 Feature Evolution, §5 Important PR Lifecycle, §6 Deep Dive, §7 Dependency Watch, §14 referenced / overlap-day items). Noise items (§15) and nccl2 engine-stack PRs (base: gh/*) are excluded.
+
+Classification must come from the GitHub API `files` payload (`GET /repos/pytorch/pytorch/pulls/{num}/files`, paginate per_page=100), never guessed from the title. Classify every changed path by prefix:
+
+```text
+torch/ (except torch/testing/_internal)         → native code (production code)
+test/ or torch/testing/_internal/               → test code (test files + test infrastructure)
+both present                                    → both
+docs/, pyi, or build files only (no logic, no tests) → interface-declaration/docs only
+```
+
+Module assignment by path prefix:
+
+```text
+torch/csrc/distributed/c10d/, torch/distributed/distributed_c10d.py       → c10d
+torch/distributed/checkpoint/, torch/distributed/_shard/                 → DCP / _shard
+torch/distributed/tensor/                                                → DTensor / DeviceMesh
+torch/csrc/distributed/c10d/ProcessGroupNCCL*, torch/csrc/cuda/nccl.cpp   → NCCL
+torch/csrc/distributed/c10d/symm_mem/, torch/distributed/_symmetric_memory/ → symm_mem
+torch/distributed/elastic/                                               → Elastic / rendezvous
+torch/distributed/pipelining/, test/distributed/pipelining/              → pipelining
+torch/csrc/distributed/rpc/                                              → RPC
+torch/distributed/_tools/                                                → Distributed Tools
+torch/testing/_internal/, test/                                          → test infrastructure (module = subject under test)
+```
+
+Report table (no dedicated type column — the file paths show it):
+
+| PR | Priority | Module | Key files |
+|---|---|---|---|
+
+The classification marks what the PR changed, NOT PTA relevance. CUDA/NCCL-specific implementation files marked "native code" (e.g. symm_mem CUDASymmetricMemory*.cu, ProcessGroupNCCL internals) are still observe-only for PTA — apply the §16 four-question check before deciding whether HCCL must follow.
+
+Open the section with the counts line:
+
+```text
+Counts: both N, test-only N, native-only N, interface-declaration/docs-only N.
+```
+
+Close with one PTA-observation paragraph:
+
+```text
+Native-only PRs — implementation changes that take effect directly on baseline upgrade; first check the c10d contract surface (cross-ref §10 ProcessGroupHCCL Impact)
+Test-only PRs — test infrastructure / test-run changes; validate after baseline upgrade
+Both PRs — implementation and tests follow together; PRs touching c10d C++ interface files cross-ref §10 for the contract surface
+```
 
 ---
 
