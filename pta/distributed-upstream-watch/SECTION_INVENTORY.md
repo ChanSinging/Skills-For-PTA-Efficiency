@@ -8,7 +8,7 @@ Maps original sections to target sub-skill files. Check off each section as it i
 | 2 | Version Model | 72-133 | SKILL.md (mission/version) + skills/scope-and-discovery.md | ☐ |
 | 3 | Monitoring Scope | 134-272 | skills/scope-and-discovery.md | ☐ |
 | 4 | Upstream Discovery Signals | 273-316 | skills/scope-and-discovery.md | ☐ |
-| 5 | Weekly Search Strategy | 317-378 | skills/scope-and-discovery.md (queries → reference/search-queries.md) + reference/path-to-module.md created | ☐ |
+| 5 | Weekly Search Strategy | 317-378 | skills/scope-and-discovery.md (queries → reference/search-queries.md) + reference/path-to-module.md created + reference/search-queries.md created | ☐ |
 | 6 | Candidate PR Enrichment | 379-426 | skills/enrichment-and-dependency.md | ☐ |
 | 7 | Implementation↔Test Dependency Analysis | 427-496 | skills/enrichment-and-dependency.md | ☐ |
 | 8 | Testcase Classification | 497-586 | skills/testcase-and-drift.md | ☐ |
