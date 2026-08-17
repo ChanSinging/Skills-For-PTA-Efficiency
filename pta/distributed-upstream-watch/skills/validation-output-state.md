@@ -526,29 +526,7 @@ The action section must contain concrete engineering work.
 
 Mandatory. Covers every PR named anywhere in this report (§4 Feature Evolution, §5 Important PR Lifecycle, §6 Deep Dive, §7 Dependency Watch, §14 referenced / overlap-day items). Noise items (§15) and nccl2 engine-stack PRs (base: gh/*) are excluded.
 
-Classification must come from the GitHub API `files` payload (`GET /repos/pytorch/pytorch/pulls/{num}/files`, paginate per_page=100), never guessed from the title. Classify every changed path by prefix:
-
-```text
-torch/ (except torch/testing/_internal)         → native code (production code)
-test/ or torch/testing/_internal/               → test code (test files + test infrastructure)
-both present                                    → both
-docs/, pyi, or build files only (no logic, no tests) → interface-declaration/docs only
-```
-
-Module assignment by path prefix:
-
-```text
-torch/csrc/distributed/c10d/, torch/distributed/distributed_c10d.py       → c10d
-torch/distributed/checkpoint/, torch/distributed/_shard/                 → DCP / _shard
-torch/distributed/tensor/                                                → DTensor / DeviceMesh
-torch/csrc/distributed/c10d/ProcessGroupNCCL*, torch/csrc/cuda/nccl.cpp   → NCCL
-torch/csrc/distributed/c10d/symm_mem/, torch/distributed/_symmetric_memory/ → symm_mem
-torch/distributed/elastic/                                               → Elastic / rendezvous
-torch/distributed/pipelining/, test/distributed/pipelining/              → pipelining
-torch/csrc/distributed/rpc/                                              → RPC
-torch/distributed/_tools/                                                → Distributed Tools
-torch/testing/_internal/, test/                                          → test infrastructure (module = subject under test)
-```
+Classification must come from the GitHub API `files` payload (`GET /repos/pytorch/pytorch/pulls/{num}/files`, paginate per_page=100), never guessed from the title. Classify every changed path using the change-type rules and module-assignment table in [reference/path-to-module.md](../reference/path-to-module.md).
 
 Report table (no dedicated type column — the file paths show it):
 
