@@ -38,3 +38,20 @@ Maps original sections to target sub-skill files. Check off each section as it i
 | 32 | Local State Update Rules | 1909-1937 | skills/validation-output-state.md | ☑ |
 | 33 | Failure Handling | 1938-1972 | skills/validation-output-state.md | ☑ |
 | 34 | Quality Bar | 1973-1998 | skills/validation-output-state.md | ☑ |
+
+---
+
+## Verification (Task 14, 2026-08-17)
+
+- All 34 sections migrated: YES
+- No CJK characters in pta/distributed-upstream-watch/: YES
+- Main SKILL.md under 200 lines, navigation-only: YES
+- 7 sub-skill files present: YES
+- 3 reference files present: YES
+- §16 four-question check intact: YES
+- §17 PR change classification intact: YES
+- No stale references to old path: YES
+- Four-question cross-ref updated in validation-output-state.md: YES
+- Enum reference in priority-and-action.md: YES
+- Query reference in scope-and-discovery.md: YES
+- Path-to-module reference in validation-output-state.md: YES
