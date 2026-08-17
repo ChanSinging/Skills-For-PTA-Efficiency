@@ -13,9 +13,9 @@ Maps original sections to target sub-skill files. Check off each section as it i
 | 7 | Implementation↔Test Dependency Analysis | 427-496 | skills/enrichment-and-dependency.md | ☑ |
 | 8 | Testcase Classification | 497-586 | skills/testcase-and-drift.md | ☑ |
 | 9 | Baseline Drift Detection | 587-634 | skills/testcase-and-drift.md | ☑ |
-| 10 | PTA Impact Analysis | 635-714 | skills/impact-analysis.md | ☐ |
-| 11 | PrivateUse1 / OOT Backend Special Rule | 715-745 | skills/impact-analysis.md | ☐ |
-| 12 | Capability Matrix | 746-803 | skills/impact-analysis.md | ☐ |
+| 10 | PTA Impact Analysis | 635-714 | skills/impact-analysis.md | ☑ |
+| 11 | PrivateUse1 / OOT Backend Special Rule | 715-745 | skills/impact-analysis.md | ☑ |
+| 12 | Capability Matrix | 746-803 | skills/impact-analysis.md | ☑ |
 | 13 | Pipeline Parallel Special Rule | 804-853 | skills/topic-special-rules.md | ☐ |
 | 14 | DTensor / DeviceMesh Special Rule | 854-887 | skills/topic-special-rules.md | ☐ |
 | 15 | FSDP/FSDP2 Special Rule | 888-918 | skills/topic-special-rules.md | ☐ |
