@@ -23,7 +23,7 @@ Maps original sections to target sub-skill files. Check off each section as it i
 | 17 | Stacked PR Rule | 951-990 | skills/topic-special-rules.md | ☐ |
 | 18 | Priority Model | 991-1060 | skills/priority-and-action.md | ☐ |
 | 19 | Optional Impact Score | 1061-1089 | skills/priority-and-action.md | ☐ |
-| 20 | PTA Action Classification | 1090-1119 | skills/priority-and-action.md (enum → reference/pta-action-enum.md) | ☐ |
+| 20 | PTA Action Classification | 1090-1119 | skills/priority-and-action.md (enum → reference/pta-action-enum.md) + reference/pta-action-enum.md created | ☐ |
 | 21 | Baseline-relative Feature Matrix | 1120-1136 | skills/priority-and-action.md | ☐ |
 | 22 | Backport Decision Rules | 1137-1200 | skills/priority-and-action.md | ☐ |
 | 23 | Validation Strategy | 1201-1251 | skills/validation-output-state.md | ☐ |
