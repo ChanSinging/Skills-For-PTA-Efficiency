@@ -8,7 +8,7 @@ Maps original sections to target sub-skill files. Check off each section as it i
 | 2 | Version Model | 72-133 | SKILL.md (mission/version) + skills/scope-and-discovery.md | ☐ |
 | 3 | Monitoring Scope | 134-272 | skills/scope-and-discovery.md | ☐ |
 | 4 | Upstream Discovery Signals | 273-316 | skills/scope-and-discovery.md | ☐ |
-| 5 | Weekly Search Strategy | 317-378 | skills/scope-and-discovery.md (queries → reference/search-queries.md) | ☐ |
+| 5 | Weekly Search Strategy | 317-378 | skills/scope-and-discovery.md (queries → reference/search-queries.md) + reference/path-to-module.md created | ☐ |
 | 6 | Candidate PR Enrichment | 379-426 | skills/enrichment-and-dependency.md | ☐ |
 | 7 | Implementation↔Test Dependency Analysis | 427-496 | skills/enrichment-and-dependency.md | ☐ |
 | 8 | Testcase Classification | 497-586 | skills/testcase-and-drift.md | ☐ |
@@ -19,7 +19,7 @@ Maps original sections to target sub-skill files. Check off each section as it i
 | 13 | Pipeline Parallel Special Rule | 804-853 | skills/topic-special-rules.md | ☐ |
 | 14 | DTensor / DeviceMesh Special Rule | 854-887 | skills/topic-special-rules.md | ☐ |
 | 15 | FSDP/FSDP2 Special Rule | 888-918 | skills/topic-special-rules.md | ☐ |
-| 16 | c10d / ProcessGroup Special Rule | 919-950 | skills/topic-special-rules.md | ☐ |
+| 16 | c10d / ProcessGroup Special Rule | 919-950 | skills/topic-special-rules.md + reference/path-to-module.md created | ☐ |
 | 17 | Stacked PR Rule | 951-990 | skills/topic-special-rules.md | ☐ |
 | 18 | Priority Model | 991-1060 | skills/priority-and-action.md | ☐ |
 | 19 | Optional Impact Score | 1061-1089 | skills/priority-and-action.md | ☐ |
