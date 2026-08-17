@@ -9,8 +9,8 @@ Maps original sections to target sub-skill files. Check off each section as it i
 | 3 | Monitoring Scope | 134-272 | skills/scope-and-discovery.md | ☑ |
 | 4 | Upstream Discovery Signals | 273-316 | skills/scope-and-discovery.md | ☑ |
 | 5 | Weekly Search Strategy | 317-378 | skills/scope-and-discovery.md (queries → reference/search-queries.md) + reference/path-to-module.md created + reference/search-queries.md created | ☑ |
-| 6 | Candidate PR Enrichment | 379-426 | skills/enrichment-and-dependency.md | ☐ |
-| 7 | Implementation↔Test Dependency Analysis | 427-496 | skills/enrichment-and-dependency.md | ☐ |
+| 6 | Candidate PR Enrichment | 379-426 | skills/enrichment-and-dependency.md | ☑ |
+| 7 | Implementation↔Test Dependency Analysis | 427-496 | skills/enrichment-and-dependency.md | ☑ |
 | 8 | Testcase Classification | 497-586 | skills/testcase-and-drift.md | ☐ |
 | 9 | Baseline Drift Detection | 587-634 | skills/testcase-and-drift.md | ☐ |
 | 10 | PTA Impact Analysis | 635-714 | skills/impact-analysis.md | ☐ |
