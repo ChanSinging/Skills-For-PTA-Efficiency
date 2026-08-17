@@ -11,8 +11,8 @@ Maps original sections to target sub-skill files. Check off each section as it i
 | 5 | Weekly Search Strategy | 317-378 | skills/scope-and-discovery.md (queries → reference/search-queries.md) + reference/path-to-module.md created + reference/search-queries.md created | ☑ |
 | 6 | Candidate PR Enrichment | 379-426 | skills/enrichment-and-dependency.md | ☑ |
 | 7 | Implementation↔Test Dependency Analysis | 427-496 | skills/enrichment-and-dependency.md | ☑ |
-| 8 | Testcase Classification | 497-586 | skills/testcase-and-drift.md | ☐ |
-| 9 | Baseline Drift Detection | 587-634 | skills/testcase-and-drift.md | ☐ |
+| 8 | Testcase Classification | 497-586 | skills/testcase-and-drift.md | ☑ |
+| 9 | Baseline Drift Detection | 587-634 | skills/testcase-and-drift.md | ☑ |
 | 10 | PTA Impact Analysis | 635-714 | skills/impact-analysis.md | ☐ |
 | 11 | PrivateUse1 / OOT Backend Special Rule | 715-745 | skills/impact-analysis.md | ☐ |
 | 12 | Capability Matrix | 746-803 | skills/impact-analysis.md | ☐ |
