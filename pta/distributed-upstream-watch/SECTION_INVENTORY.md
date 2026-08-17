@@ -16,11 +16,11 @@ Maps original sections to target sub-skill files. Check off each section as it i
 | 10 | PTA Impact Analysis | 635-714 | skills/impact-analysis.md | ☑ |
 | 11 | PrivateUse1 / OOT Backend Special Rule | 715-745 | skills/impact-analysis.md | ☑ |
 | 12 | Capability Matrix | 746-803 | skills/impact-analysis.md | ☑ |
-| 13 | Pipeline Parallel Special Rule | 804-853 | skills/topic-special-rules.md | ☐ |
-| 14 | DTensor / DeviceMesh Special Rule | 854-887 | skills/topic-special-rules.md | ☐ |
-| 15 | FSDP/FSDP2 Special Rule | 888-918 | skills/topic-special-rules.md | ☐ |
-| 16 | c10d / ProcessGroup Special Rule | 919-950 | skills/topic-special-rules.md + reference/path-to-module.md created | ☐ |
-| 17 | Stacked PR Rule | 951-990 | skills/topic-special-rules.md | ☐ |
+| 13 | Pipeline Parallel Special Rule | 804-853 | skills/topic-special-rules.md | ☑ |
+| 14 | DTensor / DeviceMesh Special Rule | 854-887 | skills/topic-special-rules.md | ☑ |
+| 15 | FSDP/FSDP2 Special Rule | 888-918 | skills/topic-special-rules.md | ☑ |
+| 16 | c10d / ProcessGroup Special Rule | 919-950 | skills/topic-special-rules.md + reference/path-to-module.md created | ☑ |
+| 17 | Stacked PR Rule | 951-990 | skills/topic-special-rules.md | ☑ |
 | 18 | Priority Model | 991-1060 | skills/priority-and-action.md | ☐ |
 | 19 | Optional Impact Score | 1061-1089 | skills/priority-and-action.md | ☐ |
 | 20 | PTA Action Classification | 1090-1119 | skills/priority-and-action.md (enum → reference/pta-action-enum.md) + reference/pta-action-enum.md created | ☐ |
