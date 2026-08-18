@@ -5,7 +5,7 @@ Weekly scan of PyTorch distributed PRs merged into `main`; classify P0–P3, dec
 ## Directory Structure
 
 ```
-pta/distributed-upstream-watch/
+distributed-upstream-watch/
 ├── SKILL.md                              # main entry: mission, version model, execution flow, sub-skill index
 ├── README.md                             # this file
 ├── skills/
@@ -44,7 +44,7 @@ This skill focuses on distributed-specific contract analysis (ProcessGroup, c10d
 Place this directory where Claude Code can discover it, or reference it directly:
 
 ```
-pta/distributed-upstream-watch/SKILL.md
+distributed-upstream-watch/SKILL.md
 ```
 
 ### 2. Configure GitHub Access

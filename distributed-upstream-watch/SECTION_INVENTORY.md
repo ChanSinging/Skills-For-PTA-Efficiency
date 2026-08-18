@@ -44,7 +44,7 @@ Maps original sections to target sub-skill files. Check off each section as it i
 ## Verification (Task 14, 2026-08-17)
 
 - All 34 sections migrated: YES
-- No CJK characters in pta/distributed-upstream-watch/: YES
+- No CJK characters in distributed-upstream-watch/: YES
 - Main SKILL.md under 200 lines, navigation-only: YES
 - 7 sub-skill files present: YES
 - 3 reference files present: YES
