@@ -1,0 +1,219 @@
+{
+  "last_scan_end": "2026-08-16",
+  "scan_window": "2026-08-10 ~ 2026-08-16",
+  "pta_branch": "Ascend/pytorch master",
+  "torch_baseline": "2.14.0.dev20260719",
+  "torch_baseline_commit_approx": "e7003ce30196 (pytorch main HEAD at 2026-07-19T22:08Z)",
+  "upstream_main_head": "644154dd707f (2026-08-18T12:33Z fetch)",
+  "current_upstream_release": "v2.13.0 (2026-07-08)",
+  "next_target_release": "2.14.0 (PTA master 已在 2.14.0.dev nightly 上)",
+  "baseline_drift_days": 30,
+  "environment_note": "GitHub merged/merged_at 字段对本环境大多返回 False/None;合入判定 = merge_commit_sha 非 null + commit 存在于 pytorch main + closed + base:main。扫描采用 §3.0 路径硬门(Stage A 枚举 → Stage B 拉 files → Stage C 路径过滤 → Stage D 合入验证)。open PR 与 closed-without-merge PR 一律不跟踪、不持久化 (skill v3.1 + §3.0)",
+  "seen_prs": {
+    "193023": {
+      "state": "merged",
+      "priority": "P0",
+      "pta_action": "PTA_ADAPTATION_REQUIRED",
+      "first_seen": "2026-08-14"
+    },
+    "193347": {
+      "state": "merged",
+      "priority": "P1",
+      "pta_action": "TEST_ENABLEMENT_REQUIRED",
+      "first_seen": "2026-08-14"
+    },
+    "187901": {
+      "state": "merged",
+      "priority": "P1",
+      "pta_action": "TEST_ENABLEMENT_REQUIRED",
+      "first_seen": "2026-08-14"
+    },
+    "191411": {
+      "state": "merged",
+      "priority": "P1",
+      "pta_action": "TEST_ENABLEMENT_REQUIRED",
+      "first_seen": "2026-08-14"
+    },
+    "191326": {
+      "state": "merged",
+      "priority": "P1",
+      "pta_action": "BACKPORT_CANDIDATE",
+      "first_seen": "2026-08-14"
+    },
+    "183037": {
+      "state": "merged",
+      "priority": "P1",
+      "pta_action": "FOLLOW_IMPLEMENTATION_AND_TEST_TOGETHER",
+      "first_seen": "2026-08-14"
+    },
+    "189682": {
+      "state": "merged",
+      "priority": "P1",
+      "pta_action": "TEST_ENABLEMENT_REQUIRED",
+      "first_seen": "2026-08-14"
+    },
+    "191719": {
+      "state": "merged",
+      "priority": "P1",
+      "pta_action": "TEST_ENABLEMENT_REQUIRED",
+      "first_seen": "2026-08-14"
+    },
+    "191728": {
+      "state": "merged",
+      "priority": "P1",
+      "pta_action": "TEST_ENABLEMENT_REQUIRED",
+      "first_seen": "2026-08-14"
+    },
+    "178336": {
+      "state": "merged",
+      "priority": "P1",
+      "pta_action": "PTA_ADAPTATION_REQUIRED",
+      "first_seen": "2026-08-14"
+    },
+    "178360": {
+      "state": "merged",
+      "priority": "P1",
+      "pta_action": "PTA_ADAPTATION_REQUIRED",
+      "first_seen": "2026-08-14"
+    },
+    "189975": {
+      "state": "merged",
+      "priority": "P1",
+      "pta_action": "TEST_ENABLEMENT_REQUIRED",
+      "first_seen": "2026-08-14"
+    },
+    "190187": {
+      "state": "merged",
+      "priority": "P1",
+      "pta_action": "PTA_ADAPTATION_REQUIRED",
+      "first_seen": "2026-08-14"
+    },
+    "193221": {
+      "state": "merged",
+      "priority": "P1",
+      "pta_action": "MUST_FOLLOW",
+      "first_seen": "2026-08-14"
+    },
+    "191828": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "DO_NOT_SYNC",
+      "first_seen": "2026-08-14"
+    },
+    "192075": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "MONITOR_UPSTREAM",
+      "first_seen": "2026-08-14"
+    },
+    "192982": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "MONITOR_UPSTREAM",
+      "first_seen": "2026-08-14"
+    },
+    "192342": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "BACKPORT_CANDIDATE",
+      "first_seen": "2026-08-14"
+    },
+    "192619": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "BACKPORT_CANDIDATE",
+      "first_seen": "2026-08-14"
+    },
+    "192292": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "BACKPORT_CANDIDATE",
+      "first_seen": "2026-08-14"
+    },
+    "191464": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "BACKPORT_CANDIDATE",
+      "first_seen": "2026-08-14"
+    },
+    "190747": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "MONITOR_UPSTREAM",
+      "first_seen": "2026-08-14"
+    },
+    "192861": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "MONITOR_UPSTREAM",
+      "first_seen": "2026-08-14 (state.json 补登 08-16)"
+    },
+    "185123": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "MONITOR_UPSTREAM",
+      "first_seen": "2026-08-14 (state.json 补登 08-16)"
+    },
+    "189863": {
+      "state": "merged",
+      "priority": "P1",
+      "pta_action": "TEST_ENABLEMENT_REQUIRED",
+      "first_seen": "2026-08-16"
+    },
+    "193115": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "MONITOR_UPSTREAM",
+      "first_seen": "2026-08-16"
+    },
+    "191909": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "MONITOR_UPSTREAM",
+      "first_seen": "2026-08-16"
+    },
+    "190672": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "MONITOR_UPSTREAM",
+      "first_seen": "2026-08-16"
+    },
+    "179400": {
+      "state": "merged",
+      "priority": "P3",
+      "pta_action": "NO_ACTION",
+      "first_seen": "2026-08-16 (path-gate scan)"
+    },
+    "179436": {
+      "state": "merged",
+      "priority": "P3",
+      "pta_action": "NO_ACTION",
+      "first_seen": "2026-08-16 (path-gate scan)"
+    },
+    "184795": {
+      "state": "merged",
+      "priority": "P3",
+      "pta_action": "NO_ACTION",
+      "first_seen": "2026-08-16 (path-gate scan)"
+    },
+    "191011": {
+      "state": "merged",
+      "priority": "P3",
+      "pta_action": "NO_ACTION",
+      "first_seen": "2026-08-16 (path-gate scan)"
+    }
+  },
+  "watchlist": [
+    "189863",
+    "193115",
+    "190672",
+    "193023",
+    "193347",
+    "187901",
+    "191411",
+    "189975",
+    "191326",
+    "193221",
+    "190747"
+  ]
+}

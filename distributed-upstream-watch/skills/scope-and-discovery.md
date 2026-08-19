@@ -120,17 +120,41 @@ PyTorch follows trunk-based development: every change must first be submitted as
 
 Tracking target = every distributed-related PR merged into main within the scan window (by merged date).
 
-NOT tracked:
+## 3.0 Hard membership gate (path-based, not label-based)
+
+A PR is a distributed tracking target **only if** at least one changed file lives under one of these path prefixes (the §3.1–3.3 lists):
+
+```text
+torch/distributed/
+torch/csrc/distributed/
+torch/testing/_internal/common_distributed.py
+torch/testing/_internal/common_fsdp.py
+torch/testing/_internal/distributed/
+test/distributed/
+```
+
+Plus the symm_mem and elastic paths under `torch/csrc/distributed/c10d/symm_mem/` and `torch/distributed/elastic/` (already covered by the prefixes above).
+
+GitHub labels like `module: tests/distributed`, `oncall: distributed`, or keyword hits in the title/body are **hints for discovery, not membership criteria**. A PR whose changed files all live outside the prefixes above is **not a distributed PR** for this skill's purposes, even if labeled `module: tests/distributed` — it belongs to its primary module (dynamo, inductor, autograd, profiler, etc.) and must be excluded from the report and from `state.json`.
+
+Rationale: the department's `pytorch-pr-analysis` skill uses label-based membership because it scans all PyTorch PRs. This skill is distributed-only; label leakage across module boundaries (e.g. a dynamo PR that affects distributed tests) would pollute the distributed report. Path-based membership is the hard gate.
+
+If a PR touches both distributed paths and non-distributed paths, it is a distributed PR (the distributed portion is analyzed; the rest is noted as context).
+
+## 3.1 NOT tracked (additional exclusions)
+
 - merges and cherry-picks onto release/stable branches (e.g. release/2.13)
 - maintenance-branch patches for already-released versions
 - non-PR direct commits
 - open PRs at any priority: an open PR is not a tracking target, gets no
   analysis, and appears nowhere in the report. The weekly scan will pick it up
   when it merges, so there is no need to pre-track it.
+- closed-without-merge PRs (`merge_commit_sha` is null on GitHub API, or the merge commit does not exist in pytorch main) — excluded from report, state.json, and pr_notes
+- non-distributed PRs that merely mention distributed keywords in title/body/labels (e.g. a dynamo PR labeled `module: tests/distributed` because it affects distributed test tracing) — excluded per §3.0 hard gate
 
 Release branch information is background reference for the version-drift / alignment window only, never a tracking or statistics target.
 
-## 3.1 Core Distributed Runtime
+## 3.2 Core Distributed Runtime (paths enumerated for the §3.0 gate)
 
 Always monitor:
 
@@ -168,7 +192,7 @@ functional collectives
 distributed debug tooling
 ```
 
-## 3.2 Parallelism
+## 3.3 Parallelism
 
 Monitor:
 
@@ -209,7 +233,7 @@ ProcessGroupHCCL
 HCCL
 ```
 
-## 3.3 Distributed Test Infrastructure
+## 3.4 Distributed Test Infrastructure
 
 Treat testcase and test-infra changes as first-class upstream changes.
 
@@ -317,19 +341,44 @@ Statistics criterion: all distributed-related PRs with merged date within the sc
 
 Track merged PRs only. Do not collect, analyze, or report open PRs — no priority exception, no "high-value open PR" carve-out. The weekly scan covers an open PR when it merges.
 
-Search only:
+## 5.1 Search procedure (path-gate, mandatory)
+
+GitHub's issues/PRs search API does **not** support the `path:` qualifier (it only works on the code-search endpoint). Therefore the scan MUST proceed in three stages — keyword/label search is a discovery hint only, never a membership criterion:
 
 ```text
-merged PRs
+Stage A — Enumerate
+  Query: repo:pytorch/pytorch is:pr closed:<window> base:main
+  (use closed: not merged: — the merged_at field is unreliable in some API environments;
+   merge status is verified in Stage C)
+  Collect ALL hits (typically 50-200 per week). Do NOT keyword-filter at this stage.
+
+Stage B — Fetch files
+  For every PR from Stage A, GET /repos/pytorch/pytorch/pulls/{num}/files (paginated).
+  This is the expensive step (~N API calls) but the only way to apply a path gate.
+
+Stage C — Apply hard path gate (§3.0)
+  Keep a PR iff at least one changed file starts with one of the §3.0 prefixes:
+    torch/distributed/
+    torch/csrc/distributed/
+    test/distributed/
+    torch/testing/_internal/common_distributed.py
+    torch/testing/_internal/common_fsdp.py
+    torch/testing/_internal/distributed/
+  Discard all others — they are not distributed PRs, regardless of labels or title keywords.
+
+Stage D — Verify merge
+  For each path-gate-passed PR, verify merge_commit_sha is non-null AND the commit
+  exists in pytorch main (GET /repos/pytorch/pytorch/commits/{sha}).
+  Exclude closed-without-merge PRs from the report and state.json.
 ```
 
-Membership in this week's statistics is decided by the `merged:` date, not the updated/created date.
+Labels (`module: tests/distributed`, `oncall: distributed`) and title/body keywords are **discovery hints only** — they may justify a closer look at a PR that passed Stage A, but they NEVER override the Stage C path gate. A PR whose files all live outside the §3.0 prefixes is not a distributed PR, even if labeled `module: tests/distributed`.
 
-Run independent search families.
+Membership in this week's statistics is decided by the `closed:` date (Stage A) plus path-gate (Stage C) plus merge verification (Stage D).
 
-See reference/search-queries.md for the query templates.
+See reference/search-queries.md for the Stage A query templates.
 
-All merged queries must include `base:main` to exclude release-branch merges; for every hit, re-check the merged date and base branch to keep the statistics criterion consistent.
+All queries must include `base:main` to exclude release-branch merges.
 
 Search results are candidates only.
 
