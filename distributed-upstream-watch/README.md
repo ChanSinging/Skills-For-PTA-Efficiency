@@ -56,7 +56,7 @@ A `GITHUB_TOKEN` environment variable (or `.claude/settings.local.json` permissi
 Open Claude Code in the repo root and invoke the skill with the scan window:
 
 ```
-Run pta-distributed-upstream-watch for the week of 2026-08-06 ~ 2026-08-14
+/distributed-upstream-watch for the week of 2026-08-06 ~ 2026-08-14
 ```
 
 Claude loads `SKILL.md`, then walks the 7 stage sub-skills in order. The output lands under `.pta_upstream_watch/`.
