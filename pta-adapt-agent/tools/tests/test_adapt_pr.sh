@@ -34,7 +34,27 @@ assert r["branch"] == "adapt/2026-W34/189863_P1"
 print("result.json ok")
 PY
 
-# 3. 缺 --patch/--commits 报错
+# 3. patch 无法应用（文件不存在）：退出码 0 且 result.json status=failed
+cat > "$TMP/bad.patch" <<'PATCH'
+diff --git a/missing.txt b/missing.txt
+index 0000000..1111111
+--- a/missing.txt
++++ b/missing.txt
+@@ -1 +1 @@
+-base
++changed
+PATCH
+set +e
+"$ROOT/adapt_pr.sh" --week 2026-W34 --pr 189864 --priority P1 \
+  --action TEST_ENABLEMENT_REQUIRED --baseline-ref "$BASE" \
+  --patch "$TMP/bad.patch" --skip-build --skip-test --root "$TMP/agent" >/dev/null 2>&1
+rc=$?
+set -e
+[ "$rc" -eq 0 ] || { echo "FAIL: unappliable patch should exit 0"; exit 1; }
+grep -q '"status": "failed"' "$TMP/agent/workdirs/189864/result.json" || { echo "FAIL: result.json missing failed status"; exit 1; }
+echo "unappliable patch → exit 0, status failed"
+
+# 4. 缺 --patch/--commits 报错
 if "$ROOT/adapt_pr.sh" --week W --pr 1 --priority P1 --baseline-ref "$BASE" \
    --skip-build --skip-test --root "$TMP/agent" >/dev/null 2>&1; then
   echo "FAIL: missing --patch should error"; exit 1

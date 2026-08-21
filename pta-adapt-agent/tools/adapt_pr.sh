@@ -22,8 +22,9 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-[[ -n "$WEEK" && -n "$PR" && -n "$PRIORITY" && -n "$BASE_REF" ]] || { echo "ERROR: --week/--pr/--priority/--baseline-ref required" >&2; exit 2; }
+[[ -n "$WEEK" && -n "$PR" && -n "$PRIORITY" && -n "$ACTION" && -n "$BASE_REF" ]] || { echo "ERROR: --week/--pr/--priority/--action/--baseline-ref required" >&2; exit 2; }
 [[ -n "$PATCH" || -n "$COMMITS" ]] || { echo "ERROR: --patch or --commits required" >&2; exit 2; }
+[[ -n "$PATCH" && -n "$COMMITS" ]] && { echo "ERROR: --patch and --commits are mutually exclusive" >&2; exit 2; }
 
 BRANCH="adapt/${WEEK}/${PR}_${PRIORITY}"
 WDIR="$ROOT/workdirs/$PR"
@@ -48,10 +49,10 @@ EOF
 ATTEMPTS=${ATTEMPTS:-0}
 git checkout -b "$BRANCH" "$BASE_REF" 2>/dev/null || { echo "ERROR: branch/baseline failed" >&2; exit 1; }
 if [[ -n "$PATCH" ]]; then
-  git apply --check "$PATCH" 2>/dev/null || { result "failed" "apply" "{}"; exit 1; }
-  git apply "$PATCH"
+  git apply --check "$PATCH" 2>/dev/null || { result "failed" "apply" "{}"; exit 0; }
+  git apply "$PATCH" || { result "failed" "apply" "{}"; exit 0; }
 else
-  git cherry-pick $COMMITS 2>/dev/null || { result "failed" "apply" "{}"; exit 1; }
+  git cherry-pick $COMMITS 2>/dev/null || { result "failed" "apply" "{}"; exit 0; }
 fi
 
 BUILD="skipped"; TESTS="{}"
@@ -59,7 +60,7 @@ if [[ $SKIP_BUILD -eq 0 ]]; then
   if bash "$(dirname "$0")/build.sh" --branch "$BRANCH" --workdir "$ROOT"; then
     BUILD="ok"
   else
-    BUILD="failed"; result "failed" "$BUILD" "{}"; exit 1
+    BUILD="failed"; result "failed" "$BUILD" "{}"; exit 0
   fi
 fi
 if [[ $SKIP_TEST -eq 0 ]]; then
