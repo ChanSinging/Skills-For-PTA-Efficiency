@@ -1,0 +1,11 @@
+<testsuites>
+  <testsuite name="test_functional_api" tests="3">
+    <testcase classname="test_functional_api" name="test_allreduce" time="0.5"/>
+    <testcase classname="test_functional_api" name="test_broadcast" time="0.3">
+      <failure message="RuntimeError: HCCL init failed"/>
+    </testcase>
+    <testcase classname="test_functional_api" name="test_gloo" time="0.1">
+      <skipped message="requires gloo backend"/>
+    </testcase>
+  </testsuite>
+</testsuites>
