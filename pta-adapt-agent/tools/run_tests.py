@@ -62,6 +62,8 @@ def main(argv=None):
               "timeout": False, "resource_blocked": False, "junit": None}
     if args.dry_run:
         result["junit"] = str(Path(__file__).parent / "tests" / "fixtures" / "junit_sample.xml")
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return result
     elif args.wait_cards and not wait_for_cards(run_cmd, args.cards, timeout=600):
         result["resource_blocked"] = True
         print(json.dumps(result, ensure_ascii=False, indent=2))

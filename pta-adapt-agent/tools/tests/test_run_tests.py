@@ -21,3 +21,11 @@ def test_wait_for_cards_respects_timeout():
     t0 = run_tests.time.time()
     ok = run_tests.wait_for_cards(lambda cmd, timeout=30: "", min_cards=1, timeout=0.2)
     assert ok is False and run_tests.time.time() - t0 >= 0.15
+
+def test_dry_run_no_subprocess(monkeypatch):
+    import subprocess
+    calls = []
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: calls.append(a) or subprocess.CompletedProcess(a[0], 0, stdout="", stderr=""))
+    r = run_tests.main(["--dry-run", "--tests", "x", "--junit-dir", "should_not_exist"])
+    assert calls == []
+    assert r["junit"].endswith("junit_sample.xml")
