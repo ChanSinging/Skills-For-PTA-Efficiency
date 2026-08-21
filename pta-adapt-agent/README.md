@@ -12,8 +12,9 @@ Prerequisites:
 
 - **Claude Code** with the skill directory available (invoke as `/pta-adapt-agent`).
 - **NPU machine** with CANN installed and NPU cards visible (`npu-smi info`); `env_check.py` must pass card/version checks.
-- **pytorch fork + torch_npu checkouts** — the repos the weekly work runs in (paths persisted in `.pta_adapt_agent/build_cmd.sh` during the first build pilot; see `skills/baseline-and-build.md` §4.2).
-- **`PTA_BUILD_CMD` recipe** — `tools/build.sh` reads the build command from the `PTA_BUILD_CMD` env var and exits 1 with `ERROR: PTA_BUILD_CMD not set` when it is unset; the working recipe is persisted per machine in `.pta_adapt_agent/build_cmd.sh` (see `skills/baseline-and-build.md` §4).
+- **`PTA_AGENT_ROOT` exported at session start** — the absolute path of the runtime root (this repo's `.pta_adapt_agent/` directory), e.g. `export PTA_AGENT_ROOT="$(pwd)/.pta_adapt_agent"`. All runtime artifacts live under it and every stage passes it to the tools as the absolute root (SKILL.md §1) — S3/S4 run inside the fork clone, where a relative path would resolve to the wrong directory.
+- **pytorch fork + torch_npu checkouts** — the repos the weekly work runs in (paths persisted in `$PTA_AGENT_ROOT/build_cmd.sh` during the first build pilot; see `skills/baseline-and-build.md` §4.2).
+- **`PTA_BUILD_CMD` recipe** — `tools/build.sh` reads the build command from the `PTA_BUILD_CMD` env var and exits 1 with `ERROR: PTA_BUILD_CMD not set` when it is unset; the working recipe is persisted per machine in `$PTA_AGENT_ROOT/build_cmd.sh` (see `skills/baseline-and-build.md` §4).
 
 Invoke the weekly run:
 
@@ -22,8 +23,8 @@ Invoke the weekly run:
 ```
 
 The week label is the report date stamp — the agent consumes `.pta_upstream_watch/report_2026-08-16.md`, writes its
-state to `.pta_adapt_agent/state.json`, and produces `.pta_adapt_agent/plan_2026-08-16.md` and
-`.pta_adapt_agent/reports/report_2026-08-16.md`.
+state to `$PTA_AGENT_ROOT/state.json`, and produces `$PTA_AGENT_ROOT/plan_2026-08-16.md` and
+`$PTA_AGENT_ROOT/reports/report_2026-08-16.md`.
 
 ## First Run (Dry Run)
 

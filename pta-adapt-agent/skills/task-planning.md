@@ -13,7 +13,7 @@ Resolve all four inputs before parsing. Missing input = stop, do not plan.
 
 1. **Weekly report**: `.pta_upstream_watch/report_<date>.md` — the report produced by the distributed-upstream-watch skill for this week (e.g. `report_2026-08-16.md`). The report is Chinese; the plan is English.
 2. **Upstream state**: `.pta_upstream_watch/state.json` — carries `seen_prs` (PR → priority + `pta_action` + `first_seen`). Used only to resolve the action/priority of legacy PRs referenced by §16 that are NOT in this week's §17.
-3. **Adapt-agent state**: `.pta_adapt_agent/state.json` — the task records per week (schema sample: `tools/tests/fixtures/state_sample.json`). Task record fields: `id`, `pr`, `action`, `task_type`, `priority`, `branch`, `status`, `attempts`, `max_attempts`, `result`, `notes`. `status` is one of `pending` / `in_progress` / `done` / `deferred`. Used by the dedup rule (Section 3).
+3. **Adapt-agent state**: `$PTA_AGENT_ROOT/state.json` — the task records per week (schema sample: `tools/tests/fixtures/state_sample.json`). Task record fields: `id`, `pr`, `action`, `task_type`, `priority`, `branch`, `status`, `attempts`, `max_attempts`, `result`, `notes`. `status` is one of `pending` / `in_progress` / `done` / `deferred`. Used by the dedup rule (Section 3). All runtime paths use the absolute `$PTA_AGENT_ROOT` (SKILL.md §1) — the plan and state live under it, so S3-S6 read the same files regardless of the CWD they run from.
 4. **Baseline status**: the report's §3 baseline table (torch baseline tag + commit) vs. the `baseline` object in adapt-agent `state.json`. A baseline change (tag or commit differs from last week) is what gates the "baseline upgrade" row and the execution ordering (Section 4).
 
 Mapping authority: `../reference/action-task-mapping.md` — the forward table (PTA action → task type) and the reverse table (task type → source actions) are the ONLY legal way to convert report actions into task types. Every task must have a task_type.
@@ -107,7 +107,7 @@ If the baseline did NOT change this week: no baseline row; execution rows whose 
 
 ## 5. Output Format
 
-Write the plan to **`.pta_adapt_agent/plan_<week>.md`** where `<week>` is the report date stamp, matching the state.json week key — e.g. for report `report_2026-08-16.md` → `.pta_adapt_agent/plan_2026-08-16.md`. (`<week>` for branches inside the plan follows the existing convention in state.json samples: execution-week ISO label, e.g. `2026-W34` for this cycle.)
+Write the plan to **`$PTA_AGENT_ROOT/plan_<week>.md`** where `<week>` is the report date stamp, matching the state.json week key — e.g. for report `report_2026-08-16.md` → `$PTA_AGENT_ROOT/plan_2026-08-16.md`. (`<week>` for branches inside the plan follows the existing convention in state.json samples: execution-week ISO label, e.g. `2026-W34` for this cycle.)
 
 Header block (3 lines):
 

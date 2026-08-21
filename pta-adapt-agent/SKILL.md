@@ -13,8 +13,9 @@ deterministic steps (build, test, per-PR apply) go through tools/. You never pus
 
 ## 1. Required Inputs
 
+- `PTA_AGENT_ROOT` — MANDATORY absolute path of the runtime root (this repo's `.pta_adapt_agent/` directory), exported at session start, e.g. `export PTA_AGENT_ROOT="<abs path to this repo>/.pta_adapt_agent"`. ALL runtime artifacts live under it: `state.json`, `plan_<week>.md`, `workdirs/`, `logs/`, `reports/`, `build_cmd.sh`. Every stage passes it as the absolute root to the tools — `build.sh --workdir "$PTA_AGENT_ROOT"` (S3), `adapt_pr.sh --root "$PTA_AGENT_ROOT"` (S4), `report_gen.py --state "$PTA_AGENT_ROOT/state.json"` (S6) — because S3/S4 run inside the fork clone (`cd "$PTA_TORCH_FORK_DIR"`), where a relative `.pta_adapt_agent` would resolve to a different directory than the one S5/S6 read from the session CWD.
 - `REPORT_PATH` — the weekly report file (default: newest `.pta_upstream_watch/report_*.md`)
-- `STATE_PATH` — `.pta_adapt_agent/state.json` (created on first run)
+- `STATE_PATH` — `$PTA_AGENT_ROOT/state.json` (created on first run)
 - Environment: CANN + NPU cards present; `env_check.py` must pass card/version checks
 
 ## 2. Execution Flow (6 stages)

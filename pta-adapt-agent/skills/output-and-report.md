@@ -11,11 +11,11 @@ S5-S6 close the weekly run. S5 wraps up every task: per-task validation evidence
 
 Resolve all inputs before acting. Missing input = stop, do not close the week.
 
-1. **Adapt-agent state**: `.pta_adapt_agent/state.json` — the task records of the week (`weeks[<week>].tasks`; schema sample: `tools/tests/fixtures/state_sample.json`), the `baseline` object, `known_issues`, and `failure_memory`.
-2. **Workdir results**: `.pta_adapt_agent/workdirs/<pr>/result.json` per task — written by S4 (`per-pr-iteration.md` Section 2 step 9).
+1. **Adapt-agent state**: `$PTA_AGENT_ROOT/state.json` — the task records of the week (`weeks[<week>].tasks`; schema sample: `tools/tests/fixtures/state_sample.json`), the `baseline` object, `known_issues`, and `failure_memory`.
+2. **Workdir results**: `$PTA_AGENT_ROOT/workdirs/<pr>/result.json` per task — written by S4 (`per-pr-iteration.md` Section 2 step 9). All runtime paths use the absolute `$PTA_AGENT_ROOT` (SKILL.md §1) — S4 wrote these files with the same root while running inside the fork clone, so S5-S6 must read them with the same absolute root, never a relative `.pta_adapt_agent`.
 3. **Weekly report**: `.pta_upstream_watch/report_<date>.md` — §12 Validation Plan (Layer 1-4 test lists) and §3 baseline table (tag + commit; the commit is the `<baseline.commit>` diff base).
-4. **Task plan**: `.pta_adapt_agent/plan_<week>.md` — the branch names per row (S5-S6 never modify the plan; it is consumed read-only).
-5. **Tools and machine state**: `tools/report_gen.py` in the pta-adapt-agent repo; the fork clone at `$PTA_TORCH_FORK_DIR` (from `.pta_adapt_agent/build_cmd.sh`) for the branch queries of Section 4.
+4. **Task plan**: `$PTA_AGENT_ROOT/plan_<week>.md` — the branch names per row (S5-S6 never modify the plan; it is consumed read-only).
+5. **Tools and machine state**: `tools/report_gen.py` in the pta-adapt-agent repo; the fork clone at `$PTA_TORCH_FORK_DIR` (from `$PTA_AGENT_ROOT/build_cmd.sh`) for the branch queries of Section 4.
 
 **Entry gate**: S5 starts only when S4 handed control — `baseline.status == "BASELINE_READY"` AND no execution task record (task_type ∈ {ADAPT, TEST_ENABLE, BACKPORT}) has `status: "in_progress"` (an in_progress execution row means S4 did not finish its loop; stop and ask the orchestrator, UNKNOWN per `failure-and-gate.md` Section 7.3). The single exception: `baseline.status == "BASELINE_FAILED"` — then no S5 merge happens and S6 emits the baseline-failure report branch (Section 3.4).
 
@@ -44,7 +44,7 @@ Rules:
 
 ### 2.2 Merge workdir results into state.json
 
-Load `<root>/workdirs/<pr>/result.json` for the task (default root `.pta_adapt_agent`). A missing file while the task record claims `done` or `in_progress` is a state inconsistency — stop and ask the orchestrator (UNKNOWN, `failure-and-gate.md` Section 7.3); the report generator itself renders a missing result as "not executed this round" without failing (verified by the Section 6 drill). Write to the task record:
+Load `$PTA_AGENT_ROOT/workdirs/<pr>/result.json` for the task. A missing file while the task record claims `done` or `in_progress` is a state inconsistency — stop and ask the orchestrator (UNKNOWN, `failure-and-gate.md` Section 7.3); the report generator itself renders a missing result as "not executed this round" without failing (verified by the Section 6 drill). Write to the task record:
 
 - `status` — the merged outcome: `done` when `result.json.status == "done"` and no failing test in `tests.summary`; `deferred` when the record is already deferred (S4 wrote it); `failed` only for a degraded P0/P1 failure record (`failure-and-gate.md` Section 3 row 3). Only the five status values of `failure-and-gate.md` Section 5 are ever written.
 - `attempts` — `result.json.attempts`.
@@ -61,15 +61,15 @@ Run the generator (from the pta-adapt-agent repo root; create the reports direct
 
 ```bash
 cd "<pta-adapt-agent>"
-mkdir -p .pta_adapt_agent/reports
+mkdir -p "$PTA_AGENT_ROOT/reports"
 python tools/report_gen.py \
-  --state .pta_adapt_agent/state.json \
-  --workdir .pta_adapt_agent/workdirs \
-  --out .pta_adapt_agent/reports/report_<date>.md
+  --state "$PTA_AGENT_ROOT/state.json" \
+  --workdir "$PTA_AGENT_ROOT/workdirs" \
+  --out "$PTA_AGENT_ROOT/reports/report_<date>.md"
 ```
 
 - `<date>` — the week key in state.json (the same stamp as the plan file, e.g. `2026-08-16`); the tool renders the max week key.
-- `--state` and `--out` are required; `--workdir` defaults to `.pta_adapt_agent/workdirs`.
+- `--state` and `--out` are required; `--workdir` defaults to `.pta_adapt_agent/workdirs` (tool fallback; S6 always passes the absolute `$PTA_AGENT_ROOT/workdirs`).
 - The tool renders the four required sections — the task overview table (columns: task / PR / priority / type / status / attempts), the per-task detailed results, the observe/do-not-sync list (rows with task_type ∈ {OBSERVE, DEFER, FOLLOW} — the non-execution rows of `../reference/action-task-mapping.md`), and the branch list — plus the closing safety note (the agent does not push; a human pushes after review). The report is rendered in Chinese; this skill file is English.
 
 Then append, in this order:
@@ -111,7 +111,7 @@ Lists everything, deletes NOTHING. S5-S6 performs no branch deletion, no checkou
 
 The ONLY human approval point of the whole weekly run is the final report + the branch diff (`failure-and-gate.md` Section 6 rule 6). The agent never pushes, never merges, never creates a PR (rule 1). S5-S6 ends by presenting to the human:
 
-1. The merged report: `.pta_adapt_agent/reports/report_<date>.md`.
+1. The merged report: `$PTA_AGENT_ROOT/reports/report_<date>.md`.
 2. The branch list with diff stats (Section 4).
 3. The per-branch diff for review: `git -C "$PTA_TORCH_FORK_DIR" diff <baseline.commit>..adapt/<week>/<pr>_<priority>`.
 
@@ -140,7 +140,7 @@ Self-check checklist — every item must hold before the weekly run hands the we
 1. S5 ran only after the entry gate passed (baseline READY, no in_progress execution row); on BASELINE_FAILED the Section 3.4 failure branch was used instead (Section 1).
 2. Every execution task's result.json was merged into its task record — status / attempts / result / notes; validation evidence recorded per §12 Layer 1-4 with results and classifications (Section 2).
 3. Layer ordering held: no Layer 4 evidence after a Layer 1 verdict; no HCCL result passed as an NCCL reference; skips recorded as gaps (Section 2.1).
-4. The report was generated by the exact invocation with `--out .pta_adapt_agent/reports/report_<date>.md`; all four sections and the closing safety note are present (Section 3).
+4. The report was generated by the exact invocation with `--out "$PTA_AGENT_ROOT/reports/report_<date>.md"`; all four sections and the closing safety note are present (Section 3).
 5. Every BLOCKED row carries a recommendation from the records (notes / failure_memory); every resource-blocked result carries the RESOURCE_BLOCKED marker (Sections 3.1/3.2).
 6. Branch cleanup listed every `adapt/*` branch with its diff stat and deleted NOTHING; no push was executed; the report and the local branches are consistent (Section 4).
 7. The human handoff names the report path, the branch list, and the reference push commands labeled HUMAN-EXECUTED; the only approval point is the report + branch diff (Section 5).

@@ -11,11 +11,11 @@ S4 executes the plan's execution queue one task at a time. Each task is one work
 
 Resolve all inputs before starting. Missing input = stop, do not iterate.
 
-1. **Task plan**: `.pta_adapt_agent/plan_<week>.md` — S4 consumes ONLY the execution rows: `task_type` ∈ {ADAPT, TEST_ENABLE, BACKPORT}. Rows with `task_type` ∈ {DEP_CHECK, OBSERVE, DEFER, FOLLOW} are not S4 work: DEP_CHECK executed in S3, OBSERVE/DEFER/FOLLOW never enter the loop (mapping authority: `../reference/action-task-mapping.md`). Every execution row has `status` `pending`/`in_progress` and a non-empty `branch`.
-2. **Adapt-agent state**: `.pta_adapt_agent/state.json` — the task records (same `id`s as the plan; fields per `tools/tests/fixtures/state_sample.json`: `id`/`pr`/`action`/`task_type`/`priority`/`branch`/`status`/`attempts`/`max_attempts`/`result`/`notes`), the `failure_memory` list, and `baseline.status` (must be `BASELINE_READY`).
+1. **Task plan**: `$PTA_AGENT_ROOT/plan_<week>.md` — S4 consumes ONLY the execution rows: `task_type` ∈ {ADAPT, TEST_ENABLE, BACKPORT}. Rows with `task_type` ∈ {DEP_CHECK, OBSERVE, DEFER, FOLLOW} are not S4 work: DEP_CHECK executed in S3, OBSERVE/DEFER/FOLLOW never enter the loop (mapping authority: `../reference/action-task-mapping.md`). Every execution row has `status` `pending`/`in_progress` and a non-empty `branch`.
+2. **Adapt-agent state**: `$PTA_AGENT_ROOT/state.json` — the task records (same `id`s as the plan; fields per `tools/tests/fixtures/state_sample.json`: `id`/`pr`/`action`/`task_type`/`priority`/`branch`/`status`/`attempts`/`max_attempts`/`result`/`notes`), the `failure_memory` list, and `baseline.status` (must be `BASELINE_READY`). All runtime paths use the absolute `$PTA_AGENT_ROOT` (SKILL.md §1) — S4 invokes the tools with it even though the loop runs inside the fork clone (`cd "$PTA_TORCH_FORK_DIR"`), where a relative `.pta_adapt_agent` would resolve inside the clone.
 3. **Weekly report**: `.pta_upstream_watch/report_<date>.md` — the §12 Validation Plan (Layer 1-4 test lists, Section 7), §8 Baseline Drift (drift evidence, Section 3.4), §7 test/implementation dependency watch.
 4. **Tools**: `tools/adapt_pr.sh`, `tools/run_tests.py`, `tools/env_check.py` in the pta-adapt-agent repo (build.sh runs inside adapt_pr.sh).
-5. **Recipe file**: `.pta_adapt_agent/build_cmd.sh` (persisted by S3) — `PTA_TORCH_FORK_DIR` is the pytorch fork clone that work units run in (Section 2).
+5. **Recipe file**: `$PTA_AGENT_ROOT/build_cmd.sh` (persisted by S3) — `PTA_TORCH_FORK_DIR` is the pytorch fork clone that work units run in (Section 2).
 
 Rows carrying the note "await baseline upgrade" run only when `baseline.status == "BASELINE_READY"` AND `baseline.tag` equals the report's §3 tag (S3 guarantees this before handing control); otherwise leave them untouched and continue — they are gated, not broken.
 
@@ -42,13 +42,13 @@ For each row, in this exact order:
      --week <week-label from plan branch> --pr <N> --priority <P> --action <A> \
      --baseline-ref <baseline commit from plan header> \
      --patch <file> | --commits <sha1,sha2,...> \
-     [--skip-build] [--root .pta_adapt_agent]
+     [--skip-build] --root "$PTA_AGENT_ROOT"
    ```
 
    `--action` is the plan row's `action` value; `--baseline-ref` is the commit from the plan header's baseline line (the `baseline.commit` in `state.json`). `--skip-test` is NEVER passed by S4 — a row whose validation cannot run is deferred (Section 5), not skipped. `--skip-build` is used only for test-only `TEST_ENABLE` rows (the patch touches no torch source) whose baseline build is already verified this week; otherwise build and test both run.
 7. **Verify the branch was created in the fork clone** — after the invocation returns 0, confirm: `git -C "$PTA_TORCH_FORK_DIR" rev-parse --verify "adapt/<week>/<pr>_<priority>"`. If the branch is missing despite exit 0, stop and ask the orchestrator — the work unit ran in the wrong repository.
-8. **Exit contract**: exit 0 = work unit handled — `result.json` exists at `<root>/workdirs/<pr>/result.json` (default root `.pta_adapt_agent`); its `status` is `"failed"` (handled failure) or `"done"`. Exit 1/2 = script error (no `result.json`): fix the invocation (usage) or the git state (leftover branch, missing baseline ref), do NOT treat it as a PR failure, do NOT consume an attempt (Section 5), re-run the unit.
-9. **Read the result**: load `<root>/workdirs/<pr>/result.json` — keys `task`/`pr`/`branch`/`action`/`priority`/`status`/`build`/`tests`/`attempts`/`notes`. Then classify per Section 3.
+8. **Exit contract**: exit 0 = work unit handled — `result.json` exists at `$PTA_AGENT_ROOT/workdirs/<pr>/result.json`; its `status` is `"failed"` (handled failure) or `"done"`. Exit 1/2 = script error (no `result.json`): fix the invocation (usage) or the git state (leftover branch, missing baseline ref), do NOT treat it as a PR failure, do NOT consume an attempt (Section 5), re-run the unit.
+9. **Read the result**: load `$PTA_AGENT_ROOT/workdirs/<pr>/result.json` — keys `task`/`pr`/`branch`/`action`/`priority`/`status`/`build`/`tests`/`attempts`/`notes`. Then classify per Section 3.
 
 ## 3. Failure Analysis Procedure
 
@@ -57,7 +57,7 @@ Classify the outcome, then decide fix or finish. The EVIDENCE SOURCE decides the
 ### 3.1 Build-phase failures (result.json `status == "failed"`)
 
 - `build == "apply"` → the upstream change did not apply on the baseline (git apply --check / cherry-pick conflict). Class: **apply mismatch / baseline drift** — the patch context no longer matches, the cherry-picked commit is not in the baseline's history, or the change is too new for the baseline. Investigation: regenerate the patch against `--baseline-ref`; consult report §8 drift rows and failure_memory patterns. Fix or defer per Sections 3.5/5.
-- `build == "failed"` → the compile step failed. Class: **compile error**. Evidence: the build log `.pta_adapt_agent/logs/build_<branch>.log` (build.sh appends the full output and prints the first ~50 error lines on failure). Diagnostics look like `foo.cpp:123:10: error: no member named 'is_hccl_available'`, `error: use of undeclared identifier`, `fatal error: ... No such file or directory`. A compile diagnostic may contain ecosystem words (e.g. `hccl`) — it is STILL a compile error because it arrived from the build log, never from test stderr; the class follows the evidence source, not the keywords.
+- `build == "failed"` → the compile step failed. Class: **compile error**. Evidence: the build log `$PTA_AGENT_ROOT/logs/build_<branch>.log` (build.sh appends the full output and prints the first ~50 error lines on failure). Diagnostics look like `foo.cpp:123:10: error: no member named 'is_hccl_available'`, `error: use of undeclared identifier`, `fatal error: ... No such file or directory`. A compile diagnostic may contain ecosystem words (e.g. `hccl`) — it is STILL a compile error because it arrived from the build log, never from test stderr; the class follows the evidence source, not the keywords.
 
 ### 3.2 Test-phase failures (result.json `status == "done"`)
 
@@ -107,7 +107,7 @@ Any failure landing in table row 4 — and any `timeout`/`resource_blocked` flag
 
 ```bash
 cd "$PTA_TORCH_FORK_DIR"   # same repository the unit ran in
-python "<pta-adapt-agent>/tools/run_tests.py" --tests "<same test path as the unit>" --json "<root>/workdirs/<pr>/tests_rerun.json" --wait-cards
+python "<pta-adapt-agent>/tools/run_tests.py" --tests "<same test path as the unit>" --json "$PTA_AGENT_ROOT/workdirs/<pr>/tests_rerun.json" --wait-cards
 ```
 
 - Rerun passes → the failure was flaky: record `flaky` in the task notes, keep `status: "done"` (the rerun result replaces `tests` in the task result).

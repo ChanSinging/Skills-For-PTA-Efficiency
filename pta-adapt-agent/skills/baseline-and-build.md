@@ -1,20 +1,20 @@
 ---
 name: baseline-and-build
-description: PTA adapt agent stage S3 — baseline upgrade decision (BASELINE_READY / BASELINE_FAILED), environment preflight (env_check.py), machine build recipes (build.sh + .pta_adapt_agent/build_cmd.sh), dependency alignment (DEP_CHECK tasks), and spec-7 failure gating; the S3 verdict gates the S4 execution queue
+description: PTA adapt agent stage S3 — baseline upgrade decision (BASELINE_READY / BASELINE_FAILED), environment preflight (env_check.py), machine build recipes (build.sh + $PTA_AGENT_ROOT/build_cmd.sh), dependency alignment (DEP_CHECK tasks), and spec-7 failure gating; the S3 verdict gates the S4 execution queue
 ---
 
 # Baseline and Build (S3)
 
-S3 makes the week's baseline decision, aligns the machine environment, and — only when the baseline changed — rebuilds the pytorch fork and torch_npu. It is the FIRST stage that runs scripts: S1-S2 were planning only; every script in this skill runs from the `tools/` directory of the pta-adapt-agent repo on the NPU machine. S3 outputs the `BASELINE_READY` / `BASELINE_FAILED` verdict that gates the S4 execution queue, plus the `.pta_adapt_agent/build_cmd.sh` recipe file that later stages rely on. If any rule below is ambiguous, stop and ask the orchestrator — never invent an action or a build command.
+S3 makes the week's baseline decision, aligns the machine environment, and — only when the baseline changed — rebuilds the pytorch fork and torch_npu. It is the FIRST stage that runs scripts: S1-S2 were planning only; every script in this skill runs from the `tools/` directory of the pta-adapt-agent repo on the NPU machine. S3 outputs the `BASELINE_READY` / `BASELINE_FAILED` verdict that gates the S4 execution queue, plus the `$PTA_AGENT_ROOT/build_cmd.sh` recipe file that later stages rely on. All runtime paths use the absolute `$PTA_AGENT_ROOT` (SKILL.md §1) — never a relative `.pta_adapt_agent`, because S3's build sequence runs inside the fork clone (`cd "$PTA_TORCH_FORK_DIR"`). If any rule below is ambiguous, stop and ask the orchestrator — never invent an action or a build command.
 
 ## 1. Input
 
 Resolve all inputs before acting. Missing input = stop, do not build.
 
-1. **Task plan**: `.pta_adapt_agent/plan_<week>.md` — produced by S1-S2 (`skills/task-planning.md`). S3 consumes exactly two things from it: the 3-line header (baseline line + baseline-upgrade task line) and the rows with `task_type == DEP_CHECK` (they execute in S3, per `../reference/action-task-mapping.md`: "S3 + report"). All other rows are S4's input, not S3's.
+1. **Task plan**: `$PTA_AGENT_ROOT/plan_<week>.md` — produced by S1-S2 (`skills/task-planning.md`). S3 consumes exactly two things from it: the 3-line header (baseline line + baseline-upgrade task line) and the rows with `task_type == DEP_CHECK` (they execute in S3, per `../reference/action-task-mapping.md`: "S3 + report"). All other rows are S4's input, not S3's.
 2. **Weekly report section 3**: `.pta_upstream_watch/report_<date>.md` — the `torch baseline tag` row is the authoritative baseline tag of the week. Extract it with the same regex `tools/env_check.py` uses (Section 3): `^\|\s*torch baseline tag\s*\|\s*([^|(]+)` — capture group 1, stripped. The capture stops at the first `|` or `(`, so parenthetical annotations appended to the tag in the real report (e.g. a requirements-file note) are ignored by construction. If the row is missing or unparseable, stop and ask the orchestrator — never guess a tag.
-3. **Adapt-agent state**: `.pta_adapt_agent/state.json` — the `baseline` object (`tag`, `commit`, `last_built_at`), `known_issues`, `failure_memory`, and the `weeks[<week>].tasks` records (schema sample: `tools/tests/fixtures/state_sample.json`).
-4. **Tools**: `tools/env_check.py`, `tools/build.sh`, and — after the first pilot — the committed `.pta_adapt_agent/build_cmd.sh` (Section 4.2).
+3. **Adapt-agent state**: `$PTA_AGENT_ROOT/state.json` — the `baseline` object (`tag`, `commit`, `last_built_at`), `known_issues`, `failure_memory`, and the `weeks[<week>].tasks` records (schema sample: `tools/tests/fixtures/state_sample.json`).
+4. **Tools**: `tools/env_check.py`, `tools/build.sh`, and — after the first pilot — the committed `$PTA_AGENT_ROOT/build_cmd.sh` (Section 4.2).
 
 ## 2. Baseline Upgrade Decision
 
@@ -53,7 +53,7 @@ Passing preflight does not make the baseline decision; it only proves the machin
 
 ## 4. Build Recipes (build.sh)
 
-`tools/build.sh` is the only build entry point. It takes `--branch` (required), `--incremental`, `--workdir` (default `.pta_adapt_agent`), `--dry-run`, `--cmd`; the build command comes from the `PTA_BUILD_CMD` env var (`ERROR: PTA_BUILD_CMD not set`, exit 1 when unset; exit 1 on build failure; exit 2 on usage errors). It checks out the requested branch, runs the command, appends everything to `.pta_adapt_agent/logs/build_<branch>.log`, and on failure prints an error summary of the first ~50 error lines.
+`tools/build.sh` is the only build entry point. It takes `--branch` (required), `--incremental`, `--workdir` (tool default `.pta_adapt_agent`; S3 always passes the absolute `$PTA_AGENT_ROOT`), `--dry-run`, `--cmd`; the build command comes from the `PTA_BUILD_CMD` env var (`ERROR: PTA_BUILD_CMD not set`, exit 1 when unset; exit 1 on build failure; exit 2 on usage errors). It checks out the requested branch, runs the command, appends everything to `$PTA_AGENT_ROOT/logs/build_<branch>.log`, and on failure prints an error summary of the first ~50 error lines.
 
 ### 4.1 Command templates (per-machine reality)
 
@@ -69,7 +69,7 @@ Two repos are built, fork first, then torch_npu:
 The FIRST time S3 runs on a machine, the per-machine reality is unknown. Only in that pilot run:
 
 1. Probe the pytorch fork: try Option A. If it fails for a machine-toolchain reason (not a code reason — a code failure would fail both options), try Option B. Verify what actually works on THIS machine; do not guess.
-2. Write the working commands to `.pta_adapt_agent/build_cmd.sh`:
+2. Write the working commands to `$PTA_AGENT_ROOT/build_cmd.sh`:
 
 ```bash
 #!/usr/bin/env bash
@@ -80,20 +80,20 @@ export PTA_BUILD_CMD_TORCH_FORK="python setup.py develop"   # or the working cma
 export PTA_BUILD_CMD_TORCH_NPU="python setup.py develop"
 ```
 
-3. Commit `.pta_adapt_agent/build_cmd.sh` (local commit; agents never push).
+3. Commit `$PTA_AGENT_ROOT/build_cmd.sh` (local commit; agents never push).
 
-Routine weeks MUST NOT re-probe: `source .pta_adapt_agent/build_cmd.sh` and use the committed commands. If the file is missing on a routine week, stop and ask the orchestrator (the pilot's persistence step was skipped).
+Routine weeks MUST NOT re-probe: `source $PTA_AGENT_ROOT/build_cmd.sh` and use the committed commands. If the file is missing on a routine week, stop and ask the orchestrator (the pilot's persistence step was skipped).
 
 ### 4.3 Upgrade build sequence (only when Section 2 says changed)
 
 ```bash
-source .pta_adapt_agent/build_cmd.sh
+source $PTA_AGENT_ROOT/build_cmd.sh
 # 1. fork (full build, no --incremental)
 ( cd "$PTA_TORCH_FORK_DIR" && PTA_BUILD_CMD="$PTA_BUILD_CMD_TORCH_FORK" \
-    <pta-adapt-agent>/tools/build.sh --branch "adapt/<week>/baseline_upgrade" --workdir .pta_adapt_agent )
+    <pta-adapt-agent>/tools/build.sh --branch "adapt/<week>/baseline_upgrade" --workdir "$PTA_AGENT_ROOT" )
 # 2. torch_npu (only after the fork exits 0)
 ( cd "$PTA_TORCH_NPU_DIR" && PTA_BUILD_CMD="$PTA_BUILD_CMD_TORCH_NPU" \
-    <pta-adapt-agent>/tools/build.sh --branch "adapt/<week>/baseline_upgrade" --workdir .pta_adapt_agent )
+    <pta-adapt-agent>/tools/build.sh --branch "adapt/<week>/baseline_upgrade" --workdir "$PTA_AGENT_ROOT" )
 ```
 
 Both must exit 0. On success, write to state.json: `baseline.status = "BASELINE_READY"`, `baseline.tag = report_tag`, `baseline.commit = <report section 3 commit>`, `baseline.last_built_at = <timestamp>`. Only now may task branches be cut (S4 uses the branch names from the plan). Any non-zero exit → Section 6.
@@ -133,7 +133,7 @@ Baseline build failure (either repo's `build.sh` exits non-zero, or the upgrade 
 1. **Pause ALL of this week's tasks** — adaptation depends on the new baseline; nothing in the execution queue may start, no task branch may be cut.
 2. Write to state.json:
    - `baseline.status = "BASELINE_FAILED"`;
-   - append to `failure_memory`: `{"week": "<week>", "component": "baseline", "status": "BASELINE_FAILED", "root_cause": "<from the build.sh error summary, first ~50 error lines>", "log": ".pta_adapt_agent/logs/build_<branch>.log"}`.
+   - append to `failure_memory`: `{"week": "<week>", "component": "baseline", "status": "BASELINE_FAILED", "root_cause": "<from the build.sh error summary, first ~50 error lines>", "log": "$PTA_AGENT_ROOT/logs/build_<branch>.log"}`.
 3. Report to a human: the report stage marks the week `BASELINE_FAILED` with the ROOT_CAUSE analysis; S4 does not start.
 4. No automatic retry — spec section 7 requires human intervention for baseline failures. After the human resolves the cause, S3 re-runs from Section 4 (no re-probe; the recipe file is reused).
 
@@ -145,7 +145,7 @@ What S3 produces each week:
 
 - **Verdict**: `state.json.baseline.status` = `BASELINE_READY` or `BASELINE_FAILED` — the S4 gate. `BASELINE_READY` → S4 proceeds with the execution queue; `BASELINE_FAILED` → S4 not started, human reported (Section 6).
 - **State updates**: `baseline.tag` / `baseline.commit` / `baseline.last_built_at` (on upgrade success), `known_issues` (DEP_CHECK mismatches, Section 5), `failure_memory` (baseline failure, Section 6), DEP_CHECK task records (Section 5).
-- **Recipe file**: `.pta_adapt_agent/build_cmd.sh` — committed during the first pilot, sourced every week (Section 4.2).
+- **Recipe file**: `$PTA_AGENT_ROOT/build_cmd.sh` — committed during the first pilot, sourced every week (Section 4.2).
 - The plan file is not modified by S3; S4 consumes the same plan unchanged.
 
 ## 8. Dry-run / Self-check
