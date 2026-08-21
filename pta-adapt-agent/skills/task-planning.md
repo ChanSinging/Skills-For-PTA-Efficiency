@@ -1,0 +1,152 @@
+---
+name: task-planning
+description: PTA adapt agent stages S1-S2 — parse the distributed-upstream-watch weekly report into tasks, dedupe against state.json, sort, and emit the weekly task plan (plan_<week>.md) that is the single input for stages S3-S6
+---
+
+# Task Planning (S1-S2)
+
+Produces the weekly task plan. The plan is the single input consumed by every later stage (S3 baseline/build, S4 per-PR iteration, S5-S6 output/report) and by the orchestrator SKILL.md. If any rule below is ambiguous, stop and ask the orchestrator — never invent an action or a task.
+
+## 1. Input
+
+Resolve all four inputs before parsing. Missing input = stop, do not plan.
+
+1. **Weekly report**: `.pta_upstream_watch/report_<date>.md` — the report produced by the distributed-upstream-watch skill for this week (e.g. `report_2026-08-16.md`). The report is Chinese; the plan is English.
+2. **Upstream state**: `.pta_upstream_watch/state.json` — carries `seen_prs` (PR → priority + `pta_action` + `first_seen`). Used only to resolve the action/priority of legacy PRs referenced by §16 that are NOT in this week's §17.
+3. **Adapt-agent state**: `.pta_adapt_agent/state.json` — the task records per week (schema sample: `tools/tests/fixtures/state_sample.json`). Task record fields: `id`, `pr`, `action`, `task_type`, `priority`, `branch`, `status`, `attempts`, `max_attempts`, `result`, `notes`. `status` is one of `pending` / `in_progress` / `done` / `deferred`. Used by the dedup rule (Section 3).
+4. **Baseline status**: the report's §3 baseline table (torch baseline tag + commit) vs. the `baseline` object in adapt-agent `state.json`. A baseline change (tag or commit differs from last week) is what gates the "baseline upgrade" row and the execution ordering (Section 4).
+
+Mapping authority: `../reference/action-task-mapping.md` — the forward table (PTA action → task type) and the reverse table (task type → source actions) are the ONLY legal way to convert report actions into task types. Every task must have a task_type.
+
+## 2. S1 Parsing Rules
+
+Extract action items from the report and convert each into a candidate task row `(pr, action, priority)`.
+
+### 2.1 Primary source — §16 "PTA actions this week"
+
+§16 is the PRIMARY parse source. Every bullet under "PTA actions this week" is exactly one action item. For each item:
+
+1. Extract the PR number (e.g. `#189863`) — the numeric part of the PR reference.
+2. Extract the PTA action verb from the item wording, and cross-check it against the report's classification tables (§4 Feature Evolution, §5 PR Lifecycle, §6 Deep Dive, §17) and/or upstream `state.json` `seen_prs` (for legacy PRs). The action must be one of the enum values in `../reference/action-task-mapping.md` (e.g. `TEST_ENABLEMENT_REQUIRED`, `PTA_ADAPTATION_REQUIRED`, `MONITOR_UPSTREAM`, `NO_ACTION`, ...).
+3. Extract the priority (P0/P1/P2/P3) from the report's classification (§5/§6/§17, or `seen_prs` for legacy PRs).
+4. Map the action → task_type with the forward table of `../reference/action-task-mapping.md` (e.g. `TEST_ENABLEMENT_REQUIRED` → `TEST_ENABLE`, `PTA_ADAPTATION_REQUIRED` → `ADAPT`, `MONITOR_UPSTREAM` → `OBSERVE`, `NO_ACTION` → `OBSERVE`).
+
+An item's action wording wins over its literal text only when the wording does not resolve to an enum value; then consult the classification tables. If an item still has no resolvable action, mark it `UNRESOLVED` and escalate — never invent an action.
+
+### 2.2 Gap-fill — §6 deep dive and §17 classification
+
+Items NOT covered by §16 are filled from, in order:
+
+1. **§6 P0/P1 deep dive**: every P0/P1 PR deep-dived in §6 that does not already appear in §16 becomes a candidate row with the action/priority stated in the deep dive.
+2. **§14 do-not-sync list**: every PR on the do-not-sync list that does not already appear in §16 becomes an `OBSERVE` or `DEFER` candidate (`NO_ACTION` → `OBSERVE`; `TESTCASE_TOO_NEW_FOR_BASELINE` → `DEFER`; `MONITOR_UPSTREAM` with explicit no-sync verdict → `OBSERVE`).
+3. **§17 classification rows**: every row of the §17 table that is not already covered by §16 (or by §6/§14) becomes a candidate row using that row's action/priority. This is how purely-observed P2/P3 PRs (e.g. `MONITOR_UPSTREAM`/`NO_ACTION`) reach the plan.
+
+An item is "covered" by §16 when the same PR appears in §16 with an action — never create two rows for one PR. When §16 and §17 disagree on action or priority, §16 (the report's final engineering actions) wins; note the discrepancy in the row's notes.
+
+### 2.3 Legacy references in §16
+
+§16 routinely carries forward last week's actions (e.g. "#193023 capability bitset 编译期适配"). For such an item:
+
+1. If the PR appears in upstream `state.json` `seen_prs`, use its `pta_action` + `priority` (first recorded week) as the action/priority.
+2. Otherwise look it up in the previous week's report (§17 or §16 of `report_<prev>.md`).
+3. If it is in neither, mark `UNRESOLVED` and escalate to the orchestrator.
+
+The item's own wording is a tiebreaker for the action when `seen_prs` is missing (e.g. "编译期适配" = compile-time adaptation → `PTA_ADAPTATION_REQUIRED` → `ADAPT`).
+
+### 2.4 Exclusions — never become tasks
+
+- Unmerged PRs (`merge_commit_sha` null / closed-without-merge, e.g. `#191476`, `#182233`): per report §14 they are not reported and not persisted; the scanner will pick them up if they ever merge. No row.
+- §14 "carry forward, do not re-analyze" PRs that were already analyzed last week: they appear in this week's report only for context; create a row only if §16 explicitly re-commands an action on them (e.g. "四条测试路径复跑").
+- §16 "Watch next" triggers that are not PRs (baseline-upgrade event, RC branch cut date, etc.): not task rows. The baseline-upgrade trigger is handled by the baseline row (Section 4); other triggers become notes in the plan's header.
+
+### 2.5 Output of S1
+
+The complete candidate list: every row has `(pr, action, task_type, priority)`. Rows may additionally carry `source` (`§16` / `§6` / `§14` / `§17` / `legacy-§16`) for traceability in notes.
+
+## 3. Dedup
+
+Dedup runs against the task records of the previous week in adapt-agent `state.json` (`weeks[<prev_week>].tasks`). The dedup key is **`(pr, action)`** — same PR number AND same PTA action string.
+
+For each candidate row from S1:
+
+| Previous-week record (same pr + action) | Action |
+|------------------------------------------|--------|
+| `status: done` | **Do NOT re-create.** Drop the candidate row. A task finished in a previous week is not redone because the report re-mentions it. |
+| `status: deferred` | **Re-evaluate.** Check whether the deferral condition recorded in `notes`/`result` is resolved (e.g. baseline upgraded to the required nightly, blocker PR merged). Resolved → re-create as a NEW task: new `id` (next free `T-0NN`), `attempts` reset to 0, `max_attempts` preserved, `status: pending`, deferral note carried into `notes`. Not resolved → keep it out of the execution queue this week (carry as `pending` with note "await <condition>", or drop and let the next week's report re-raise it — choose drop only when the report itself no longer commands the action). |
+| `status: pending` / `in_progress` | **Carry forward.** Keep the same `id`, same `branch`, same `status`, same `attempts`; update only `priority` if the report changed it. Do not create a duplicate row. |
+| No record | **New task.** Assign the next free `id` (`T-0NN`), `attempts: 0`, `status: pending`. |
+
+Fields that always come from the report/this week, never from history: `action` (unless §2.3 resolved it from `seen_prs`), `task_type` (via mapping), `priority`, `branch` (Section 5).
+
+## 4. S2 Sorting Rules
+
+First split the rows into two sets:
+
+- **Execution queue**: task_type ∈ {ADAPT, TEST_ENABLE, BACKPORT, DEP_CHECK} — these run in S4 (and S3 for DEP_CHECK) and get a branch.
+- **Non-execution**: task_type ∈ {OBSERVE, DEFER, FOLLOW} — these NEVER enter the execution queue and NEVER get a branch (per `../reference/action-task-mapping.md` non-goals). They are listed after the execution queue for the orchestrator's watchlist only.
+
+Then order the plan rows:
+
+```
+baseline upgrade → P0 → P1 → TEST_ENABLE → BACKPORT → ADAPT → DEP_CHECK
+```
+
+Concretely, assign each execution row a rank:
+
+1. `BASELINE_UPGRADE` row (emitted only when the baseline tag/commit changed vs. last week's state — Section 1 input 4).
+2. priority `P0` rows (any task_type).
+3. priority `P1` rows (any task_type).
+4. remaining `TEST_ENABLE` rows (P2/P3).
+5. `BACKPORT` rows (P2/P3).
+6. `ADAPT` rows (P2/P3).
+7. `DEP_CHECK` rows.
+
+Rationale: the baseline upgrade comes first because every adaptation and test-enablement depends on the new baseline — the report's §16 actions are themselves phrased "基线升级后…" (after baseline upgrade). Nothing executes until the baseline is right. Rows with identical rank sort by `pr` ascending. OBSERVE / DEFER / FOLLOW rows follow at the end, sorted by priority then `pr`, explicitly marked "not in S4".
+
+If the baseline did NOT change this week: no baseline row; execution rows whose report action is gated on the upgrade (e.g. "baseline upgrade ≥ 08-16 nightly then run X") keep `status: pending` with the note "await baseline upgrade". They still enter the execution queue ordering (so the orchestrator sees them in priority order) but must not be executed before S3 confirms the new baseline.
+
+## 5. Output Format
+
+Write the plan to **`.pta_adapt_agent/plan_<week>.md`** where `<week>` is the report date stamp, matching the state.json week key — e.g. for report `report_2026-08-16.md` → `.pta_adapt_agent/plan_2026-08-16.md`. (`<week>` for branches inside the plan follows the existing convention in state.json samples: execution-week ISO label, e.g. `2026-W34` for this cycle.)
+
+Header block (3 lines):
+
+```markdown
+> week: <YYYY-MM-DD> | source report: .pta_upstream_watch/report_<date>.md
+> baseline: <tag> @ <commit> — <CHANGED|UNCHANGED> vs previous week
+> baseline upgrade task: <T-0NN or none>
+```
+
+Then the task-plan table with EXACTLY these columns:
+
+```markdown
+| id | pr | action | task_type | priority | branch | status |
+```
+
+- `id` — `T-001`-style, must match the id written to state.json records later (dedup/plan keep ids stable across weeks for carried tasks).
+- `pr` — PR number (integer). The baseline-upgrade row uses `—`.
+- `action` — the PTA action enum value (e.g. `TEST_ENABLEMENT_REQUIRED`).
+- `task_type` — the mapped type (`TEST_ENABLE` / `ADAPT` / `BACKPORT` / `DEP_CHECK` / `OBSERVE` / `DEFER` / `FOLLOW`; baseline row: `BASELINE_UPGRADE`).
+- `priority` — P0/P1/P2/P3.
+- `branch` — `adapt/<week-label>/<pr>_<priority>` for execution rows (e.g. `adapt/2026-W34/189863_P1`), matching the branch the S4 tooling creates; `—` for OBSERVE/DEFER/FOLLOW rows and for `pending` rows blocked on baseline upgrade.
+- `status` — `pending` (new), `in_progress` (carried), `deferred` (carried). `done` rows never appear in the plan (Section 3).
+
+Row order: the execution queue in Section 4 order, then a separator, then the non-execution (OBSERVE/DEFER/FOLLOW) rows marked `(not in S4)`. Optionally append a short "Notes" column — but never change the mandated seven-column schema; put traceability (source §16/§17, gating notes) in the row's status-adjacent note or in a legend below the table.
+
+The plan is the contract for S3-S6: S3 consumes the baseline row + DEP_CHECK rows, S4 consumes the execution queue, S5-S6 write back results into state.json task records (same ids).
+
+## 6. Dry-run
+
+The dry-run of this stage IS the plan file itself — no scripts are called in S1-S2 (the tools under `tools/` run from S3 onward). A dry-run "pass" is: the plan file is produced and survives the self-check below.
+
+Self-check checklist — every item must hold before the plan is accepted:
+
+1. Every §16 "PTA actions this week" item maps to exactly one row (or is explicitly marked dropped-by-dedup in the notes).
+2. Every §6 P0/P1 deep-dive item and every §17 row not covered by §16 maps to a row (Section 2.2).
+3. Dedup applied: no row for a (pr, action) pair that was `done` last week; `deferred` pairs re-created with attempts reset only when the deferral condition is resolved.
+4. Every row has a task_type from the mapping file — no `UNRESOLVED` rows remain.
+5. Sort order matches Section 4 exactly; no OBSERVE/DEFER/FOLLOW row sits inside the execution queue or has a branch.
+6. Baseline row present iff the baseline changed; gated rows carry the "await baseline upgrade" note otherwise.
+7. Table has exactly the seven columns: id / pr / action / task_type / priority / branch / status.
+
+If any check fails, fix the plan (or escalate per Section 1). Only a passing plan proceeds to S3.
