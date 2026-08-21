@@ -118,6 +118,7 @@ One rerun per failure, never more — the rerun is not a retry budget.
 ## 5. Attempt Accounting
 
 - Every `adapt_pr.sh` invocation (Section 2 step 6) consumes exactly ONE attempt: `attempts = attempts + 1`, written both to the exported `ATTEMPTS` (so `result.json.attempts` records it) and to the task record in `state.json`. Script errors (exit 1/2) and the flaky test-rerun consume nothing.
+- **Exception — environment/resource class consumes ZERO attempts**: when the invocation's failure is classified as environment-confirmed (Section 3.3) or resource-blocked after its single rerun (Sections 3.2/4), the attempt increment made at Section 2 step 6 is rolled back in the task record (`state.json.attempts` returns to its pre-invocation value) — such an invocation burns no attempt (authority: `failure-and-gate.md` Section 4.2). The classification moment is AFTER reading `result.json` (Section 2 step 9) and BEFORE the fix/defer loop (Sections 3.5/5); only that verdict decides the rollback. `result.json.attempts` keeps the exported value (it records the unit's run, not the cap accounting).
 - After the run: `result.json.status == "done"` AND no failing test in `tests.summary` AND at least one test was actually executed (`tests.tests` non-empty; `tests.crash == true` — pytest non-zero exit with no parsed testcases, e.g. segfault/OOM/INTERNALERROR or "no tests collected" — or an empty `tests.tests` is NEVER a done-pass) → task `status: "done"`, `result` = the result.json object, notes finalized. Anything else → the task stays `in_progress` and the loop continues (Section 3).
 - Cap: when `attempts >= max_attempts` (3) and the task is not `done` → write `status: "deferred"`, `notes` = the failure reason AND the remaining work (what the next attempt must do), then move to the NEXT plan row. A deferred task never blocks other tasks.
 - Deferred rows are re-evaluated next week by S1-S2 (`skills/task-planning.md` §3: re-created with `attempts` reset to 0 when the deferral condition is resolved or the report re-commands the action).
@@ -149,7 +150,7 @@ The dry-run of S4 IS the classification drill: take a sample failure message (e.
 
 1. Every execution row (ADAPT/TEST_ENABLE/BACKPORT) was processed in plan order; each task record in state.json carries fresh status/attempts/result/notes.
 2. The `cd` into `$PTA_TORCH_FORK_DIR` happened for every adapt_pr.sh run, and the branch was verified in the fork clone (Section 2 steps 4/7).
-3. Every invocation consumed exactly one attempt; script errors consumed none; `attempts >= max_attempts` without done → deferred with reason + remaining work (Section 5).
+3. Every invocation consumed exactly one attempt; script errors and environment/resource-class failures consumed none (Section 5); `attempts >= max_attempts` without done → deferred with reason + remaining work.
 4. failure_memory was consulted before each task, and every root-caused failure appended a deduped entry (Section 6).
 5. No Layer 4 run followed a Layer 1 failure verdict; layer order per report §12 (Section 7).
 6. `--patch`/`--commits` chosen by task_type; no task skipped via `--skip-test` (Section 2).
