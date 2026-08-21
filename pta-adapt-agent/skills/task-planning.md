@@ -31,7 +31,7 @@ Extract action items from the report and convert each into a candidate task row 
 3. Extract the priority (P0/P1/P2/P3) from the report's classification (§5/§6/§17, or `seen_prs` for legacy PRs).
 4. Map the action → task_type with the forward table of `../reference/action-task-mapping.md` (e.g. `TEST_ENABLEMENT_REQUIRED` → `TEST_ENABLE`, `PTA_ADAPTATION_REQUIRED` → `ADAPT`, `MONITOR_UPSTREAM` → `OBSERVE`, `NO_ACTION` → `OBSERVE`).
 
-An item's action wording wins over its literal text only when the wording does not resolve to an enum value; then consult the classification tables. If an item still has no resolvable action, mark it `UNRESOLVED` and escalate — never invent an action.
+An item's action wording wins over its literal text only when the wording does not resolve to an enum value; then consult the classification tables. Precedence: an item that COMMANDS running or verifying a test (wording such as "run", "verify", "confirm it passes" → `TEST_ENABLEMENT_REQUIRED`; "adapt" → `PTA_ADAPTATION_REQUIRED`) overrides a passive `MONITOR_UPSTREAM`/`NO_ACTION` classification of the same PR in §4/§5/upstream `seen_prs`; the row's source is then §16 (the report's final engineering actions), not the overridden table. The override does not fire against an active classification — e.g. #189863 stays `TEST_ENABLEMENT_REQUIRED` per §4/§5/§6 even though its §16 wording discusses adapting the backend-reflection path. If an item still has no resolvable action, mark it `UNRESOLVED` and escalate — never invent an action.
 
 ### 2.2 Gap-fill — §6 deep dive and §17 classification
 
@@ -39,24 +39,24 @@ Items NOT covered by §16 are filled from, in order:
 
 1. **§6 P0/P1 deep dive**: every P0/P1 PR deep-dived in §6 that does not already appear in §16 becomes a candidate row with the action/priority stated in the deep dive.
 2. **§14 do-not-sync list**: every PR on the do-not-sync list that does not already appear in §16 becomes an `OBSERVE` or `DEFER` candidate (`NO_ACTION` → `OBSERVE`; `TESTCASE_TOO_NEW_FOR_BASELINE` → `DEFER`; `MONITOR_UPSTREAM` with explicit no-sync verdict → `OBSERVE`).
-3. **§17 classification rows**: every row of the §17 table that is not already covered by §16 (or by §6/§14) becomes a candidate row using that row's action/priority. This is how purely-observed P2/P3 PRs (e.g. `MONITOR_UPSTREAM`/`NO_ACTION`) reach the plan.
+3. **§17 classification rows**: every row of the §17 table that is not already covered by §16 (or by §6/§14) becomes a candidate row — priority from the §17 row, action from the same PR's §5 Action column (or §4, for PRs §5 does not classify). This is how purely-observed P2/P3 PRs (e.g. `MONITOR_UPSTREAM`/`NO_ACTION`) reach the plan.
 
 An item is "covered" by §16 when the same PR appears in §16 with an action — never create two rows for one PR. When §16 and §17 disagree on action or priority, §16 (the report's final engineering actions) wins; note the discrepancy in the row's notes.
 
 ### 2.3 Legacy references in §16
 
-§16 routinely carries forward last week's actions (e.g. "#193023 capability bitset 编译期适配"). For such an item:
+§16 routinely carries forward last week's actions (e.g. "#193023 capability bitset compile-time adaptation"). For such an item:
 
 1. If the PR appears in upstream `state.json` `seen_prs`, use its `pta_action` + `priority` (first recorded week) as the action/priority.
 2. Otherwise look it up in the previous week's report (§17 or §16 of `report_<prev>.md`).
 3. If it is in neither, mark `UNRESOLVED` and escalate to the orchestrator.
 
-The item's own wording is a tiebreaker for the action when `seen_prs` is missing (e.g. "编译期适配" = compile-time adaptation → `PTA_ADAPTATION_REQUIRED` → `ADAPT`).
+The item's own wording is a tiebreaker for the action when `seen_prs` is missing (e.g. wording like "compile-time adaptation" → `PTA_ADAPTATION_REQUIRED` → `ADAPT`).
 
 ### 2.4 Exclusions — never become tasks
 
 - Unmerged PRs (`merge_commit_sha` null / closed-without-merge, e.g. `#191476`, `#182233`): per report §14 they are not reported and not persisted; the scanner will pick them up if they ever merge. No row.
-- §14 "carry forward, do not re-analyze" PRs that were already analyzed last week: they appear in this week's report only for context; create a row only if §16 explicitly re-commands an action on them (e.g. "四条测试路径复跑").
+- §14 "carry forward, do not re-analyze" PRs that were already analyzed last week: they appear in this week's report only for context; create a row only if §16 explicitly re-commands an action on them (e.g. "re-run the four test paths").
 - §16 "Watch next" triggers that are not PRs (baseline-upgrade event, RC branch cut date, etc.): not task rows. The baseline-upgrade trigger is handled by the baseline row (Section 4); other triggers become notes in the plan's header.
 
 ### 2.5 Output of S1
@@ -72,7 +72,7 @@ For each candidate row from S1:
 | Previous-week record (same pr + action) | Action |
 |------------------------------------------|--------|
 | `status: done` | **Do NOT re-create.** Drop the candidate row. A task finished in a previous week is not redone because the report re-mentions it. |
-| `status: deferred` | **Re-evaluate.** Check whether the deferral condition recorded in `notes`/`result` is resolved (e.g. baseline upgraded to the required nightly, blocker PR merged). Resolved → re-create as a NEW task: new `id` (next free `T-0NN`), `attempts` reset to 0, `max_attempts` preserved, `status: pending`, deferral note carried into `notes`. Not resolved → keep it out of the execution queue this week (carry as `pending` with note "await <condition>", or drop and let the next week's report re-raise it — choose drop only when the report itself no longer commands the action). |
+| `status: deferred` | **Re-evaluate** the deferral condition recorded in `notes`/`result` (e.g. "hccl init failed 3x" = attempts exhausted; baseline upgrade required; blocker PR merged). Re-create as a NEW task — new `id` (next free `T-0NN`), `attempts` reset to 0, `max_attempts` preserved, `status: pending`, deferral note carried into `notes` — when EITHER holds: (a) the deferral condition is resolved (e.g. baseline upgraded to the required nightly, blocker PR merged); or (b) the condition is NOT resolved but the current report re-commands the action on the same PR (e.g. §16 re-issues "run X after the baseline upgrade"). Case (b) rows re-enter the execution queue, gated per Section 4 (`status: pending`, note "await baseline upgrade"). Only when the condition is unresolved AND the report does not re-command the action: keep it out of the execution queue this week (carry as `pending` with note "await <condition>", or drop and let the next week's report re-raise it — choose drop only when the report itself no longer commands the action). |
 | `status: pending` / `in_progress` | **Carry forward.** Keep the same `id`, same `branch`, same `status`, same `attempts`; update only `priority` if the report changed it. Do not create a duplicate row. |
 | No record | **New task.** Assign the next free `id` (`T-0NN`), `attempts: 0`, `status: pending`. |
 
@@ -101,7 +101,7 @@ Concretely, assign each execution row a rank:
 6. `ADAPT` rows (P2/P3).
 7. `DEP_CHECK` rows.
 
-Rationale: the baseline upgrade comes first because every adaptation and test-enablement depends on the new baseline — the report's §16 actions are themselves phrased "基线升级后…" (after baseline upgrade). Nothing executes until the baseline is right. Rows with identical rank sort by `pr` ascending. OBSERVE / DEFER / FOLLOW rows follow at the end, sorted by priority then `pr`, explicitly marked "not in S4".
+Rationale: the baseline upgrade comes first because every adaptation and test-enablement depends on the new baseline — the report's §16 actions are themselves phrased "after baseline upgrade…". Nothing executes until the baseline is right. Rows with identical rank sort by `pr` ascending. OBSERVE / DEFER / FOLLOW rows follow at the end, sorted by priority then `pr`, explicitly marked "not in S4".
 
 If the baseline did NOT change this week: no baseline row; execution rows whose report action is gated on the upgrade (e.g. "baseline upgrade ≥ 08-16 nightly then run X") keep `status: pending` with the note "await baseline upgrade". They still enter the execution queue ordering (so the orchestrator sees them in priority order) but must not be executed before S3 confirms the new baseline.
 
@@ -128,7 +128,7 @@ Then the task-plan table with EXACTLY these columns:
 - `action` — the PTA action enum value (e.g. `TEST_ENABLEMENT_REQUIRED`).
 - `task_type` — the mapped type (`TEST_ENABLE` / `ADAPT` / `BACKPORT` / `DEP_CHECK` / `OBSERVE` / `DEFER` / `FOLLOW`; baseline row: `BASELINE_UPGRADE`).
 - `priority` — P0/P1/P2/P3.
-- `branch` — `adapt/<week-label>/<pr>_<priority>` for execution rows (e.g. `adapt/2026-W34/189863_P1`), matching the branch the S4 tooling creates; `—` for OBSERVE/DEFER/FOLLOW rows and for `pending` rows blocked on baseline upgrade.
+- `branch` — `adapt/<week-label>/<pr>_<priority>` for execution rows (e.g. `adapt/2026-W34/189863_P1`), matching the branch the S4 tooling creates; `—` only for OBSERVE/DEFER/FOLLOW rows (Section 4). Execution rows blocked on the baseline upgrade keep their planned branch — they sit in the execution queue as `pending` with the note "await baseline upgrade" (Section 4), so S4 can pick them up once S3 confirms the new baseline.
 - `status` — `pending` (new), `in_progress` (carried), `deferred` (carried). `done` rows never appear in the plan (Section 3).
 
 Row order: the execution queue in Section 4 order, then a separator, then the non-execution (OBSERVE/DEFER/FOLLOW) rows marked `(not in S4)`. Optionally append a short "Notes" column — but never change the mandated seven-column schema; put traceability (source §16/§17, gating notes) in the row's status-adjacent note or in a legend below the table.
