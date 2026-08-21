@@ -29,3 +29,41 @@ def test_dry_run_no_subprocess(monkeypatch):
     r = run_tests.main(["--dry-run", "--tests", "x", "--junit-dir", "should_not_exist"])
     assert calls == []
     assert r["junit"].endswith("junit_sample.xml")
+
+def test_pytest_crash_is_marked(monkeypatch, tmp_path):
+    # pytest dies (segfault/OOM) with a non-zero exit and no junit produced:
+    # the result must carry the crash marker and never look like a clean pass.
+    import subprocess
+    monkeypatch.setattr(subprocess, "run",
+        lambda cmd, **kwargs: subprocess.CompletedProcess(cmd, 1, stdout="", stderr=""))
+    r = run_tests.main(["--tests", "x", "--junit-dir", str(tmp_path / "logs")])
+    assert r["pytest_rc"] == 1
+    assert r["crash"] is True
+    assert r["tests"] == []
+    assert r["summary"] == {"pass": 0, "fail": 0, "skip": 0, "error": 0}
+
+def test_pytest_rc5_no_tests_collected_is_a_crash(monkeypatch, tmp_path):
+    # pytest exit 5 (no tests collected) must not read as a done-pass either.
+    import subprocess
+    junit_dir = tmp_path / "logs"
+    monkeypatch.setattr(subprocess, "run",
+        lambda cmd, **kwargs: subprocess.CompletedProcess(cmd, 5, stdout="", stderr=""))
+    r = run_tests.main(["--tests", "x", "--junit-dir", str(junit_dir)])
+    assert r["pytest_rc"] == 5
+    assert r["crash"] is True
+    assert r["tests"] == []
+
+def test_failing_tests_with_junit_are_not_a_crash(monkeypatch, tmp_path):
+    # A normal failing run (rc 1) still parsed testcases from junit: it is a
+    # failing run (fail > 0), not a crash.
+    import shutil, subprocess
+    junit_dir = tmp_path / "logs"
+    junit_dir.mkdir(parents=True)
+    shutil.copy(FIXTURE, junit_dir / "junit_results.xml")
+    monkeypatch.setattr(subprocess, "run",
+        lambda cmd, **kwargs: subprocess.CompletedProcess(cmd, 1, stdout="", stderr=""))
+    r = run_tests.main(["--tests", "x", "--junit-dir", str(junit_dir)])
+    assert r["pytest_rc"] == 1
+    assert r["crash"] is False
+    assert len(r["tests"]) == 3
+    assert r["summary"]["fail"] == 1

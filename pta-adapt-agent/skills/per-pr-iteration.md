@@ -118,7 +118,7 @@ One rerun per failure, never more — the rerun is not a retry budget.
 ## 5. Attempt Accounting
 
 - Every `adapt_pr.sh` invocation (Section 2 step 6) consumes exactly ONE attempt: `attempts = attempts + 1`, written both to the exported `ATTEMPTS` (so `result.json.attempts` records it) and to the task record in `state.json`. Script errors (exit 1/2) and the flaky test-rerun consume nothing.
-- After the run: `result.json.status == "done"` AND no failing test in `tests.summary` → task `status: "done"`, `result` = the result.json object, notes finalized. Anything else → the task stays `in_progress` and the loop continues (Section 3).
+- After the run: `result.json.status == "done"` AND no failing test in `tests.summary` AND at least one test was actually executed (`tests.tests` non-empty; `tests.crash == true` — pytest non-zero exit with no parsed testcases, e.g. segfault/OOM/INTERNALERROR or "no tests collected" — or an empty `tests.tests` is NEVER a done-pass) → task `status: "done"`, `result` = the result.json object, notes finalized. Anything else → the task stays `in_progress` and the loop continues (Section 3).
 - Cap: when `attempts >= max_attempts` (3) and the task is not `done` → write `status: "deferred"`, `notes` = the failure reason AND the remaining work (what the next attempt must do), then move to the NEXT plan row. A deferred task never blocks other tasks.
 - Deferred rows are re-evaluated next week by S1-S2 (`skills/task-planning.md` §3: re-created with `attempts` reset to 0 when the deferral condition is resolved or the report re-commands the action).
 

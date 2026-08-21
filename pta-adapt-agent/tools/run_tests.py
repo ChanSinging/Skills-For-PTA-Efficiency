@@ -59,7 +59,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     result = {"tests": [], "summary": {"pass": 0, "fail": 0, "skip": 0, "error": 0},
-              "timeout": False, "resource_blocked": False, "junit": None}
+              "timeout": False, "resource_blocked": False, "junit": None, "crash": False}
     if args.dry_run:
         result["junit"] = str(Path(__file__).parent / "tests" / "fixtures" / "junit_sample.xml")
         print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -74,12 +74,19 @@ def main(argv=None):
     cmd = [sys.executable, "-m", "pytest", *shlex.split(args.tests),
            "--junitxml", str(junit), "-q", "--tb=line", *shlex.split(args.pytest_args)]
     try:
-        subprocess.run(cmd, capture_output=True, text=True, timeout=args.timeout)
+        cp = subprocess.run(cmd, capture_output=True, text=True, timeout=args.timeout)
+        result["pytest_rc"] = cp.returncode
         result["junit"] = str(junit)
         if junit.exists():
             result.update(parse_junit(junit))
     except subprocess.TimeoutExpired:
         result["timeout"] = True
+    # Crash guard: a non-zero pytest exit that produced no parsed testcases (e.g.
+    # segfault/OOM/INTERNALERROR, or "no tests collected") must never be readable
+    # as a clean pass — downstream rules (per-pr-iteration.md Section 5) key the
+    # done-pass verdict off `crash` and the parsed `tests` list.
+    if result.get("pytest_rc", 0) != 0 and not result["tests"]:
+        result["crash"] = True
 
     if args.json:
         Path(args.json).write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
