@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# pta-adapt-agent/tools/tests/test_adapt_pr.sh
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+
+cd "$TMP"
+git init -q
+git config user.email t@t.t; git config user.name t
+echo "base" > demo.txt; git add demo.txt; git commit -qm base
+BASE="$(git rev-parse HEAD)"
+echo "base\nfeature" > demo.txt; git add demo.txt; git commit -qm feat
+git diff HEAD~1 HEAD > upstream.patch
+git checkout -q "$BASE"
+
+# 1. dry-run：写出 plan.json 且不建分支
+"$ROOT/adapt_pr.sh" --week 2026-W34 --pr 189863 --priority P1 \
+  --action TEST_ENABLEMENT_REQUIRED --baseline-ref "$BASE" \
+  --patch "$TMP/upstream.patch" --dry-run --root "$TMP/agent"
+test -f "$TMP/agent/workdirs/189863/plan.json" || { echo "FAIL: plan.json missing"; exit 1; }
+git branch --list "adapt/2026-W34/189863_P1" | grep -q . && { echo "FAIL: branch created in dry-run"; exit 1; }
+
+# 2. 真实执行（skip build/test）：建分支、apply patch、写 result.json
+"$ROOT/adapt_pr.sh" --week 2026-W34 --pr 189863 --priority P1 \
+  --action TEST_ENABLEMENT_REQUIRED --baseline-ref "$BASE" \
+  --patch "$TMP/upstream.patch" --skip-build --skip-test --root "$TMP/agent"
+git branch --list "adapt/2026-W34/189863_P1" | grep -q . || { echo "FAIL: branch not created"; exit 1; }
+grep -q "feature" demo.txt || { echo "FAIL: patch not applied"; exit 1; }
+python - "$TMP/agent/workdirs/189863/result.json" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1], encoding="utf-8"))
+assert r["pr"] == 189863 and r["status"] in ("done", "failed")
+assert r["branch"] == "adapt/2026-W34/189863_P1"
+print("result.json ok")
+PY
+
+# 3. 缺 --patch/--commits 报错
+if "$ROOT/adapt_pr.sh" --week W --pr 1 --priority P1 --baseline-ref "$BASE" \
+   --skip-build --skip-test --root "$TMP/agent" >/dev/null 2>&1; then
+  echo "FAIL: missing --patch should error"; exit 1
+fi
+echo "PASS: adapt_pr.sh tests"
