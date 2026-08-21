@@ -143,7 +143,7 @@ Self-check checklist — every item must hold before the plan is accepted:
 
 1. Every §16 "PTA actions this week" item maps to exactly one row (or is explicitly marked dropped-by-dedup in the notes).
 2. Every §6 P0/P1 deep-dive item and every §17 row not covered by §16 maps to a row (Section 2.2).
-3. Dedup applied: no row for a (pr, action) pair that was `done` last week; `deferred` pairs re-created with attempts reset only when the deferral condition is resolved.
+3. Dedup applied: no row for a (pr, action) pair that was `done` last week; `deferred` pairs re-created with attempts reset only when (a) the deferral condition is resolved, or (b) the current report re-commands the action (Section 3).
 4. Every row has a task_type from the mapping file — no `UNRESOLVED` rows remain.
 5. Sort order matches Section 4 exactly; no OBSERVE/DEFER/FOLLOW row sits inside the execution queue or has a branch.
 6. Baseline row present iff the baseline changed; gated rows carry the "await baseline upgrade" note otherwise.
