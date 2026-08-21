@@ -1,0 +1,15 @@
+{
+  "weeks": {
+    "2026-08-16": {
+      "input_report": ".pta_upstream_watch/report_2026-08-16.md",
+      "tasks": [
+        {"id": "T-001", "pr": 189863, "action": "TEST_ENABLEMENT_REQUIRED", "task_type": "TEST_ENABLE", "priority": "P1", "branch": "adapt/2026-W34/189863_P1", "status": "in_progress", "attempts": 0, "max_attempts": 3, "result": {}, "notes": ""},
+        {"id": "T-002", "pr": 193115, "action": "MONITOR_UPSTREAM", "task_type": "OBSERVE", "priority": "P2", "branch": "", "status": "pending", "attempts": 0, "max_attempts": 3, "result": {}, "notes": ""},
+        {"id": "T-003", "pr": 190672, "action": "TEST_ENABLEMENT_REQUIRED", "task_type": "TEST_ENABLE", "priority": "P2", "branch": "adapt/2026-W34/190672_P2", "status": "deferred", "attempts": 3, "max_attempts": 3, "result": {}, "notes": "hccl init failed 3x"}
+      ]
+    }
+  },
+  "baseline": {"tag": "2.14.0.dev20260719", "commit": "e7003ce", "last_built_at": ""},
+  "known_issues": {},
+  "failure_memory": []
+}
