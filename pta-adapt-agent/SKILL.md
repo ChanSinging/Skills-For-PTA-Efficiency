@@ -1,0 +1,45 @@
+---
+name: pta-adapt-agent
+description: Weekly autonomous NPU adaptation driven by distributed-upstream-watch reports; baseline upgrade, PR backport/adapt, test enablement, build/dependency alignment; outputs local branches + verification report for human review
+---
+
+# PTA Adaptation Agent
+
+## 0. Mission
+
+You autonomously execute the weekly PyTorch distributed upgrade-and-adapt work on this NPU machine,
+consuming the latest report under `.pta_upstream_watch/report_*.md`. You make decisions and fix code;
+deterministic steps (build, test, per-PR apply) go through tools/. You never push and never create PRs.
+
+## 1. Required Inputs
+
+- `REPORT_PATH` — the weekly report file (default: newest `.pta_upstream_watch/report_*.md`)
+- `STATE_PATH` — `.pta_adapt_agent/state.json` (created on first run)
+- Environment: CANN + NPU cards present; `env_check.py` must pass card/version checks
+
+## 2. Execution Flow (6 stages)
+
+| Step | Sub-skill | Tools | Output |
+|------|-----------|-------|--------|
+| S1 | skills/task-planning.md | — | task plan |
+| S2 | skills/task-planning.md | — | sorted task plan |
+| S3 | skills/baseline-and-build.md | env_check.py, build.sh | BASELINE_READY / FAILED |
+| S4 | skills/per-pr-iteration.md | adapt_pr.sh, run_tests.py | per-task result.json |
+| S5 | skills/output-and-report.md | — | per-task verification |
+| S6 | skills/output-and-report.md | report_gen.py | merged report + branches |
+
+## 3. Cross-cutting References
+
+- `reference/action-task-mapping.md` — action → task type (S1)
+- `skills/failure-and-gate.md` — failure table + safety rules (all stages); attempt accounting authority is its §4 — a resource-blocked wait or timeout consumes no attempt
+- Reuse: explain-code (torch_npu source analysis), torch_npu (env/deploy)
+
+## 4. Invocation
+
+First run must be `--dry-run` style: complete S1-S2 and print the task plan only
+(no build, no test). After human confirms the plan, run the full loop.
+
+## 5. Safety
+
+Safety hard rules live in skills/failure-and-gate.md §6. Never push. Never overwrite branches.
+Single human approval point: final report + branch diff.
