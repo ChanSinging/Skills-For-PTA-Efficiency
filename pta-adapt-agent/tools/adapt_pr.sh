@@ -3,7 +3,7 @@
 set -uo pipefail
 
 WEEK=""; PR=""; PRIORITY=""; ACTION=""; BASE_REF=""; PATCH=""; COMMITS=""
-SKIP_BUILD=0; SKIP_TEST=0; ROOT=".pta_adapt_agent"; DRY_RUN=0
+SKIP_BUILD=0; SKIP_TEST=0; ROOT=".pta_adapt_agent"; TESTS_PATH="test/distributed/..."; DRY_RUN=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -17,6 +17,7 @@ while [[ $# -gt 0 ]]; do
     --skip-build) SKIP_BUILD=1; shift ;;
     --skip-test) SKIP_TEST=1; shift ;;
     --root) ROOT="$2"; shift 2 ;;
+    --tests) TESTS_PATH="$2"; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
@@ -65,7 +66,7 @@ if [[ $SKIP_BUILD -eq 0 ]]; then
 fi
 if [[ $SKIP_TEST -eq 0 ]]; then
   TESTS_JSON="$WDIR/tests.json"
-  python "$(dirname "$0")/run_tests.py" --tests "test/distributed/..." --json "$TESTS_JSON" --wait-cards || true
+  python "$(dirname "$0")/run_tests.py" --tests "$TESTS_PATH" --json "$TESTS_JSON" --wait-cards || true
   TESTS="$(cat "$TESTS_JSON" 2>/dev/null || echo '{}')"
 fi
 result "done" "$BUILD" "$TESTS"

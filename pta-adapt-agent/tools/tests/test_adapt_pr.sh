@@ -59,4 +59,40 @@ if "$ROOT/adapt_pr.sh" --week W --pr 1 --priority P1 --baseline-ref "$BASE" \
    --skip-build --skip-test --root "$TMP/agent" >/dev/null 2>&1; then
   echo "FAIL: missing --patch should error"; exit 1
 fi
+
+# 5. --tests passthrough: the custom test path must reach run_tests.py and run.
+# Test 2 applied the patch without committing, and checkout -b carries that dirty
+# tree forward — reset to a clean tree at the baseline first (throwaway repo).
+git reset --hard -q "$BASE"
+# A fake npu-smi on PATH makes run_tests.py's card wait succeed instantly.
+mkdir -p "$TMP/bin"
+cat > "$TMP/bin/npu-smi" <<'SHIM'
+#!/usr/bin/env bash
+printf '| 0   HwNpu    0   HwNpu    0 |\n| 1   HwNpu    1   HwNpu    1 |\n'
+SHIM
+chmod +x "$TMP/bin/npu-smi"
+export PATH="$TMP/bin:$PATH"
+# Windows: CreateProcess resolves .exe only — npu-smi.exe (a bash copy) runs the
+# script file "info" from the CWD.
+if command -v bash.exe >/dev/null 2>&1; then
+  cp "$(command -v bash.exe)" "$TMP/bin/npu-smi.exe"
+  cat > "$TMP/info" <<'SHIM'
+printf '| 0   HwNpu    0   HwNpu    0 |\n| 1   HwNpu    1   HwNpu    1 |\n'
+SHIM
+fi
+cat > "$TMP/test_passthrough.py" <<'PY'
+def test_passthrough_ok():
+    assert True
+PY
+"$ROOT/adapt_pr.sh" --week 2026-W34 --pr 189865 --priority P1 \
+  --action TEST_ENABLEMENT_REQUIRED --baseline-ref "$BASE" \
+  --patch "$TMP/upstream.patch" --skip-build --root "$TMP/agent" --tests "test_passthrough.py"
+python - "$TMP/agent/workdirs/189865/tests.json" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1], encoding="utf-8"))
+# A hardcoded test/distributed/... would collect nothing (rc 5, pass 0).
+assert r["summary"]["pass"] == 1, r
+assert r.get("pytest_rc") == 0 and not r.get("crash"), r
+print("tests.json ok: --tests passed through")
+PY
 echo "PASS: adapt_pr.sh tests"

@@ -42,6 +42,7 @@ For each row, in this exact order:
      --week <week-label from plan branch> --pr <N> --priority <P> --action <A> \
      --baseline-ref <baseline commit from plan header> \
      --patch <file> | --commits <sha1,sha2,...> \
+     --tests <layer test path from the report §12 layer lists (Section 7)> \
      [--skip-build] --root "$PTA_AGENT_ROOT"
    ```
 
@@ -107,7 +108,7 @@ Any failure landing in table row 4 — and any `timeout`/`resource_blocked` flag
 
 ```bash
 cd "$PTA_TORCH_FORK_DIR"   # same repository the unit ran in
-python "<pta-adapt-agent>/tools/run_tests.py" --tests "<same test path as the unit>" --json "$PTA_AGENT_ROOT/workdirs/<pr>/tests_rerun.json" --wait-cards
+python "<pta-adapt-agent>/tools/run_tests.py" --tests "<same layer test path as the unit (Section 7)>" --json "$PTA_AGENT_ROOT/workdirs/<pr>/tests_rerun.json" --wait-cards
 ```
 
 - Rerun passes → the failure was flaky: record `flaky` in the task notes, keep `status: "done"` (the rerun result replaces `tests` in the task result).
@@ -133,7 +134,7 @@ One rerun per failure, never more — the rerun is not a retry budget.
 
 ## 7. Validation Alignment (report §12, Layer 1-4)
 
-For rows whose report §12 Validation Plan prescribes layers, verify in the fixed order: **Layer 1 Python/Mock → Layer 2 CPU/Gloo → Layer 3 NCCL reference → Layer 4 NPU/HCCL**. The `--tests` path for the work unit and reruns comes from the layer lists of the row's PR.
+For rows whose report §12 Validation Plan prescribes layers, verify in the fixed order: **Layer 1 Python/Mock → Layer 2 CPU/Gloo → Layer 3 NCCL reference → Layer 4 NPU/HCCL**. The `--tests` path for the work unit and reruns comes from the layer lists of the row's PR (report §12) and is passed via the tools' `--tests` parameter: `adapt_pr.sh ... --tests <layer test path>` for the work unit (Section 2 step 6) and `run_tests.py --tests <layer test path>` for the rerun (Section 4). The agent passes the layer-appropriate test path for the row; when the report prescribes no narrower layer list, the tool default `test/distributed/...` (the full distributed suite) applies.
 
 - Layer 1 failure (mock-level: signature, decorator, control flow, grouping) is a testcase/baseline mismatch verdict — STOP: do not proceed to Layer 4. Classify (drift, Section 3.4) and record.
 - Layer 3 is the upstream/NCCL reference: take the result from the report's §12 NCCL reference row; run NCCL locally only when a CUDA machine is available. An HCCL result is never an NCCL reference.
