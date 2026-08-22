@@ -147,6 +147,8 @@ target_pta_release
 dependency_prs
 introduced_version
 last_reported_at
+test_file_gap          (list of test-scope files missing from PTA master; Stage 2.5)
+test_file_gap_unknown  (true when an existence check failed - fail-safe: treated as a gap)
 ```
 
 `seen_prs`, `watchlist`, and `pr_notes` contain merged PRs only; open PRs are never persisted.
@@ -208,6 +210,7 @@ most important PrivateUse1 change
 largest baseline-drift risk
 most important backport candidate
 top engineering action
+PTA master test-file gap count (PRs whose test files are missing from the PTA fork master, section 7.5)
 ```
 
 ## 2. Merged PR Statistics (full count of distributed PRs merged into main this week)
@@ -344,6 +347,28 @@ This section exists primarily to detect:
 
 ```text
 test version > implementation version
+```
+
+## 7.5. PTA Master Test-File Gap (human review required)
+
+Mandatory. Lists every PR of this week's report whose test-scope files (paths under `test/` or `torch/testing/_internal/`) are missing from the PTA fork master branch (Ascend/pytorch master). Source: the Stage 2.5 gap check ([skills/enrichment-and-dependency.md](enrichment-and-dependency.md) §6.5).
+
+| PR | Missing test files | In §16 actions | Check unknown |
+|---|---|---|---|
+| #<num> | <missing paths, or `UNKNOWN (<path>)`> | yes / no | yes / no |
+
+Rules:
+
+- One row per PR with a non-empty `test_file_gap` (or `test_file_gap_unknown`).
+- `Missing test files` — the path list from `seen_prs.<pr>.test_file_gap`; a path whose check failed renders as `UNKNOWN (<path>)`.
+- Every affected row elsewhere in this report (§5 Important PR Lifecycle, §7 Dependency Watch, §14 Do-not-sync, §16 Final Weekly Actions, §17 PR Change Classification) carries the marker token `PTA_MASTER_TEST_GAP` appended to the row's text (a dedicated column is not required).
+- A §16 action item for a gap PR MUST contain the token `PTA_MASTER_TEST_GAP` in its item text — the adapt agent's S1 keys on it (pta-adapt-agent/skills/task-planning.md §2.6).
+- Close the section with a statement in the report language conveying exactly: the listed PRs' test files are missing from PTA master, automated adaptation is at risk and needs developer manual review, and before this report is imported into pta-adapt-agent the gap rows must be human-reviewed again to decide the handling (whole-file backport / defer to baseline upgrade / manual work).
+
+If no PR has a gap:
+
+```text
+No PTA master test-file gaps detected this week.
 ```
 
 ## 8. Baseline Drift Detection
@@ -521,6 +546,8 @@ Watch next:
 ```
 
 The action section must contain concrete engineering work.
+
+An action item whose PR appears in §7.5 must include the token `PTA_MASTER_TEST_GAP` in its item text.
 
 ## 17. PR Change Classification (torch native code / test cases / both)
 
