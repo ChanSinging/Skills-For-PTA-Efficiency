@@ -98,6 +98,10 @@ For every task whose record carries `result.validation` (Section 2.1): insert th
 - `baseline.status == "BASELINE_FAILED"` (never recovered in S3): no S5 merge happened. Generate the report (all tasks render as not executed) and append a baseline-failure section with the ROOT_CAUSE from the `failure_memory` baseline entry (`root_cause` + `log` path) and the human-intervention note (`baseline-and-build.md` Section 6). No automatic retry.
 - A safety-boundary violation was flagged during the run: append a safety-boundary section recording the violation (`failure-and-gate.md` Sections 3 row 7 / 7.2). No further work until a human resolves it.
 
+### 3.5 Held-row marker (PTA master test gap)
+
+For every task whose plan row stayed in the "Held for human review" section for the whole run (never released at the plan review), append below its rendered entry the held marker: the missing-file list and the report-language phrase stating that human confirmation is still required before the task can execute. The content comes from the task record's `notes` only — never invent gap paths that S1-S2 did not record. Released rows render normally (their notes carry the release record).
+
 ## 4. Branch Cleanup
 
 Lists everything, deletes NOTHING. S5-S6 performs no branch deletion, no checkout, no reset — only read-only git queries. The ONLY branch deletion anywhere in the run is S4's leftover-branch cleanup of the SAME task before re-running that task's work unit (`failure-and-gate.md` Section 6 rule 2); it never happens in S5-S6.
@@ -145,5 +149,6 @@ Self-check checklist — every item must hold before the weekly run hands the we
 6. Branch cleanup listed every `adapt/*` branch with its diff stat and deleted NOTHING; no push was executed; the report and the local branches are consistent (Section 4).
 7. The human handoff names the report path, the branch list, and the reference push commands labeled HUMAN-EXECUTED; the only approval point is the report + branch diff (Section 5).
 8. This file contains no CJK characters (English-only skill text).
+9. Every never-released held row carries the held marker with the recorded gap list; no invented gap content (Section 3.5).
 
 If any check fails, fix the state (or escalate per the referenced section). Only a passing S5-S6 closes the week.
