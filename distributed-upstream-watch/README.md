@@ -109,6 +109,10 @@ For PRs that look NCCL-only, apply four questions before promoting above P2:
 
 All four "no" → observe-only. Any "yes" → HCCL may need to follow. Lives in `skills/topic-special-rules.md` c10d section.
 
+### PTA Master Test-File Gap Check (Stage 2.5, report §7.5)
+
+For every PR listed in the weekly report, the scan checks whether its test-scope changed files (`test/`, `torch/testing/_internal/`) exist at the same path in the PTA fork master branch (Ascend/pytorch master, via the GitHub contents API). A missing file marks the PR `PTA_MASTER_TEST_GAP` (report §7.5 + row markers): the PR needs developer manual review, and must be human-reviewed again before the report is imported into pta-adapt-agent — the agent holds such tasks out of its execution queue until a human releases them at the plan review (pta-adapt-agent/skills/task-planning.md §2.6). Failed checks are fail-safe: treated as a gap.
+
 ### PR Change Classification (§17 of Weekly Report)
 
 Every PR named in the weekly report gets a row in the change classification table, classifying by what changed (native code / test cases / both / docs-only) and which module. The classification marks **what changed**, not PTA relevance — CUDA/NCCL implementation files marked "native code" are still observe-only pending the four-question check. Uses `reference/path-to-module.md`.

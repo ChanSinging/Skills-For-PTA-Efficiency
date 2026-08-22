@@ -57,3 +57,5 @@ This skill **consumes** the weekly report of [distributed-upstream-watch](../dis
 `.pta_upstream_watch/report_<date>.md` is the primary input of S1-S2 and the baseline/validation authority for S3-S6.
 It does **not** replace that skill: distributed-upstream-watch still performs the weekly upstream scan and PTA action
 classification; the adapt agent executes those actions on the NPU machine.
+
+PRs whose test files are missing from the PTA fork master are marked `PTA_MASTER_TEST_GAP` in the report; S1-S2 holds them out of the execution queue (plan "Held for human review" section) until a human releases them at the plan review.
