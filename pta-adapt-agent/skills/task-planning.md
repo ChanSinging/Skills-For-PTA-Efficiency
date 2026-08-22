@@ -11,8 +11,8 @@ Produces the weekly task plan. The plan is the single input consumed by every la
 
 Resolve all four inputs before parsing. Missing input = stop, do not plan.
 
-1. **Weekly report**: `.pta_upstream_watch/report_<date>.md` — the report produced by the distributed-upstream-watch skill for this week (e.g. `report_2026-08-16.md`). The report is Chinese; the plan is English.
-2. **Upstream state**: `.pta_upstream_watch/state.json` — carries `seen_prs` (PR → priority + `pta_action` + `first_seen`). Used only to resolve the action/priority of legacy PRs referenced by §16 that are NOT in this week's §17.
+1. **Weekly report**: `.pta_upstream_watch/report_<date>.md` — the report produced by the distributed-upstream-watch skill for this week (e.g. `report_2026-08-16.md`). The report is Chinese; the plan is English. The report may carry §7.5 rows and `PTA_MASTER_TEST_GAP` markers — PRs whose test-scope files are missing from the PTA fork master (Section 2.6).
+2. **Upstream state**: `.pta_upstream_watch/state.json` — carries `seen_prs` (PR → priority + `pta_action` + `first_seen` + the Stage 2.5 gap fields `test_file_gap` / `test_file_gap_unknown`). Used only to resolve the action/priority of legacy PRs referenced by §16 that are NOT in this week's §17.
 3. **Adapt-agent state**: `$PTA_AGENT_ROOT/state.json` — the task records per week (schema sample: `tools/tests/fixtures/state_sample.json`). Task record fields: `id`, `pr`, `action`, `task_type`, `priority`, `branch`, `status`, `attempts`, `max_attempts`, `result`, `notes`. `status` is one of `pending` / `in_progress` / `done` / `deferred`. Used by the dedup rule (Section 3). All runtime paths use the absolute `$PTA_AGENT_ROOT` (SKILL.md §1) — the plan and state live under it, so S3-S6 read the same files regardless of the CWD they run from.
 4. **Baseline status**: the report's §3 baseline table (torch baseline tag + commit) vs. the `baseline` object in adapt-agent `state.json`. A baseline change (tag or commit differs from last week) is what gates the "baseline upgrade" row and the execution ordering (Section 4).
 
@@ -63,6 +63,19 @@ The item's own wording is a tiebreaker for the action when `seen_prs` is missing
 
 The complete candidate list: every row has `(pr, action, task_type, priority)`. Rows may additionally carry `source` (`§16` / `§6` / `§14` / `§17` / `legacy-§16`) for traceability in notes.
 
+### 2.6 PTA master test-file gap hold
+
+A candidate row whose PR carries a PTA master test-file gap is HELD: it must not enter the S4 execution queue until a human releases it at the plan review (the dry-run approval point, SKILL.md §4).
+
+Hold trigger — either of:
+
+- the §16 item text for the PR contains the token `PTA_MASTER_TEST_GAP`, or
+- upstream `state.json` `seen_prs.<pr>.test_file_gap` is non-empty (checked when §2.3 resolves legacy PRs).
+
+A held row keeps its task_type (the action → task mapping is unchanged — the gap is a gate on who executes, not a new engineering action), keeps its planned branch, and is emitted in the plan's "Held for human review" section (Section 5) — never inside the execution queue. The task record's `status` stays `pending` (the five-value status model is unchanged); the hold renders as `pending (held)` in the plan cell and is recorded in `notes`: "PTA master test gap: <missing files> — human review required before execution". The hold applies only to execution-type rows (ADAPT / TEST_ENABLE / BACKPORT); OBSERVE / DEFER / FOLLOW rows for gap PRs just note the gap in `notes`.
+
+Release: at the plan review the human approves specific held rows; the orchestrator then moves each approved row into the execution queue (update the plan file and append to the task record `notes`: "gap reviewed and released by human at plan review <date>"). Unapproved rows stay held for the whole run and render with the human-confirmation marker in S6 (skills/output-and-report.md Section 3.5). A held row is NOT deferred: next week S1-S2 re-evaluates it against the fresh report and the refreshed `test_file_gap` state (a closed gap drops the hold).
+
 ## 3. Dedup
 
 Dedup runs against the task records of the previous week in adapt-agent `state.json` (`weeks[<prev_week>].tasks`). The dedup key is **`(pr, action)`** — same PR number AND same PTA action string.
@@ -73,7 +86,7 @@ For each candidate row from S1:
 |------------------------------------------|--------|
 | `status: done` | **Do NOT re-create.** Drop the candidate row. A task finished in a previous week is not redone because the report re-mentions it. |
 | `status: deferred` | **Re-evaluate** the deferral condition recorded in `notes`/`result` (e.g. "hccl init failed 3x" = attempts exhausted; baseline upgrade required; blocker PR merged). Re-create as a NEW task — new `id` (next free `T-0NN`), `attempts` reset to 0, `max_attempts` preserved, `status: pending`, deferral note carried into `notes` — when EITHER holds: (a) the deferral condition is resolved (e.g. baseline upgraded to the required nightly, blocker PR merged); or (b) the condition is NOT resolved but the current report re-commands the action on the same PR (e.g. §16 re-issues "run X after the baseline upgrade"). Case (b) rows re-enter the execution queue, gated per Section 4 (`status: pending`, note "await baseline upgrade"). Only when the condition is unresolved AND the report does not re-command the action: keep it out of the execution queue this week (carry as `pending` with note "await <condition>", or drop and let the next week's report re-raise it — choose drop only when the report itself no longer commands the action). |
-| `status: pending` / `in_progress` | **Carry forward.** Keep the same `id`, same `branch`, same `status`, same `attempts`; update only `priority` if the report changed it. Do not create a duplicate row. |
+| `status: pending` / `in_progress` | **Carry forward.** Keep the same `id`, same `branch`, same `status`, same `attempts`; update only `priority` if the report changed it. Do not create a duplicate row. A held row (Section 2.6) carries forward with its hold note; re-check the fresh `test_file_gap` state — a closed gap drops the hold. |
 | No record | **New task.** Assign the next free `id` (`T-0NN`), `attempts: 0`, `status: pending`. |
 
 Fields that always come from the report/this week, never from history: `action` (unless §2.3 resolved it from `seen_prs`), `task_type` (via mapping), `priority`, `branch` (Section 5).
@@ -84,6 +97,8 @@ First split the rows into two sets:
 
 - **Execution queue**: task_type ∈ {ADAPT, TEST_ENABLE, BACKPORT, DEP_CHECK} — these run in S4 (and S3 for DEP_CHECK) and get a branch.
 - **Non-execution**: task_type ∈ {OBSERVE, DEFER, FOLLOW} — these NEVER enter the execution queue and NEVER get a branch (per `../reference/action-task-mapping.md` non-goals). They are listed after the execution queue for the orchestrator's watchlist only.
+
+Held rows (Section 2.6) are excluded from the execution-queue ordering entirely — they are listed in their own section after the execution queue and before the non-execution watchlist.
 
 Then order the plan rows:
 
@@ -133,6 +148,8 @@ Then the task-plan table with EXACTLY these columns:
 
 Row order: the execution queue in Section 4 order, then a separator, then the non-execution (OBSERVE/DEFER/FOLLOW) rows marked `(not in S4)`. Optionally append a short "Notes" column — but never change the mandated seven-column schema; put traceability (source §16/§17, gating notes) in the row's status-adjacent note or in a legend below the table.
 
+Then the "Held for human review" section (between the execution queue and the non-execution watchlist): the same seven-column table, one row per held row (Section 2.6), status rendered as `pending (held)`, branch as planned, notes carrying the missing-file list. The section ends with a one-line legend: "held rows enter the execution queue only after human release at the plan review".
+
 The plan is the contract for S3-S6: S3 consumes the baseline row + DEP_CHECK rows, S4 consumes the execution queue, S5-S6 write back results into state.json task records (same ids).
 
 ## 6. Dry-run
@@ -148,5 +165,6 @@ Self-check checklist — every item must hold before the plan is accepted:
 5. Sort order matches Section 4 exactly; no OBSERVE/DEFER/FOLLOW row sits inside the execution queue or has a branch.
 6. Baseline row present iff the baseline changed; gated rows carry the "await baseline upgrade" note otherwise.
 7. Table has exactly the seven columns: id / pr / action / task_type / priority / branch / status.
+8. Every held row (Section 2.6) carries gap evidence (the §16 `PTA_MASTER_TEST_GAP` token or `seen_prs.test_file_gap`); no gap-marked execution row sits in the execution queue; no held row was released without recorded human approval.
 
 If any check fails, fix the plan (or escalate per Section 1). Only a passing plan proceeds to S3.
