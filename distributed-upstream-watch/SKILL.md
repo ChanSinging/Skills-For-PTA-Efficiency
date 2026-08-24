@@ -43,7 +43,7 @@ The weekly scan runs these 7 stages in order. Each stage loads one sub-skill.
 - **NCCL-only four-question check**: lives in `skills/topic-special-rules.md` c10d section. Cross-referenced by `skills/priority-and-action.md` P2 classification.
 - **PR change classification (§17 subsection of §27)**: lives in `skills/validation-output-state.md` weekly report format. Uses `reference/path-to-module.md`.
 - **Output files**: `.pta_upstream_watch/` directory holds `state.json`, `pr_notes/`, and `report_*.md`. These are runtime data, not skill content.
-- **All-English rule**: every file under this skill directory is English. Weekly reports under `.pta_upstream_watch/` stay Chinese.
+- **Language rule**: skill rule files (`SKILL.md`, `skills/`, `reference/`) are English (agent contract text). `README.md` is Chinese (developer-facing). Weekly reports under `.pta_upstream_watch/` stay Chinese.
 
 ## 5. Reference Index
 

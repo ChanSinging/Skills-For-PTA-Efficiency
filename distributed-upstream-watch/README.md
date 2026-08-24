@@ -1,131 +1,131 @@
 # pta-distributed-upstream-watch
 
-Weekly scan of PyTorch distributed PRs merged into `main`; classify P0–P3, decide PTA action, output a weekly report. Rule-book skill (no pipeline scripts) — AI is the primary analyst.
+每周扫描合入 `main` 的 PyTorch distributed PR;划分 P0–P3 优先级、决定 PTA action、产出周报。规则书型 skill(无流水线脚本)——AI 是主分析者。
 
-## Directory Structure
+## 目录结构
 
 ```
 distributed-upstream-watch/
-├── SKILL.md                              # main entry: mission, version model, execution flow, sub-skill index
-├── README.md                             # this file
+├── SKILL.md                              # 主入口:使命、版本模型、执行流程、子技能索引
+├── README.md                             # 本文件
 ├── skills/
-│   ├── scope-and-discovery.md            # stage 1: monitoring scope, upstream signals, candidate PR discovery (§1-5)
-│   ├── enrichment-and-dependency.md      # stage 2: PR enrichment, implementation↔test Steps A-F (§6-7)
-│   ├── testcase-and-drift.md             # stage 3: testcase classification (8 classes) + baseline drift (§8-9)
-│   ├── impact-analysis.md                # stage 4: PTA impact, PrivateUse1/OOT, capability matrix (§10-12)
-│   ├── topic-special-rules.md            # stage 5 (on-demand): PP / DTensor / FSDP / c10d / stacked PR (§13-17)
-│   ├── priority-and-action.md            # stage 6: P0-P3 priority, Impact Score, action, backport (§18-22)
-│   └── validation-output-state.md        # stage 7: validation, output, state, dedup, report format, deployment, quality bar (§23-34)
+│   ├── scope-and-discovery.md            # 阶段 1:监控范围、上游信号、候选 PR 发现(§1-5)
+│   ├── enrichment-and-dependency.md      # 阶段 2:PR 富化、实现↔测试依赖 Steps A-F、PTA master 缺口检测(§6-7,含 §6.5)
+│   ├── testcase-and-drift.md             # 阶段 3:测试用例分类(8 类)+ 基线漂移(§8-9)
+│   ├── impact-analysis.md                # 阶段 4:PTA 影响、PrivateUse1/OOT、能力矩阵(§10-12)
+│   ├── topic-special-rules.md            # 阶段 5(按需):PP / DTensor / FSDP / c10d / 堆叠 PR(§13-17)
+│   ├── priority-and-action.md            # 阶段 6:P0-P3 优先级、Impact Score、action、回植(§18-22)
+│   └── validation-output-state.md        # 阶段 7:验证、输出、状态、去重、报告格式、部署、质量线(§23-34)
 └── reference/
-    ├── path-to-module.md                 # path prefix → module lookup (used by §17 PR change classification)
-    ├── search-queries.md                 # GitHub search query templates (extracted from §5)
-    └── pta-action-enum.md                # PTA action allowed values (extracted from §20)
+    ├── path-to-module.md                 # 路径前缀 → 模块映射(§17 PR 变更分类使用)
+    ├── search-queries.md                 # GitHub 搜索查询模板(自 §5 抽出)
+    └── pta-action-enum.md                # PTA action 允许值(自 §20 抽出)
 ```
 
-The old single-file skill `pta/PTA_PyTorch_Distributed_Upstream_Watch_SKILL.md` is kept as `pta/PTA_PyTorch_Distributed_Upstream_Watch_SKILL.legacy.md` for one weekly-scan cycle, then deleted.
+旧单文件 skill `pta/PTA_PyTorch_Distributed_Upstream_Watch_SKILL.md` 保留为 `pta/PTA_PyTorch_Distributed_Upstream_Watch_SKILL.legacy.md`,保留一个周扫周期后删除。
 
-## How This Skill Differs From the Department's `pytorch-pr-analysis`
+## 与部门 `pytorch-pr-analysis` skill 的差异
 
-| Aspect | This skill | Department `pytorch-pr-analysis` |
-|--------|-----------|----------------------------------|
-| Scope | Distributed PRs only | All PyTorch PRs |
-| Nature | Rule book (AI-driven) | Pipeline (script-gated, Step 0→6) |
-| Output | Markdown weekly report + persistent state | Excel + Feishu docs |
-| Priority model | P0 / P1 / P2 / P3 + Impact Score | impact_tag L0-L4 + H/M/L |
-| Scripts | None | `fetch_prs.py`, `merge_analysis.py`, `generate_excel.py`, etc. |
-| Frequency | Weekly | Configurable (daily supported) |
+| 维度 | 本 skill | 部门 `pytorch-pr-analysis` |
+|------|----------|---------------------------|
+| 范围 | 仅 distributed PR | 全量 PyTorch PR |
+| 形态 | 规则书(AI 驱动) | 流水线(脚本门控,Step 0→6) |
+| 输出 | Markdown 周报 + 持久化状态 | Excel + 飞书文档 |
+| 优先级模型 | P0 / P1 / P2 / P3 + Impact Score | impact_tag L0-L4 + H/M/L |
+| 脚本 | 无 | `fetch_prs.py`、`merge_analysis.py`、`generate_excel.py` 等 |
+| 频率 | 每周 | 可配置(支持每日) |
 
-This skill focuses on distributed-specific contract analysis (ProcessGroup, c10d, FSDP, DTensor, PP) and the P0–P3 priority model the department skill does not provide.
+本 skill 聚焦 distributed 专属契约分析(ProcessGroup、c10d、FSDP、DTensor、PP)以及部门 skill 不提供的 P0–P3 优先级模型。
 
-## Quick Start
+## 快速开始
 
-### 1. Install the Skill
+### 1. 安装 Skill
 
-Place this directory where Claude Code can discover it, or reference it directly:
+将本目录放到 Claude Code 可发现的位置,或直接引用:
 
 ```
 distributed-upstream-watch/SKILL.md
 ```
 
-### 2. Configure GitHub Access
+### 2. 配置 GitHub 访问
 
-A `GITHUB_TOKEN` environment variable (or `.claude/settings.local.json` permission rule) is required for the weekly scan to fetch PRs and files via the GitHub API. See `reference/search-queries.md` for the query templates used.
+周扫描需要 `GITHUB_TOKEN` 环境变量(或 `.claude/settings.local.json` 权限规则)来经 GitHub API 拉取 PR 与文件。查询模板见 `reference/search-queries.md`。
 
-### 3. Run the Weekly Scan
+### 3. 运行周扫描
 
-Open Claude Code in the repo root and invoke the skill with the scan window:
+在仓库根目录打开 Claude Code,带扫描窗口调用:
 
 ```
 /distributed-upstream-watch for the week of 2026-08-06 ~ 2026-08-14
 ```
 
-Claude loads `SKILL.md`, then walks the 7 stage sub-skills in order. The output lands under `.pta_upstream_watch/`.
+Claude 加载 `SKILL.md`,按序走完 7 个阶段子技能。产出入在 `.pta_upstream_watch/` 下。
 
-## Execution Flow
+## 执行流程
 
-| Step | Sub-skill | Output |
-|------|-----------|--------|
-| 1 | `skills/scope-and-discovery.md` | candidate PR full set |
-| 2 | `skills/enrichment-and-dependency.md` | enriched records + impl/test pairs |
-| 3 | `skills/testcase-and-drift.md` | testcase classification + drift list |
-| 4 | `skills/impact-analysis.md` | PTA impact + PU1 impact + capability matrix |
-| 5 | `skills/topic-special-rules.md` (on-demand, per topic) | topic-specific verdict |
-| 6 | `skills/priority-and-action.md` | P0-P3 + action + backport |
-| 7 | `skills/validation-output-state.md` | weekly report + persistent state |
+| 步骤 | 子技能 | 输出 |
+|------|--------|------|
+| 1 | `skills/scope-and-discovery.md` | 候选 PR 全集 |
+| 2 | `skills/enrichment-and-dependency.md` | 富化记录 + 实现/测试配对(含 §6.5 缺口检测) |
+| 3 | `skills/testcase-and-drift.md` | 测试用例分类 + 漂移清单 |
+| 4 | `skills/impact-analysis.md` | PTA 影响 + PU1 影响 + 能力矩阵 |
+| 5 | `skills/topic-special-rules.md`(按主题按需) | 主题专属判定 |
+| 6 | `skills/priority-and-action.md` | P0-P3 + action + 回植 |
+| 7 | `skills/validation-output-state.md` | 周报 + 持久化状态 |
 
-Step 5 loads **on demand** — only when a PR touches PP / DTensor / FSDP / c10d / stacked-PR territory, and only the relevant section of that file.
+步骤 5 **按需加载**——仅当 PR 触及 PP / DTensor / FSDP / c10d / 堆叠 PR 领地时,且只加载该文件的相关小节。
 
-## Output Files
+## 输出文件
 
-All runtime data lives under `.pta_upstream_watch/` (not inside the skill directory — that is skill content; this is data).
+所有运行时数据在 `.pta_upstream_watch/` 下(不在 skill 目录内——那边是 skill 内容,这边是数据)。
 
-| File | Description |
-|------|-------------|
-| `.pta_upstream_watch/state.json` | Persistent state: `seen_prs`, `watchlist`, baseline info |
-| `.pta_upstream_watch/pr_notes/{pr_number}.md` | Per-PR enrichment notes (files, body excerpt, design notes) |
-| `.pta_upstream_watch/report_{YYYY-MM-DD}.md` | Weekly report (Chinese, per user preference) |
+| 文件 | 说明 |
+|------|------|
+| `.pta_upstream_watch/state.json` | 持久化状态:`seen_prs`、`watchlist`、基线信息、`test_file_gap` 缺口字段 |
+| `.pta_upstream_watch/pr_notes/{pr_number}.md` | 单 PR 富化笔记(文件清单、正文摘录、设计笔记) |
+| `.pta_upstream_watch/report_{YYYY-MM-DD}.md` | 周报(中文) |
 
-## Key Concepts
+## 关键概念
 
-### P0–P3 Priority Model
+### P0–P3 优先级模型
 
-| Priority | Meaning | Action |
-|----------|---------|--------|
-| **P0** | Breaks PTA build/import/runtime, changes ProcessGroup contract, changes distributed correctness, release blocker | Owner + adaptation decision in current weekly cycle |
-| **P1** | New PP/FSDP2/DTensor feature, significant test expansion, device-agnostic test infrastructure | Current release planning |
-| **P2** | Performance optimization, NCCL-specific feature, diagnostics, edge-case correctness | Selective backport / evaluation |
-| **P3** | Docs, formatting, non-functional cleanup, backend-specific optimization | Observe |
+| 优先级 | 含义 | 动作 |
+|--------|------|------|
+| **P0** | 破坏 PTA 构建/导入/运行时、变更 ProcessGroup 契约、变更分布式正确性、发布阻塞项 | 本周内定 owner + 适配决策 |
+| **P1** | 新 PP/FSDP2/DTensor 特性、显著测试扩展、设备无关测试基础设施 | 纳入当前版本规划 |
+| **P2** | 性能优化、NCCL 专属特性、诊断、边角正确性 | 选择性回植 / 评估 |
+| **P3** | 文档、格式化、非功能性清理、后端专属优化 | 观察 |
 
-See `skills/priority-and-action.md` for the full condition lists and the optional Impact Score formula.
+完整条件清单与可选 Impact Score 公式见 `skills/priority-and-action.md`。
 
-### NCCL-only Four-Question Check
+### NCCL-only 四问检查
 
-For PRs that look NCCL-only, apply four questions before promoting above P2:
+看起来 NCCL-only 的 PR,升级到 P2 以上之前先过四问:
 
-1. Did the generic ProcessGroup contract change?
-2. Did generic tests change?
-3. Did Python API change?
-4. Did backend capability expectations change?
+1. 通用 ProcessGroup 契约变了吗?
+2. 通用测试变了吗?
+3. Python API 变了吗?
+4. 后端能力预期变了吗?
 
-All four "no" → observe-only. Any "yes" → HCCL may need to follow. Lives in `skills/topic-special-rules.md` c10d section.
+四问全"否" → 仅观察。任一"是" → HCCL 可能需要跟随。规则在 `skills/topic-special-rules.md` c10d 小节。
 
-### PTA Master Test-File Gap Check (Stage 2.5, report §7.5)
+### PTA master 测试文件缺口检测(Stage 2.5,周报 §7.5)
 
-For every PR listed in the weekly report, the scan checks whether its test-scope changed files (`test/`, `torch/testing/_internal/`) exist at the same path in the PTA fork master branch (Ascend/pytorch master, via the GitHub contents API). A missing file marks the PR `PTA_MASTER_TEST_GAP` (report §7.5 + row markers): the PR needs developer manual review, and must be human-reviewed again before the report is imported into pta-adapt-agent — the agent holds such tasks out of its execution queue until a human releases them at the plan review (pta-adapt-agent/skills/task-planning.md §2.6). Failed checks are fail-safe: treated as a gap.
+对周报列出的每个 PR,扫描检查其测试域改动文件(`test/`、`torch/testing/_internal/`)在对应参照树中是否存在——**双参照**(Ascend/pytorch master 为 TorchNPU 适配器仓库,不含 `torch/` 源码):`test/` 路径查 **Ascend/pytorch master**(PTA 自身测试树);`torch/testing/_internal/` 路径查**上游 pytorch baseline commit**(基线源码,patch 落点)。文件缺失即给该 PR 标记 `PTA_MASTER_TEST_GAP`(周报 §7.5 + 行级标记):该 PR 需开发者人工 review,且周报导入 pta-adapt-agent 前须再次人工 review——agent 会把这类任务挡在执行队列外,直到人工在计划评审时放行(pta-adapt-agent/skills/task-planning.md §2.6)。检查失败按 fail-safe 处理:视同有缺口。
 
-### PR Change Classification (§17 of Weekly Report)
+### PR 变更分类(周报 §17)
 
-Every PR named in the weekly report gets a row in the change classification table, classifying by what changed (native code / test cases / both / docs-only) and which module. The classification marks **what changed**, not PTA relevance — CUDA/NCCL implementation files marked "native code" are still observe-only pending the four-question check. Uses `reference/path-to-module.md`.
+周报中点名的每个 PR 都在变更分类表占一行,按"改了什么"(原生代码 / 测试用例 / 二者兼有 / 仅文档)与所属模块分类。分类标记的是**改动内容**,不是 PTA 相关性——标为"原生代码"的 CUDA/NCCL 实现文件仍需过四问检查才能定 HCCL 是否跟随。使用 `reference/path-to-module.md`。
 
-## Cross-cutting Conventions
+## 横切约定
 
-- **NCCL-only four-question check**: lives in `skills/topic-special-rules.md` c10d section; cross-referenced by `skills/priority-and-action.md` and `skills/validation-output-state.md`.
-- **PR change classification**: lives in `skills/validation-output-state.md` weekly report format; uses `reference/path-to-module.md`.
-- **PTA action enum**: lives in `reference/pta-action-enum.md`; consumed by `skills/priority-and-action.md`.
-- **All-English rule**: every file under this skill directory is English. Weekly reports under `.pta_upstream_watch/` stay Chinese.
+- **NCCL-only 四问检查**:在 `skills/topic-special-rules.md` c10d 小节;被 `skills/priority-and-action.md` 与 `skills/validation-output-state.md` 交叉引用。
+- **PR 变更分类**:在 `skills/validation-output-state.md` 周报格式中;使用 `reference/path-to-module.md`。
+- **PTA action 枚举**:在 `reference/pta-action-enum.md`;由 `skills/priority-and-action.md` 消费。
+- **语言规则**:skill 规则文件(`SKILL.md`、`skills/`、`reference/`)全英文(agent 契约文本);`README.md` 为中文(面向开发者);`.pta_upstream_watch/` 周报保持中文。
 
-## Migration History
+## 迁移历史
 
-Restructured on 2026-08-17 from a 1998-line single-file skill (`pta/PTA_PyTorch_Distributed_Upstream_Watch_SKILL.md`, 34 sections) into the current multi-file form. Design spec: `docs/superpowers/specs/2026-08-17-pta-skill-restructure-design.md`. Implementation plan: `docs/superpowers/plans/2026-08-17-pta-skill-restructure.md`.
+2026-08-17 从 1998 行单文件 skill(`pta/PTA_PyTorch_Distributed_Upstream_Watch_SKILL.md`,34 节)重构为当前多文件形态。设计 spec:`docs/superpowers/specs/2026-08-17-pta-skill-restructure-design.md`。实现计划:`docs/superpowers/plans/2026-08-17-pta-skill-restructure.md`。
 
-The legacy single file is retained as `pta/PTA_PyTorch_Distributed_Upstream_Watch_SKILL.legacy.md` and will be deleted after the next weekly scan confirms the restructured skill produces an equivalent report.
+旧单文件保留为 `pta/PTA_PyTorch_Distributed_Upstream_Watch_SKILL.legacy.md`,待下一次周扫描确认重构后 skill 产出等价报告后删除。
