@@ -69,12 +69,20 @@ Runs at the end of stage 2 for every PR that will appear in this week's report: 
 
 Scope: every changed file of the PR whose path starts with `test/` or `torch/testing/_internal/` — all change types (added / modified / removed: a removed file missing from PTA master breaks the delete patch just the same). Files outside these prefixes are not checked.
 
-For each in-scope path, check existence at the same path in the PTA fork master branch (Ascend/pytorch):
+Each in-scope path is checked against the reference tree where that path class lives. The PTA fork (Ascend/pytorch) carries torch as a pip dependency (`requirements.txt`) — the `torch/` source tree is NOT in that repo — so the two path classes have different references:
+
+- `test/` paths → the PTA fork's own test tree: Ascend/pytorch `master` (whether the file exists where the agent could act on it in the PTA repo).
+- `torch/testing/_internal/` paths → the torch source at the baseline commit in upstream pytorch (`torch_baseline_commit`, report §3) — whether the file the PR modifies exists in the baseline source the patch applies to.
 
 ```bash
+# test/ paths
 curl -s -o /dev/null -w "%{http_code}" \
   -H "Authorization: Bearer $GITHUB_TOKEN" \
   "https://api.github.com/repos/Ascend/pytorch/contents/<path>?ref=master"
+# torch/testing/_internal/ paths
+curl -s -o /dev/null -w "%{http_code}" \
+  -H "Authorization: Bearer $GITHUB_TOKEN" \
+  "https://api.github.com/repos/pytorch/pytorch/contents/<path>?ref=<baseline_commit>"
 ```
 
 - `200` → present; no gap.

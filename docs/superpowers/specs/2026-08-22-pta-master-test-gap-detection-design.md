@@ -13,7 +13,7 @@
 ## 2. 约束(来自 brainstorming)
 
 - **检查范围**:PR 改动文件中路径匹配 `test/` 或 `torch/testing/_internal/` 前缀的所有文件(added/modified/removed 均查——removed 文件缺失同样导致删除 patch 打不上)。
-- **检查参照**:Ascend/pytorch **master 分支**(不是上游 baseline tag),经 GitHub Contents API(`GET /repos/Ascend/pytorch/contents/<path>?ref=master`,200=存在 / 404=缺失)。
+- **检查参照(双参照,2026-08-24 修订)**:演练发现 Ascend/pytorch master 实为 TorchNPU 适配器仓库——torch 本体是 pip 依赖(`requirements.txt` 钉 `torch==2.14.0.dev20260719+cpu`),**仓库里没有 `torch/` 源码目录**,`test/` 是裁剪过的 NPU 测试树。因此两类路径各有参照:`test/` 路径查 Ascend/pytorch **master 分支**(PTA 自己的测试树);`torch/testing/_internal/` 路径查**上游 pytorch baseline commit**(基线源码,patch 的落点)。经 GitHub Contents API(200=存在 / 404=缺失)。
 - **报告呈现**:新增专节 + 现有表格行级标记,两者都做。
 - **agent 侧硬门禁**:同时修改 `pta-adapt-agent` 的 S1 规则,带标记 PR 默认不进 S4 执行队列。
 - **编号冻结**:不重排周报 § 编号(agent skill 硬引用 §3/§6/§7/§8/§12/§14/§16/§17);不改 plan 七列 schema;不新增 status/action 枚举值。
@@ -36,7 +36,8 @@
 对每个报告内 PR:
   test_scope_files = files 中路径以 test/ 或 torch/testing/_internal/ 开头的条目
   对每个文件(同路径跨 PR 去重,单次扫描内缓存 200/404 结果):
-    GET /repos/Ascend/pytorch/contents/<path>?ref=master
+    test/ 路径:            GET /repos/Ascend/pytorch/contents/<path>?ref=master
+    torch/testing/_internal/ 路径: GET /repos/pytorch/pytorch/contents/<path>?ref=<baseline_commit>
       200 → 存在
       404 → 缺失,记入该 PR 的 test_file_gap
       其余(403 限流/5xx/网络) → 该文件记 UNKNOWN
