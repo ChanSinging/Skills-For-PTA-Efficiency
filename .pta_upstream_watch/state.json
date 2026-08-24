@@ -8,13 +8,17 @@
   "current_upstream_release": "v2.13.0 (2026-07-08)",
   "next_target_release": "2.14.0 (PTA master 已在 2.14.0.dev nightly 上)",
   "baseline_drift_days": 30,
-  "environment_note": "GitHub merged/merged_at 字段对本环境大多返回 False/None;合入判定 = merge_commit_sha 非 null + commit 存在于 pytorch main + closed + base:main。扫描采用 §3.0 路径硬门(Stage A 枚举 → Stage B 拉 files → Stage C 路径过滤 → Stage D 合入验证)。open PR 与 closed-without-merge PR 一律不跟踪、不持久化 (skill v3.1 + §3.0)",
+  "environment_note": "GitHub merged/merged_at 字段对本环境大多返回 False/None;合入判定 = merge_commit_sha 非 null + commit 存在于 pytorch main + closed + base:main。扫描采用 §3.0 路径硬门(Stage A 枚举 → Stage B 拉 files → Stage C 路径过滤 → Stage D 合入验证)。open PR 与 closed-without-merge PR 一律不跟踪、不持久化 (skill v3.1 + §3.0) Stage 2.5 gap check (2026-08-24, dual reference: test/ vs Ascend/pytorch master, torch/testing/_internal/ vs upstream baseline e7003ce30196): 10 PRs gapped, 3 clear (193347/187901/189975).",
   "seen_prs": {
     "193023": {
       "state": "merged",
       "priority": "P0",
       "pta_action": "PTA_ADAPTATION_REQUIRED",
-      "first_seen": "2026-08-14"
+      "first_seen": "2026-08-14",
+      "test_file_gap": [
+        "test/distributed/test_c10d_pybackend.py",
+        "test/cpp_extensions/open_registration_extension/torch_openreg/csrc/distributed/c10d/ProcessGroupOCCL.hpp"
+      ]
     },
     "193347": {
       "state": "merged",
@@ -32,7 +36,15 @@
       "state": "merged",
       "priority": "P1",
       "pta_action": "TEST_ENABLEMENT_REQUIRED",
-      "first_seen": "2026-08-14"
+      "first_seen": "2026-08-14",
+      "test_file_gap": [
+        "test/distributed/test_c10d_common.py",
+        "test/distributed/test_c10d_gloo.py",
+        "test/distributed/test_c10d_nccl.py",
+        "test/distributed/test_c10d_ops_privateuse1.py",
+        "test/distributed/test_c10d_ucc.py",
+        "test/distributed/algorithms/ddp_comm_hooks/test_ddp_hooks.py"
+      ]
     },
     "191326": {
       "state": "merged",
@@ -158,49 +170,81 @@
       "state": "merged",
       "priority": "P1",
       "pta_action": "TEST_ENABLEMENT_REQUIRED",
-      "first_seen": "2026-08-16"
+      "first_seen": "2026-08-16",
+      "test_file_gap": [
+        "test/distributed/test_functional_api.py"
+      ]
     },
     "193115": {
       "state": "merged",
       "priority": "P2",
       "pta_action": "MONITOR_UPSTREAM",
-      "first_seen": "2026-08-16"
+      "first_seen": "2026-08-16",
+      "test_file_gap": [
+        "test/distributed/test_symmetric_memory.py",
+        "test/distributed/tensor/parallel/test_micro_pipeline_tp.py",
+        "test/inductor/test_low_contention_collectives.py"
+      ]
     },
     "191909": {
       "state": "merged",
       "priority": "P2",
       "pta_action": "MONITOR_UPSTREAM",
-      "first_seen": "2026-08-16"
+      "first_seen": "2026-08-16",
+      "test_file_gap": [
+        "test/distributed/checkpoint/_experimental/test_checkpoint_process.py",
+        "test/distributed/checkpoint/test_planner.py",
+        "test/distributed/checkpoint/test_traverse.py"
+      ]
     },
     "190672": {
       "state": "merged",
       "priority": "P2",
       "pta_action": "MONITOR_UPSTREAM",
-      "first_seen": "2026-08-16"
+      "first_seen": "2026-08-16",
+      "test_file_gap": [
+        "test/distributed/checkpoint/test_save_load_api.py"
+      ]
     },
     "179400": {
       "state": "merged",
       "priority": "P3",
       "pta_action": "NO_ACTION",
-      "first_seen": "2026-08-16 (path-gate scan)"
+      "first_seen": "2026-08-16 (path-gate scan)",
+      "test_file_gap": [
+        "test/cpp_extensions/libtorch_agn_2_9_extension/csrc/kernel.cpp"
+      ]
     },
     "179436": {
       "state": "merged",
       "priority": "P3",
       "pta_action": "NO_ACTION",
-      "first_seen": "2026-08-16 (path-gate scan)"
+      "first_seen": "2026-08-16 (path-gate scan)",
+      "test_file_gap": [
+        "test/cpp_extensions/open_registration_extension/torch_openreg/csrc/runtime/OpenRegSerialization.cpp"
+      ]
     },
     "184795": {
       "state": "merged",
       "priority": "P3",
       "pta_action": "NO_ACTION",
-      "first_seen": "2026-08-16 (path-gate scan)"
+      "first_seen": "2026-08-16 (path-gate scan)",
+      "test_file_gap": [
+        "test/cpp_extensions/open_registration_extension/torch_openreg/csrc/runtime/OpenRegStream.h"
+      ]
     },
     "191011": {
       "state": "merged",
       "priority": "P3",
       "pta_action": "NO_ACTION",
-      "first_seen": "2026-08-16 (path-gate scan)"
+      "first_seen": "2026-08-16 (path-gate scan)",
+      "test_file_gap": [
+        "test/distributed/tensor/test_compile_on_one_rank.py",
+        "test/dynamo/test_repr_protocol.py",
+        "test/dynamo/test_tp_getattro.py",
+        "test/dynamo/test_tp_richcompare.py",
+        "test/test_opaque_obj_v2.py"
+      ]
     }
   },
   "watchlist": [
