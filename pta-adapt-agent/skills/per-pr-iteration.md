@@ -13,11 +13,11 @@ Resolve all inputs before starting. Missing input = stop, do not iterate.
 
 1. **Task plan**: `$PTA_AGENT_ROOT/plan_<week>.md` — S4 consumes ONLY the execution rows: `task_type` ∈ {ADAPT, TEST_ENABLE, BACKPORT}. Rows with `task_type` ∈ {DEP_CHECK, OBSERVE, DEFER, FOLLOW} are not S4 work: DEP_CHECK executed in S3, OBSERVE/DEFER/FOLLOW never enter the loop (mapping authority: `../reference/action-task-mapping.md`). Every execution row has `status` `pending`/`in_progress` and a non-empty `branch`.
 2. **Adapt-agent state**: `$PTA_AGENT_ROOT/state.json` — the task records (same `id`s as the plan; fields per `tools/tests/fixtures/state_sample.json`: `id`/`pr`/`action`/`task_type`/`priority`/`branch`/`status`/`attempts`/`max_attempts`/`result`/`notes`), the `failure_memory` list, and `baseline.status` (must be `BASELINE_READY`). All runtime paths use the absolute `$PTA_AGENT_ROOT` (SKILL.md §1) — S4 invokes the tools with it even though the loop runs inside the fork clone (`cd "$PTA_TORCH_FORK_DIR"`), where a relative `.pta_adapt_agent` would resolve inside the clone.
-3. **Weekly report**: `.pta_upstream_watch/report_<date>.md` — the §12 Validation Plan (Layer 1-4 test lists, Section 7), §8 Baseline Drift (drift evidence, Section 3.4), §7 test/implementation dependency watch.
+3. **Weekly report**: `.pta_upstream_watch/report_<date>.md` — the module Output validation plans (Layer 1-4 test lists, Section 7), module Output drift rows (drift evidence, Section 3.4), module Output dependency rows.
 4. **Tools**: `tools/adapt_pr.sh`, `tools/run_tests.py`, `tools/env_check.py` in the pta-adapt-agent repo (build.sh runs inside adapt_pr.sh).
 5. **Recipe file**: `$PTA_AGENT_ROOT/build_cmd.sh` (persisted by S3) — `PTA_TORCH_FORK_DIR` is the pytorch fork clone that work units run in (Section 2).
 
-Rows carrying the note "await baseline upgrade" run only when `baseline.status == "BASELINE_READY"` AND `baseline.tag` equals the report's §3 tag (S3 guarantees this before handing control); otherwise leave them untouched and continue — they are gated, not broken.
+Rows carrying the note "await baseline upgrade" run only when `baseline.status == "BASELINE_READY"` AND `baseline.tag` equals the report's Baseline Status tag (S3 guarantees this before handing control); otherwise leave them untouched and continue — they are gated, not broken.
 
 ## 2. Loop per Task (run the work unit)
 
@@ -28,7 +28,7 @@ For each row, in this exact order:
 1. **Consult failure_memory first** (Section 6): if a stored `pattern` matches this task's expected failure — same PR class, or the task's carried deferral note — apply the recorded `solution` directly instead of re-deriving it.
 2. **Set the task in_progress**: write `status: "in_progress"` to the task record in `state.json`.
 3. **Resolve the change source by task_type**:
-   - `BACKPORT` → `--commits <sha1,sha2,...>` — cherry-pick the upstream merge commit(s) (report §11 backport set).
+   - `BACKPORT` → `--commits <sha1,sha2,...>` — cherry-pick the upstream merge commit(s) (module Output backport rows).
    - `ADAPT`, `TEST_ENABLE` → `--patch <file>` — a patch file carrying the upstream diff, regenerated against the baseline.
    `--patch` and `--commits` are mutually exclusive; exactly one is passed.
 4. **Enter the fork clone — MANDATORY**: `cd "$PTA_TORCH_FORK_DIR"`. `adapt_pr.sh` operates on the git repository of the CALLER's current working directory; invoked from anywhere else, it creates the branch and applies the change in the wrong repository. The fork clone is the repository of record for the work unit.
@@ -42,7 +42,7 @@ For each row, in this exact order:
      --week <week-label from plan branch> --pr <N> --priority <P> --action <A> \
      --baseline-ref <baseline commit from plan header> \
      --patch <file> | --commits <sha1,sha2,...> \
-     --tests <layer test path from the report §12 layer lists (Section 7)> \
+     --tests <layer test path from the module Output validation-plan layer lists (Section 7)> \
      [--skip-build] --root "$PTA_AGENT_ROOT"
    ```
 
@@ -57,7 +57,7 @@ Classify the outcome, then decide fix or finish. The EVIDENCE SOURCE decides the
 
 ### 3.1 Build-phase failures (result.json `status == "failed"`)
 
-- `build == "apply"` → the upstream change did not apply on the baseline (git apply --check / cherry-pick conflict). Class: **apply mismatch / baseline drift** — the patch context no longer matches, the cherry-picked commit is not in the baseline's history, or the change is too new for the baseline. Investigation: regenerate the patch against `--baseline-ref`; consult report §8 drift rows and failure_memory patterns. Fix or defer per Sections 3.5/5.
+- `build == "apply"` → the upstream change did not apply on the baseline (git apply --check / cherry-pick conflict). Class: **apply mismatch / baseline drift** — the patch context no longer matches, the cherry-picked commit is not in the baseline's history, or the change is too new for the baseline. Investigation: regenerate the patch against `--baseline-ref`; consult the module Output drift rows and failure_memory patterns. Fix or defer per Sections 3.5/5.
 - `build == "failed"` → the compile step failed. Class: **compile error**. Evidence: the build log `$PTA_AGENT_ROOT/logs/build_<branch>.log` (build.sh appends the full output and prints the first ~50 error lines on failure). Diagnostics look like `foo.cpp:123:10: error: no member named 'is_hccl_available'`, `error: use of undeclared identifier`, `fatal error: ... No such file or directory`. A compile diagnostic may contain ecosystem words (e.g. `hccl`) — it is STILL a compile error because it arrived from the build log, never from test stderr; the class follows the evidence source, not the keywords.
 
 ### 3.2 Test-phase failures (result.json `status == "done"`)
@@ -92,7 +92,7 @@ Example: `RuntimeError: HCCL init failed` with `npu_cards == 0` → environment 
 
 ### 3.4 Test semantic drift — upstream testcase analysis
 
-Drift means the test encodes a semantic the baseline does not have (report §8 `TESTCASE_TOO_NEW_FOR_BASELINE`, implementation/test version mismatch). Procedure: read the upstream PR and compare the test at upstream main vs. the baseline tag (`git show <baseline_tag>:<test file>` vs `git show origin/main:<test file>`); consult report §7/§8/§12; then decide one of: (a) fix the test to the baseline semantic, (b) backport implementation+test together (report §11 set), or (c) defer with the classification recorded in notes (Section 5). Never "fix" a test by deleting its assertions without recording the classification.
+Drift means the test encodes a semantic the baseline does not have (report §8 `TESTCASE_TOO_NEW_FOR_BASELINE`, implementation/test version mismatch). Procedure: read the upstream PR and compare the test at upstream main vs. the baseline tag (`git show <baseline_tag>:<test file>` vs `git show origin/main:<test file>`); consult the module Output dependency/drift/validation rows; then decide one of: (a) fix the test to the baseline semantic, (b) backport implementation+test together (report §11 set), or (c) defer with the classification recorded in notes (Section 5). Never "fix" a test by deleting its assertions without recording the classification.
 
 ### 3.5 Locate source, fix, rerun
 
@@ -132,12 +132,12 @@ One rerun per failure, never more — the rerun is not a retry budget.
 - **Read**: BEFORE starting any task (Section 2 step 1), scan `failure_memory` for a pattern matching the task's PR class or carried deferral note; apply the recorded solution directly. This is what next week's same-class PRs consult — a well-written pattern is what makes the memory reusable.
 - Entries written this week are also visible to S5-S6 (the report stage) for the BLOCKED/human-attention markers.
 
-## 7. Validation Alignment (report §12, Layer 1-4)
+## 7. Validation Alignment (module Output validation plan, Layer 1-4)
 
-For rows whose report §12 Validation Plan prescribes layers, verify in the fixed order: **Layer 1 Python/Mock → Layer 2 CPU/Gloo → Layer 3 NCCL reference → Layer 4 NPU/HCCL**. The `--tests` path for the work unit and reruns comes from the layer lists of the row's PR (report §12) and is passed via the tools' `--tests` parameter: `adapt_pr.sh ... --tests <layer test path>` for the work unit (Section 2 step 6) and `run_tests.py --tests <layer test path>` for the rerun (Section 4). The agent passes the layer-appropriate test path for the row; when the report prescribes no narrower layer list, the tool default `test/distributed/...` (the full distributed suite) applies.
+For rows whose module Output validation plan prescribes layers, verify in the fixed order: **Layer 1 Python/Mock → Layer 2 CPU/Gloo → Layer 3 NCCL reference → Layer 4 NPU/HCCL**. The `--tests` path for the work unit and reruns comes from the layer lists of the row's PR (module Output validation plan) and is passed via the tools' `--tests` parameter: `adapt_pr.sh ... --tests <layer test path>` for the work unit (Section 2 step 6) and `run_tests.py --tests <layer test path>` for the rerun (Section 4). The agent passes the layer-appropriate test path for the row; when the report prescribes no narrower layer list, the tool default `test/distributed/...` (the full distributed suite) applies.
 
 - Layer 1 failure (mock-level: signature, decorator, control flow, grouping) is a testcase/baseline mismatch verdict — STOP: do not proceed to Layer 4. Classify (drift, Section 3.4) and record.
-- Layer 3 is the upstream/NCCL reference: take the result from the report's §12 NCCL reference row; run NCCL locally only when a CUDA machine is available. An HCCL result is never an NCCL reference.
+- Layer 3 is the upstream/NCCL reference: take the result from the module Output validation plan's NCCL reference row; run NCCL locally only when a CUDA machine is available. An HCCL result is never an NCCL reference.
 - Layer 4 (real HCCL; 2-rank minimum, more ranks when topology matters) runs only when Layers 1-3 are consistent. Layer 4 failures classify per Section 3 (NPU keyword → env discriminator).
 - A test skipped at the layer its class targets ("requires gloo backend", etc.) is a layer-gating signal, not a failure: record the gap in notes.
 
