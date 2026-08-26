@@ -92,7 +92,7 @@ Example: `RuntimeError: HCCL init failed` with `npu_cards == 0` → environment 
 
 ### 3.4 Test semantic drift — upstream testcase analysis
 
-Drift means the test encodes a semantic the baseline does not have (report §8 `TESTCASE_TOO_NEW_FOR_BASELINE`, implementation/test version mismatch). Procedure: read the upstream PR and compare the test at upstream main vs. the baseline tag (`git show <baseline_tag>:<test file>` vs `git show origin/main:<test file>`); consult the module Output dependency/drift/validation rows; then decide one of: (a) fix the test to the baseline semantic, (b) backport implementation+test together (report §11 set), or (c) defer with the classification recorded in notes (Section 5). Never "fix" a test by deleting its assertions without recording the classification.
+Drift means the test encodes a semantic the baseline does not have (module Output drift verdict `TESTCASE_TOO_NEW_FOR_BASELINE`, implementation/test version mismatch). Procedure: read the upstream PR and compare the test at upstream main vs. the baseline tag (`git show <baseline_tag>:<test file>` vs `git show origin/main:<test file>`); consult the module Output dependency/drift/validation rows; then decide one of: (a) fix the test to the baseline semantic, (b) backport implementation+test together (module Output backport rows), or (c) defer with the classification recorded in notes (Section 5). Never "fix" a test by deleting its assertions without recording the classification.
 
 ### 3.5 Locate source, fix, rerun
 
@@ -153,7 +153,7 @@ The dry-run of S4 IS the classification drill: take a sample failure message (e.
 2. The `cd` into `$PTA_TORCH_FORK_DIR` happened for every adapt_pr.sh run, and the branch was verified in the fork clone (Section 2 steps 4/7).
 3. Every invocation consumed exactly one attempt; script errors and environment/resource-class failures consumed none (Section 5); `attempts >= max_attempts` without done → deferred with reason + remaining work.
 4. failure_memory was consulted before each task, and every root-caused failure appended a deduped entry (Section 6).
-5. No Layer 4 run followed a Layer 1 failure verdict; layer order per report §12 (Section 7).
+5. No Layer 4 run followed a Layer 1 failure verdict; layer order per the module Output validation plan (Section 7).
 6. `--patch`/`--commits` chosen by task_type; no task skipped via `--skip-test` (Section 2).
 7. No pushes, no plan modifications, no non-execution rows touched.
 
