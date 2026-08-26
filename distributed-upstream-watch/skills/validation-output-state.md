@@ -13,7 +13,7 @@ Part of the PTA Distributed Upstream Watch skill. Loaded in execution-flow order
 - §24 Recommended PTA Validation Output
 - §25 Persistent State
 - §26 Deduplication
-- §27 Weekly Report Format (contains §17 PR Change Classification subsection)
+- §27 Weekly Report Format (three-part hierarchy; contains the PR Change Classification section)
 - §28 Example Reasoning Pattern
 - §29 Local Deployment Contract
 - §30 Recommended Local Invocation
@@ -24,7 +24,7 @@ Part of the PTA Distributed Upstream Watch skill. Loaded in execution-flow order
 
 ## Cross-reference
 
-The PR change classification (§17 subsection inside §27 weekly report format) uses the path-to-module table in `reference/path-to-module.md`.
+The PR Change Classification section of the §27 weekly report format uses the path-to-module table in `reference/path-to-module.md`.
 
 ---
 
@@ -191,390 +191,118 @@ and keep them concise.
 
 # 27. Weekly Report Format
 
-Every run must output this structure.
+Every run must output this structure. The report body is Chinese; headings are English and ARE the parsing anchors for downstream skills (pta-adapt-agent keys on them) — never renumber, rename, or translate a heading. Three H2 parts, in this order: Overview, Module Analysis, Cross-cutting Conclusions.
 
-# PTA Distributed Upstream Weekly
+Skeleton:
 
-## 1. Executive Summary
+```markdown
+# PTA Distributed Upstream Weekly (<scan window>)
 
-Maximum 8 bullets.
+## Overview
 
-Include:
+### Executive Summary
+### Baseline Status
+### Scan Statistics
 
-```text
-P0 count
-P1 count
-highest-risk semantic change
-largest testcase exposure
-most important PrivateUse1 change
-largest baseline-drift risk
-most important backport candidate
-top engineering action
-PTA master test-file gap count (PRs whose test files are missing from the PTA fork master, section 7.5)
+## Module Analysis
+
+### <Module heading>                          (one H3 per module with changes this week)
+#### Input: Upstream Changes This Week
+#### Output: PTA Conclusions
+
+## Cross-cutting Conclusions
+
+### Test File Gaps
+### Final Weekly Actions
+### Do-not-sync List
+### Next Week Watchlist
+### PR Change Classification
 ```
 
-## 2. Merged PR Statistics (full count of distributed PRs merged into main this week)
-
-| Statistic | Count |
-| --------- | ----- |
-| Total merged (base:main, merged date within scan window) | |
-| By priority P0 / P1 / P2 / P3 | |
-| By area (c10d / PP / FSDP / DTensor / DCP / test infra / PrivateUse1 …) | |
-| PRs with test changes | |
-| Noise-filtered items (listed in the Noise Filtered section, still counted in the total) | |
-
-Statistics criterion: merged date within the scan window, base:main, distributed-related. Every hit goes into the table; do not truncate. Noise items are listed separately but still count toward the total.
-
-## 3. Baseline Status
-
-| Item | Value |
-|---|---|
-| PTA branch | |
-| torch baseline tag | |
-| torch baseline commit | |
-| upstream target | |
-| current upstream release | |
-| main HEAD | |
-| scan window | |
-| baseline drift | |
-
-`baseline drift` must explicitly state whether:
+Module set and fixed order (list ONLY modules with changes this week; a module with no change gets no section):
 
 ```text
-PTA implementation
-autotest testcase
-target upstream version
-```
-
-are aligned.
-
-## 4. Feature Evolution
-
-Group important changes by area:
-
-```text
-Pipeline Parallel
+c10d / ProcessGroup
+Test Infrastructure
+DCP / Checkpoint
 DTensor / DeviceMesh
 FSDP / FSDP2
-c10d / ProcessGroup
-Collectives / P2P
-Distributed Compile
-PrivateUse1 / OOT backend
-Distributed Test Infrastructure
+Pipeline Parallel
+symm_mem
+Elastic / Rendezvous
+RPC
+Misc: Mechanical Refactors and Noise
 ```
 
-For each feature include:
+Assignment rule: by the path-to-module table ([reference/path-to-module.md](../reference/path-to-module.md)). A test-infrastructure PR whose subject under test is a single module may be filed under that module when the deep dive concerns the module itself; otherwise it goes to Test Infrastructure. Mechanical refactors and noise-filtered items go to Misc. The Misc section also carries the old noise-filtered exclusions (path-gate failures, unmerged removals) as context lists.
 
-```text
-Origin PR
-Introduced in (upstream version)
-Baseline behavior
-New upstream behavior
-Exists in PTA baseline (YES / NO / PARTIAL)
-PTA gap
-PTA action
-```
+## Overview subsections
 
-## 5. Important PR Lifecycle
+- **Executive Summary** — max 8 bullets: P0/P1/P2/P3 counts, highest-impact semantic change, largest testcase exposure, baseline-drift risk, PTA master test-file gap count (cross-ref Test File Gaps), top engineering action.
+- **Baseline Status** — the table exactly as before (PTA branch / torch baseline tag / torch baseline commit / upstream target / current upstream release / main HEAD / scan window / scan method / baseline drift). The `torch baseline tag` row format is machine-parsed by pta-adapt-agent `tools/env_check.py` — MUST NOT change.
+- **Scan Statistics** — the full-count statistics of the old format: window enumeration counts, path-gate stage counts (A/B/C/D), merge verification, previous-week dedup, new-analysis count, by-priority counts, and a by-module breakdown keyed on the module set above.
 
-| Priority | PR | Area | State | Introduced | Implementation | Test | PTA Impact | Action |
-|---|---|---|---|---|---|---|---|---|
+## Module Analysis subsections
 
-State is always `merged` — open PRs are excluded from the report entirely.
+Each module H3 contains exactly two H4 subsections — the per-module cause-effect pair:
 
-Do not list every PR.
+### Input: Upstream Changes This Week
 
-Put noise in the filtered section.
+- One PR table (old Important-PR-Lifecycle columns minus the Area column — the module heading carries it):
 
-## 6. P0/P1 Deep Dive
-
-Only merged PRs get a deep dive.
-
-For each important item:
-
-```text
-PR:
-Area:
-State:
-Introduced in (upstream version):
-
-Motivation:
-
-Old behavior:
-
-New behavior:
-
-Baseline behavior:
-
-New upstream behavior:
-
-Implementation files:
-
-Test files:
-
-New/changed testcases:
-
-Implementation ↔ Test dependency:
-
-Exists in PTA baseline:
-YES / NO / PARTIAL
-
-Affected PTA component:
-
-Affected torch_npu/HCCL code:
-
-PrivateUse1 impact:
-
-CANN/HCCL dependency:
-
-Compatibility risk:
-
-Backport dependency:
-
-Recommended PTA action:
-
-Validation plan:
-```
-
-## 7. Implementation ↔ Test Dependency Watch
-
-Mandatory.
-
-| Test file | Testcase | Type | Required semantic PR | In PTA baseline? | PTA action |
+```markdown
+| Priority | PR | State | Introduced | Implementation files | Test files |
 |---|---|---|---|---|---|
-
-This section exists primarily to detect:
-
-```text
-test version > implementation version
 ```
 
-## 7.5. PTA Master Test-File Gap (human review required)
+State is always `merged`; the table includes legacy PRs re-commanded by Final Weekly Actions (mark them `merged <date> (legacy carry)`).
 
-Mandatory. Lists every PR of this week's report whose test-scope files (paths under `test/` or `torch/testing/_internal/`) are missing from the PTA fork master branch (Ascend/pytorch master). Source: the Stage 2.5 gap check ([skills/enrichment-and-dependency.md](enrichment-and-dependency.md) §6.5).
+- Below the table, for each important PR, bullet lines with the old Feature-Evolution fields: origin PR / introduced in / baseline behavior / new upstream behavior / exists in PTA baseline (YES / NO / PARTIAL) / PTA gap.
 
-| PR | Missing test files | In §16 actions | Check unknown |
-|---|---|---|---|
-| #<num> | <missing paths, or `UNKNOWN (<path>)`> | yes / no | yes / no |
+### Output: PTA Conclusions
 
-Rules:
-
-- One row per PR with a non-empty `test_file_gap` (or `test_file_gap_unknown`).
-- `Missing test files` — the path list from `seen_prs.<pr>.test_file_gap`; a path whose check failed renders as `UNKNOWN (<path>)`.
-- Every affected row elsewhere in this report (§5 Important PR Lifecycle, §7 Dependency Watch, §14 Do-not-sync, §16 Final Weekly Actions, §17 PR Change Classification) carries the marker token `PTA_MASTER_TEST_GAP` appended to the row's text (a dedicated column is not required).
-- A §16 action item for a gap PR MUST contain the token `PTA_MASTER_TEST_GAP` in its item text — the adapt agent's S1 keys on it (pta-adapt-agent/skills/task-planning.md §2.6).
-- Close the section with a statement in the report language conveying exactly: the listed PRs' test files are missing from PTA master, automated adaptation is at risk and needs developer manual review, and before this report is imported into pta-adapt-agent the gap rows must be human-reviewed again to decide the handling (whole-file backport / defer to baseline upgrade / manual work).
-
-If no PR has a gap:
+Per PR (or per topic where a conclusion spans PRs), include ONLY the lines that apply — never write an empty filler block:
 
 ```text
-No PTA master test-file gaps detected this week.
+PTA impact:                    (incl. PU1/backend impact and ProcessGroupHCCL contract impact)
+Deep dive:                     (P0/P1 PRs — the full deep-dive template: motivation, old/new behavior,
+                                 implementation files, test files, new/changed testcases, impl-test
+                                 dependency, exists in baseline, affected PTA component, torch_npu/HCCL
+                                 code, PU1 impact, CANN/HCCL dependency, compatibility risk, backport
+                                 dependency, recommended action, validation plan)
+Impl-test dependency:          (test file ↔ required semantic PR row)
+Baseline drift:                (TESTCASE_TOO_NEW_FOR_BASELINE / aligned / no material drift verdict)
+Backport decision:             (decision + minimal coherent backport set)
+Validation plan:               (Layer 1-4 lists — pta-adapt-agent's --tests source)
+Marker:                        (`PTA_MASTER_TEST_GAP` when the PR appears in Test File Gaps)
 ```
 
-## 8. Baseline Drift Detection
+## Cross-cutting Conclusions subsections
 
-List all detected mismatches.
-
-Example:
-
-```text
-Test:
-test_all_irecv_dispatched_individually
-
-Expected semantic:
-homogeneous irecv dispatched individually
-
-Introduced:
-PyTorch <version>, PR #<id>
-
-PTA implementation:
-legacy batch_isend_irecv path
-
-Classification:
-TESTCASE_TOO_NEW_FOR_BASELINE
-
-Action:
-do not sync test alone
-```
-
-If none:
-
-```text
-No material implementation/test semantic drift detected this week.
-```
-
-## 9. PrivateUse1 / Backend Impact
-
-For each important test-infra PR, answer:
-
-```text
-Previously skipped tests:
-Newly enabled tests:
-Backend required:
-Expected ProcessGroupHCCL path:
-PTA support state:
-Potential latent gaps:
-```
-
-## 10. ProcessGroupHCCL Impact
-
-Explicitly list any new or changed:
-
-```text
-ProcessGroup API
-virtual method
-collective
-P2P semantic
-Work/Future
-timeout
-abort
-destroy
-group lifecycle
-backend registration
-stream/event
-uneven collective
-capability requirement
-```
-
-If none:
-
-```text
-No generic ProcessGroupHCCL contract changes detected.
-```
-
-## 11. Backport Decision Matrix
-
-| Feature / PR | PTA baseline state | Newer version state | Risk | Decision | Minimal coherent backport set |
-|---|---|---|---|---|---|
-
-Use explicit decisions only.
-
-## 12. Validation Plan
-
-For each P0/P1:
-
-```text
-Layer 1 Mock:
-<tests>
-
-Layer 2 Gloo:
-<tests>
-
-Layer 3 NCCL reference:
-<tests>
-
-Layer 4 HCCL:
-<tests>
-```
-
-State expected result and failure classification.
-
-## 13. Next Week Watchlist
-
-For each merged PR awaiting a future trigger, include:
-
-```text
-PR
-current state
-why important
-dependency stack
-trigger event
-PTA preparation
-```
-
-Triggers include:
-
-```text
-baseline upgrade
-dependency merged
-release branch cut
-test enabled for PrivateUse1
-API stabilized
-```
-
-The watchlist never contains open PRs.
-
-`release branch cut` is a planning signal (decides the PTA alignment window), not a tracking target — it does not create new tracked items.
-
-## 14. Do-not-sync List
-
-Explicitly list:
-
-```text
-testcases too new for current baseline
-middle PRs from incomplete stacks
-NCCL-only features with no generic contract impact
-tests whose semantic dependency is unknown
-closed/unmerged experimental PRs
-```
-
-## 15. Noise Filtered
-
-Briefly summarize intentionally ignored categories:
-
-```text
-docs-only
-format-only
-unrelated CI
-CUDA-only optimization with no generic contract change
-stale PR
-prototype
-```
-
-## 16. Final Weekly Actions
-
-End every report with exactly:
+- **Test File Gaps** — the gap section rules (unchanged from the pre-restructure §7.5): the dual-reference Stage 2.5 source note, the gap table (`| PR | Missing test files | In Final Weekly Actions | Check unknown |`), the clear-PR note, the closing statement (report language) that gap PRs need developer manual review and a second human review before the report is imported into pta-adapt-agent, and the no-gap fallback line. Row marker scope: every affected row elsewhere in the report (module Input/Output entries, Do-not-sync List, Final Weekly Actions items, PR Change Classification) carries the token `PTA_MASTER_TEST_GAP`; a Final Weekly Actions item for a gap PR MUST contain the token in its item text.
+- **Final Weekly Actions** — ends the report's analysis with exactly the three blocks, content contract unchanged:
 
 ```text
 PTA actions this week:
 
 1. ...
-2. ...
-3. ...
-
 
 Do-not-sync list:
 
 1. ...
-2. ...
-
 
 Watch next:
 
 1. ...
-2. ...
 ```
 
 The action section must contain concrete engineering work.
 
-An action item whose PR appears in §7.5 must include the token `PTA_MASTER_TEST_GAP` in its item text.
+- **Do-not-sync List** — the old do-not-sync rules: testcases too new for the current baseline, middle PRs of incomplete stacks, NCCL-only features with no generic contract impact, tests whose semantic dependency is unknown, closed/unmerged experimental PRs.
+- **Next Week Watchlist** — the old watchlist rules: per merged PR awaiting a trigger (current state / why important / trigger / PTA preparation); triggers are baseline upgrade, dependency merged, release branch cut (planning signal only), test enabled for PrivateUse1, API stabilized. The watchlist never contains open PRs.
+- **PR Change Classification** — the old classification rules verbatim: covers every PR named anywhere in the report; classification must come from the GitHub API files payload via the path-to-module table, never guessed from the title; counts line (`Counts: both N, test-only N, native-only N, interface-declaration/docs-only N.`); table `| PR | Priority | Module | Key files |`; closing PTA-observation paragraph (native-only / test-only / both reading order, four-question check cross-ref).
 
-## 17. PR Change Classification (torch native code / test cases / both)
-
-Mandatory. Covers every PR named anywhere in this report (§4 Feature Evolution, §5 Important PR Lifecycle, §6 Deep Dive, §7 Dependency Watch, §14 referenced / overlap-day items). Noise items (§15) and nccl2 engine-stack PRs (base: gh/*) are excluded.
-
-Classification must come from the GitHub API `files` payload (`GET /repos/pytorch/pytorch/pulls/{num}/files`, paginate per_page=100), never guessed from the title. Classify every changed path using the change-type rules and module-assignment table in [reference/path-to-module.md](../reference/path-to-module.md).
-
-Report table (no dedicated type column — the file paths show it):
-
-| PR | Priority | Module | Key files |
-|---|---|---|---|
-
-The classification marks what the PR changed, NOT PTA relevance. CUDA/NCCL-specific implementation files marked "native code" (e.g. symm_mem CUDASymmetricMemory*.cu, ProcessGroupNCCL internals) are still observe-only for PTA — apply the skills/topic-special-rules.md c10d section four-question check before deciding whether HCCL must follow.
-
-Open the section with the counts line:
-
-```text
-Counts: both N, test-only N, native-only N, interface-declaration/docs-only N.
-```
-
-Close with one PTA-observation paragraph:
-
-```text
-Native-only PRs — implementation changes that take effect directly on baseline upgrade; first check the c10d contract surface (cross-ref §10 ProcessGroupHCCL Impact)
-Test-only PRs — test infrastructure / test-run changes; validate after baseline upgrade
-Both PRs — implementation and tests follow together; PRs touching c10d C++ interface files cross-ref §10 for the contract surface
-```
+The pre-restructure section numbers (§1-§17) map to the new locations per `docs/superpowers/specs/2026-08-26-weekly-report-restructure-design.md` §4.
 
 ---
 
