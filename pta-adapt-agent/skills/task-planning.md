@@ -11,10 +11,10 @@ Produces the weekly task plan. The plan is the single input consumed by every la
 
 Resolve all four inputs before parsing. Missing input = stop, do not plan.
 
-1. **Weekly report**: `.pta_upstream_watch/report_<date>.md` — the report produced by the distributed-upstream-watch skill for this week (e.g. `report_2026-08-16.md`). The report is Chinese; the plan is English. The report may carry §7.5 rows and `PTA_MASTER_TEST_GAP` markers — PRs whose test-scope files are missing from the PTA fork master (Section 2.6).
-2. **Upstream state**: `.pta_upstream_watch/state.json` — carries `seen_prs` (PR → priority + `pta_action` + `first_seen` + the Stage 2.5 gap fields `test_file_gap` / `test_file_gap_unknown`). Used only to resolve the action/priority of legacy PRs referenced by §16 that are NOT in this week's §17.
+1. **Weekly report**: `.pta_upstream_watch/report_<date>.md` — the report produced by the distributed-upstream-watch skill for this week (e.g. `report_2026-08-16.md`). The report is Chinese; the plan is English. The report may carry Test File Gaps rows and `PTA_MASTER_TEST_GAP` markers — PRs whose test-scope files are missing from the PTA fork master (Section 2.6).
+2. **Upstream state**: `.pta_upstream_watch/state.json` — carries `seen_prs` (PR → priority + `pta_action` + `first_seen` + the Stage 2.5 gap fields `test_file_gap` / `test_file_gap_unknown`). Used only to resolve the action/priority of legacy PRs referenced by Final Weekly Actions that are NOT in this week's PR Change Classification.
 3. **Adapt-agent state**: `$PTA_AGENT_ROOT/state.json` — the task records per week (schema sample: `tools/tests/fixtures/state_sample.json`). Task record fields: `id`, `pr`, `action`, `task_type`, `priority`, `branch`, `status`, `attempts`, `max_attempts`, `result`, `notes`. `status` is one of `pending` / `in_progress` / `done` / `deferred`. Used by the dedup rule (Section 3). All runtime paths use the absolute `$PTA_AGENT_ROOT` (SKILL.md §1) — the plan and state live under it, so S3-S6 read the same files regardless of the CWD they run from.
-4. **Baseline status**: the report's §3 baseline table (torch baseline tag + commit) vs. the `baseline` object in adapt-agent `state.json`. A baseline change (tag or commit differs from last week) is what gates the "baseline upgrade" row and the execution ordering (Section 4).
+4. **Baseline status**: the report's Baseline Status table (torch baseline tag + commit) vs. the `baseline` object in adapt-agent `state.json`. A baseline change (tag or commit differs from last week) is what gates the "baseline upgrade" row and the execution ordering (Section 4).
 
 Mapping authority: `../reference/action-task-mapping.md` — the forward table (PTA action → task type) and the reverse table (task type → source actions) are the ONLY legal way to convert report actions into task types. Every task must have a task_type.
 
@@ -22,46 +22,46 @@ Mapping authority: `../reference/action-task-mapping.md` — the forward table (
 
 Extract action items from the report and convert each into a candidate task row `(pr, action, priority)`.
 
-### 2.1 Primary source — §16 "PTA actions this week"
+### 2.1 Primary source — Final Weekly Actions "PTA actions this week"
 
-§16 is the PRIMARY parse source. Every bullet under "PTA actions this week" is exactly one action item. For each item:
+Final Weekly Actions is the PRIMARY parse source. Every bullet under "PTA actions this week" is exactly one action item. For each item:
 
 1. Extract the PR number (e.g. `#189863`) — the numeric part of the PR reference.
-2. Extract the PTA action verb from the item wording, and cross-check it against the report's classification tables (§4 Feature Evolution, §5 PR Lifecycle, §6 Deep Dive, §17) and/or upstream `state.json` `seen_prs` (for legacy PRs). The action must be one of the enum values in `../reference/action-task-mapping.md` (e.g. `TEST_ENABLEMENT_REQUIRED`, `PTA_ADAPTATION_REQUIRED`, `MONITOR_UPSTREAM`, `NO_ACTION`, ...).
-3. Extract the priority (P0/P1/P2/P3) from the report's classification (§5/§6/§17, or `seen_prs` for legacy PRs).
+2. Extract the PTA action verb from the item wording, and cross-check it against the report's per-module sections (Module Analysis Input/Output) and the PR Change Classification section, and/or upstream `state.json` `seen_prs` (for legacy PRs). The action must be one of the enum values in `../reference/action-task-mapping.md` (e.g. `TEST_ENABLEMENT_REQUIRED`, `PTA_ADAPTATION_REQUIRED`, `MONITOR_UPSTREAM`, `NO_ACTION`, ...).
+3. Extract the priority (P0/P1/P2/P3) from the report's module Output conclusions and PR Change Classification (or `seen_prs` for legacy PRs).
 4. Map the action → task_type with the forward table of `../reference/action-task-mapping.md` (e.g. `TEST_ENABLEMENT_REQUIRED` → `TEST_ENABLE`, `PTA_ADAPTATION_REQUIRED` → `ADAPT`, `MONITOR_UPSTREAM` → `OBSERVE`, `NO_ACTION` → `OBSERVE`).
 
-An item's action wording wins over its literal text only when the wording does not resolve to an enum value; then consult the classification tables. Precedence: an item that COMMANDS running or verifying a test (wording such as "run", "verify", "confirm it passes" → `TEST_ENABLEMENT_REQUIRED`; "adapt" → `PTA_ADAPTATION_REQUIRED`) overrides a passive `MONITOR_UPSTREAM`/`NO_ACTION` classification of the same PR in §4/§5/upstream `seen_prs`; the row's source is then §16 (the report's final engineering actions), not the overridden table. The override does not fire against an active classification — e.g. #189863 stays `TEST_ENABLEMENT_REQUIRED` per §4/§5/§6 even though its §16 wording discusses adapting the backend-reflection path. If an item still has no resolvable action, mark it `UNRESOLVED` and escalate — never invent an action.
+An item's action wording wins over its literal text only when the wording does not resolve to an enum value; then consult the classification tables. Precedence: an item that COMMANDS running or verifying a test (wording such as "run", "verify", "confirm it passes" → `TEST_ENABLEMENT_REQUIRED`; "adapt" → `PTA_ADAPTATION_REQUIRED`) overrides a passive `MONITOR_UPSTREAM`/`NO_ACTION` classification of the same PR in the module tables or upstream `seen_prs`; the row's source is then Final Weekly Actions (the report's final engineering actions), not the overridden table. The override does not fire against an active classification — e.g. #189863 stays `TEST_ENABLEMENT_REQUIRED` per its module Output conclusion even though its Final Weekly Actions wording discusses adapting the backend-reflection path. If an item still has no resolvable action, mark it `UNRESOLVED` and escalate — never invent an action.
 
-### 2.2 Gap-fill — §6 deep dive and §17 classification
+### 2.2 Gap-fill — module deep dives and PR Change Classification
 
-Items NOT covered by §16 are filled from, in order:
+Items NOT covered by Final Weekly Actions are filled from, in order:
 
-1. **§6 P0/P1 deep dive**: every P0/P1 PR deep-dived in §6 that does not already appear in §16 becomes a candidate row with the action/priority stated in the deep dive.
-2. **§14 do-not-sync list**: every PR on the do-not-sync list that does not already appear in §16 becomes an `OBSERVE` or `DEFER` candidate (`NO_ACTION` → `OBSERVE`; `TESTCASE_TOO_NEW_FOR_BASELINE` → `DEFER`; `MONITOR_UPSTREAM` with explicit no-sync verdict → `OBSERVE`).
-3. **§17 classification rows**: every row of the §17 table that is not already covered by §16 (or by §6/§14) becomes a candidate row — priority from the §17 row, action from the same PR's §5 Action column (or §4, for PRs §5 does not classify). This is how purely-observed P2/P3 PRs (e.g. `MONITOR_UPSTREAM`/`NO_ACTION`) reach the plan.
+1. **Module Output deep dive**: every P0/P1 PR deep-dived in a module's Output subsection that does not already appear in Final Weekly Actions becomes a candidate row with the action/priority stated in the deep dive.
+2. **Do-not-sync List**: every PR on the do-not-sync list that does not already appear in Final Weekly Actions becomes an `OBSERVE` or `DEFER` candidate (`NO_ACTION` → `OBSERVE`; `TESTCASE_TOO_NEW_FOR_BASELINE` → `DEFER`; `MONITOR_UPSTREAM` with explicit no-sync verdict → `OBSERVE`).
+3. **PR Change Classification rows**: every row of the classification table that is not already covered by Final Weekly Actions (or by module deep dives / the Do-not-sync List) becomes a candidate row — priority from the classification row, action from the PR's module Output conclusion. This is how purely-observed P2/P3 PRs (e.g. `MONITOR_UPSTREAM`/`NO_ACTION`) reach the plan.
 
-An item is "covered" by §16 when the same PR appears in §16 with an action — never create two rows for one PR. When §16 and §17 disagree on action or priority, §16 (the report's final engineering actions) wins; note the discrepancy in the row's notes.
+An item is "covered" by Final Weekly Actions when the same PR appears there with an action — never create two rows for one PR. When Final Weekly Actions and PR Change Classification disagree on action or priority, Final Weekly Actions (the report's final engineering actions) wins; note the discrepancy in the row's notes.
 
-### 2.3 Legacy references in §16
+### 2.3 Legacy references in Final Weekly Actions
 
-§16 routinely carries forward last week's actions (e.g. "#193023 capability bitset compile-time adaptation"). For such an item:
+Final Weekly Actions routinely carries forward last week's actions (e.g. "#193023 capability bitset compile-time adaptation"). For such an item:
 
 1. If the PR appears in upstream `state.json` `seen_prs`, use its `pta_action` + `priority` (first recorded week) as the action/priority.
-2. Otherwise look it up in the previous week's report (§17 or §16 of `report_<prev>.md`).
+2. Otherwise look it up in the previous week's report (PR Change Classification or Final Weekly Actions of `report_<prev>.md`).
 3. If it is in neither, mark `UNRESOLVED` and escalate to the orchestrator.
 
 The item's own wording is a tiebreaker for the action when `seen_prs` is missing (e.g. wording like "compile-time adaptation" → `PTA_ADAPTATION_REQUIRED` → `ADAPT`).
 
 ### 2.4 Exclusions — never become tasks
 
-- Unmerged PRs (`merge_commit_sha` null / closed-without-merge, e.g. `#191476`, `#182233`): per report §14 they are not reported and not persisted; the scanner will pick them up if they ever merge. No row.
-- §14 "carry forward, do not re-analyze" PRs that were already analyzed last week: they appear in this week's report only for context; create a row only if §16 explicitly re-commands an action on them (e.g. "re-run the four test paths").
-- §16 "Watch next" triggers that are not PRs (baseline-upgrade event, RC branch cut date, etc.): not task rows. The baseline-upgrade trigger is handled by the baseline row (Section 4); other triggers become notes in the plan's header.
+- Unmerged PRs (`merge_commit_sha` null / closed-without-merge, e.g. `#191476`, `#182233`): per the report's Do-not-sync List they are not reported and not persisted; the scanner will pick them up if they ever merge. No row.
+- Do-not-sync List "carry forward, do not re-analyze" PRs that were already analyzed last week: they appear in this week's report only for context; create a row only if Final Weekly Actions explicitly re-commands an action on them (e.g. "re-run the four test paths").
+- Final Weekly Actions "Watch next" triggers that are not PRs (baseline-upgrade event, RC branch cut date, etc.): not task rows. The baseline-upgrade trigger is handled by the baseline row (Section 4); other triggers become notes in the plan's header.
 
 ### 2.5 Output of S1
 
-The complete candidate list: every row has `(pr, action, task_type, priority)`. Rows may additionally carry `source` (`§16` / `§6` / `§14` / `§17` / `legacy-§16`) for traceability in notes.
+The complete candidate list: every row has `(pr, action, task_type, priority)`. Rows may additionally carry `source` (`actions` / `module-output` / `do-not-sync` / `classification` / `legacy-actions`) for traceability in notes.
 
 ### 2.6 PTA master test-file gap hold
 
@@ -69,7 +69,7 @@ A candidate row whose PR carries a PTA master test-file gap is HELD: it must not
 
 Hold trigger — either of:
 
-- the §16 item text for the PR contains the token `PTA_MASTER_TEST_GAP`, or
+- the Final Weekly Actions item text for the PR contains the token `PTA_MASTER_TEST_GAP`, or
 - upstream `state.json` `seen_prs.<pr>.test_file_gap` is non-empty (checked when §2.3 resolves legacy PRs).
 
 A held row keeps its task_type (the action → task mapping is unchanged — the gap is a gate on who executes, not a new engineering action), keeps its planned branch, and is emitted in the plan's "Held for human review" section (Section 5) — never inside the execution queue. The task record's `status` stays `pending` (the five-value status model is unchanged); the hold renders as `pending (held)` in the plan cell and is recorded in `notes`: "PTA master test gap: <missing files> — human review required before execution". The hold applies only to execution-type rows (ADAPT / TEST_ENABLE / BACKPORT); OBSERVE / DEFER / FOLLOW rows for gap PRs just note the gap in `notes`.
@@ -116,7 +116,7 @@ Concretely, assign each execution row a rank:
 6. `ADAPT` rows (P2/P3).
 7. `DEP_CHECK` rows.
 
-Rationale: the baseline upgrade comes first because every adaptation and test-enablement depends on the new baseline — the report's §16 actions are themselves phrased "after baseline upgrade…". Nothing executes until the baseline is right. Rows with identical rank sort by `pr` ascending. OBSERVE / DEFER / FOLLOW rows follow at the end, sorted by priority then `pr`, explicitly marked "not in S4".
+Rationale: the baseline upgrade comes first because every adaptation and test-enablement depends on the new baseline — the report's Final Weekly Actions items are themselves phrased "after baseline upgrade…". Nothing executes until the baseline is right. Rows with identical rank sort by `pr` ascending. OBSERVE / DEFER / FOLLOW rows follow at the end, sorted by priority then `pr`, explicitly marked "not in S4".
 
 If the baseline did NOT change this week: no baseline row; execution rows whose report action is gated on the upgrade (e.g. "baseline upgrade ≥ 08-16 nightly then run X") keep `status: pending` with the note "await baseline upgrade". They still enter the execution queue ordering (so the orchestrator sees them in priority order) but must not be executed before S3 confirms the new baseline.
 
@@ -158,13 +158,13 @@ The dry-run of this stage IS the plan file itself — no scripts are called in S
 
 Self-check checklist — every item must hold before the plan is accepted:
 
-1. Every §16 "PTA actions this week" item maps to exactly one row (or is explicitly marked dropped-by-dedup in the notes).
-2. Every §6 P0/P1 deep-dive item and every §17 row not covered by §16 maps to a row (Section 2.2).
+1. Every Final Weekly Actions "PTA actions this week" item maps to exactly one row (or is explicitly marked dropped-by-dedup in the notes).
+2. Every module Output deep-dive item and every PR Change Classification row not covered by Final Weekly Actions maps to a row (Section 2.2).
 3. Dedup applied: no row for a (pr, action) pair that was `done` last week; `deferred` pairs re-created with attempts reset only when (a) the deferral condition is resolved, or (b) the current report re-commands the action (Section 3).
 4. Every row has a task_type from the mapping file — no `UNRESOLVED` rows remain.
 5. Sort order matches Section 4 exactly; no OBSERVE/DEFER/FOLLOW row sits inside the execution queue or has a branch.
 6. Baseline row present iff the baseline changed; gated rows carry the "await baseline upgrade" note otherwise.
 7. Table has exactly the seven columns: id / pr / action / task_type / priority / branch / status.
-8. Every held row (Section 2.6) carries gap evidence (the §16 `PTA_MASTER_TEST_GAP` token or `seen_prs.test_file_gap`); no gap-marked execution row sits in the execution queue; no held row was released without recorded human approval.
+8. Every held row (Section 2.6) carries gap evidence (the Final Weekly Actions `PTA_MASTER_TEST_GAP` token or `seen_prs.test_file_gap`); no gap-marked execution row sits in the execution queue; no held row was released without recorded human approval.
 
 If any check fails, fix the plan (or escalate per Section 1). Only a passing plan proceeds to S3.
