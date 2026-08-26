@@ -5,7 +5,7 @@ description: PTA adapt agent stages S5-S6 — per-task wrap-up validation aligne
 
 # Output and Report (S5-S6)
 
-S5-S6 close the weekly run. S5 wraps up every task: per-task validation evidence aligned with the weekly report's §12 Layer 1-4, then the workdir results are merged back into `state.json`. S6 generates the merged weekly report, appends the BLOCKED recommendations and any RESOURCE_BLOCKED markers, lists the local branches with their diff stats (deleting nothing), and hands the week to a human at the single approval point: the final report + the branch diff. If any rule below is ambiguous, stop and ask the orchestrator — never invent a result, a recommendation, or a git action.
+S5-S6 close the weekly run. S5 wraps up every task: per-task validation evidence aligned with the weekly report's module Output validation plans (Layer 1-4), then the workdir results are merged back into `state.json`. S6 generates the merged weekly report, appends the BLOCKED recommendations and any RESOURCE_BLOCKED markers, lists the local branches with their diff stats (deleting nothing), and hands the week to a human at the single approval point: the final report + the branch diff. If any rule below is ambiguous, stop and ask the orchestrator — never invent a result, a recommendation, or a git action.
 
 ## 1. Input
 
@@ -13,7 +13,7 @@ Resolve all inputs before acting. Missing input = stop, do not close the week.
 
 1. **Adapt-agent state**: `$PTA_AGENT_ROOT/state.json` — the task records of the week (`weeks[<week>].tasks`; schema sample: `tools/tests/fixtures/state_sample.json`), the `baseline` object, `known_issues`, and `failure_memory`.
 2. **Workdir results**: `$PTA_AGENT_ROOT/workdirs/<pr>/result.json` per task — written by S4 (`per-pr-iteration.md` Section 2 step 9). All runtime paths use the absolute `$PTA_AGENT_ROOT` (SKILL.md §1) — S4 wrote these files with the same root while running inside the fork clone, so S5-S6 must read them with the same absolute root, never a relative `.pta_adapt_agent`.
-3. **Weekly report**: `.pta_upstream_watch/report_<date>.md` — §12 Validation Plan (Layer 1-4 test lists) and §3 baseline table (tag + commit; the commit is the `<baseline.commit>` diff base).
+3. **Weekly report**: `.pta_upstream_watch/report_<date>.md` — module Output validation plans (Layer 1-4 test lists) and the Baseline Status table (tag + commit; the commit is the `<baseline.commit>` diff base).
 4. **Task plan**: `$PTA_AGENT_ROOT/plan_<week>.md` — the branch names per row (S5-S6 never modify the plan; it is consumed read-only).
 5. **Tools and machine state**: `tools/report_gen.py` in the pta-adapt-agent repo; the fork clone at `$PTA_TORCH_FORK_DIR` (from `$PTA_AGENT_ROOT/build_cmd.sh`) for the branch queries of Section 4.
 
@@ -23,12 +23,12 @@ Resolve all inputs before acting. Missing input = stop, do not close the week.
 
 Process the tasks of `weeks[<week>].tasks` in plan order. For each task:
 
-### 2.1 Validation evidence (report §12, Layer 1-4)
+### 2.1 Validation evidence (module Output validation plan, Layer 1-4)
 
-For every execution task (ADAPT / TEST_ENABLE / BACKPORT), the validation evidence follows the §12 layer list of the task's PR in the fixed order: **Layer 1 Python/Mock → Layer 2 CPU/Gloo → Layer 3 NCCL reference → Layer 4 NPU/HCCL**. For each layer the task actually ran, record exactly:
+For every execution task (ADAPT / TEST_ENABLE / BACKPORT), the validation evidence follows the module Output validation-plan layer list of the task's PR in the fixed order: **Layer 1 Python/Mock → Layer 2 CPU/Gloo → Layer 3 NCCL reference → Layer 4 NPU/HCCL**. For each layer the task actually ran, record exactly:
 
 ```text
-Layer <N> (<layer name>): <test path from the §12 layer list>
+Layer <N> (<layer name>): <test path from the module Output validation-plan layer list>
 Result: <pass / fail / skip, with the counts from result.json tests.summary>
 Classification: <class per per-pr-iteration.md Section 3; only when the layer failed, N/A on pass>
 ```
