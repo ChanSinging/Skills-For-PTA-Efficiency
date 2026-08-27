@@ -191,33 +191,35 @@ and keep them concise.
 
 # 27. Weekly Report Format
 
-Every run must output this structure. The report body is Chinese; headings are English and ARE the parsing anchors for downstream skills (pta-adapt-agent keys on them) — never renumber, rename, or translate a heading. Three H2 parts, in this order: Overview, Module Analysis, Cross-cutting Conclusions.
+Every run must output this structure. The report body is Chinese. Structural headings are bilingual: `<Chinese title> (<English anchor>)` — the parenthesized English token is the parsing anchor for downstream skills (pta-adapt-agent keys on it) and MUST be exact and unchanged week over week; the Chinese title mirrors the previous report's rendering (any natural concise Chinese when none exists). Never renumber, rename, or drop an anchor. Three H2 parts, in this order: Overview, Module Analysis, Cross-cutting Conclusions.
 
-Skeleton:
+Skeleton (Chinese titles shown as placeholders; anchors are literal):
 
 ```markdown
-# PTA Distributed Upstream Weekly (<scan window>)
+# <Chinese report title> (<scan window>)
 
-## Overview
+## <Chinese> (Overview)
 
-### Executive Summary
-### Baseline Status
-### Scan Statistics
+### <Chinese> (Executive Summary)
+### <Chinese> (Baseline Status)
+### <Chinese> (Scan Statistics)
 
-## Module Analysis
+## <Chinese> (Module Analysis)
 
 ### <Module heading>                          (one H3 per module with changes this week)
-#### Input: Upstream Changes This Week
-#### Output: PTA Conclusions
+#### <Chinese> (Input)
+#### <Chinese> (Output)
 
-## Cross-cutting Conclusions
+## <Chinese> (Cross-cutting Conclusions)
 
-### Test File Gaps
-### Final Weekly Actions
-### Do-not-sync List
-### Trigger-gated Watchlist
-### PR Change Classification
+### <Chinese> (Test File Gaps)
+### <Chinese> (Final Weekly Actions)
+### <Chinese> (Do-not-sync List)
+### <Chinese> (Trigger-gated Watchlist)
+### <Chinese> (PR Change Classification)
 ```
+
+Module H3 headings carry no anchor parens: jargon modules keep their technical names verbatim (c10d / ProcessGroup, DCP / Checkpoint, DTensor / DeviceMesh, FSDP / FSDP2, Pipeline Parallel, symm_mem, Elastic / Rendezvous, RPC); common-noun modules render in Chinese (Test Infrastructure, Misc).
 
 Module set and fixed order (list ONLY modules with changes this week; a module with no change gets no section):
 
@@ -246,7 +248,7 @@ Assignment rule: by the path-to-module table ([reference/path-to-module.md](../r
 
 Each module H3 contains exactly two H4 subsections — the per-module cause-effect pair:
 
-### Input: Upstream Changes This Week
+### The Input H4 (`<Chinese> (Input)`) — upstream changes this week
 
 - One PR table (old Important-PR-Lifecycle columns minus the Area column — the module heading carries it):
 
@@ -259,7 +261,7 @@ State is always `merged`; the table includes legacy PRs re-commanded by Final We
 
 - Below the table, for each important PR, bullet lines with the old Feature-Evolution fields: origin PR / introduced in / baseline behavior / new upstream behavior / exists in PTA baseline (YES / NO / PARTIAL) / PTA gap.
 
-### Output: PTA Conclusions
+### The Output H4 (`<Chinese> (Output)`) — PTA conclusions
 
 Per PR (or per topic where a conclusion spans PRs), include ONLY the lines that apply — never write an empty filler block:
 
