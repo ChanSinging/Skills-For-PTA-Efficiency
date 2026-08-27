@@ -215,7 +215,7 @@ Skeleton:
 ### Test File Gaps
 ### Final Weekly Actions
 ### Do-not-sync List
-### Next Week Watchlist
+### Trigger-gated Watchlist
 ### PR Change Classification
 ```
 
@@ -299,7 +299,7 @@ Watch next:
 The action section must contain concrete engineering work.
 
 - **Do-not-sync List** — the old do-not-sync rules: testcases too new for the current baseline, middle PRs of incomplete stacks, NCCL-only features with no generic contract impact, tests whose semantic dependency is unknown, closed/unmerged experimental PRs.
-- **Next Week Watchlist** — the old watchlist rules: per merged PR awaiting a trigger (current state / why important / trigger / PTA preparation); triggers are baseline upgrade, dependency merged, release branch cut (planning signal only), test enabled for PrivateUse1, API stabilized. The watchlist never contains open PRs.
+- **Trigger-gated Watchlist** — per merged PR awaiting a trigger: current state / why important / trigger / PTA preparation. Triggers are baseline upgrade, dependency merged, release branch cut (planning signal only), test enabled for PrivateUse1, API stabilized. The watchlist never contains open PRs. This section is NOT a task assignment — it tracks hold-until-trigger PRs; the executable work of the week lives in Final Weekly Actions (a PR may appear in both when part of its action runs pre-trigger and part post-trigger). Open the section with a one-line note (report language) stating exactly that.
 - **PR Change Classification** — the old classification rules verbatim: covers every PR named anywhere in the report; classification must come from the GitHub API files payload via the path-to-module table, never guessed from the title; counts line (`Counts: both N, test-only N, native-only N, interface-declaration/docs-only N.`); table `| PR | Priority | Module | Key files |`; closing PTA-observation paragraph (native-only / test-only / both reading order, four-question check cross-ref).
 
 The pre-restructure section numbers (§1-§17) map to the new locations per `docs/superpowers/specs/2026-08-26-weekly-report-restructure-design.md` §4.
