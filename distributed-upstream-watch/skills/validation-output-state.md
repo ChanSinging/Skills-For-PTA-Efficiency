@@ -239,7 +239,7 @@ Assignment rule: by the path-to-module table ([reference/path-to-module.md](../r
 ## Overview subsections
 
 - **Executive Summary** — max 8 bullets: P0/P1/P2/P3 counts, highest-impact semantic change, largest testcase exposure, baseline-drift risk, PTA master test-file gap count (cross-ref Test File Gaps), top engineering action.
-- **Baseline Status** — the table exactly as before (PTA branch / torch baseline tag / torch baseline commit / upstream target / current upstream release / main HEAD / scan window / scan method / baseline drift). The `torch baseline tag` row format is machine-parsed by pta-adapt-agent `tools/env_check.py` — MUST NOT change.
+- **Baseline Status** — the table exactly as before (PTA branch / torch baseline tag / torch baseline commit / upstream target / current upstream release / upstream-community main-branch latest commit / scan window / scan method / baseline lag and alignment). Row labels render in the report language, mirroring the previous report's rendering — except `torch baseline tag`, which stays in English verbatim: its row format is machine-parsed by pta-adapt-agent `tools/env_check.py` and MUST NOT change.
 - **Scan Statistics** — the full-count statistics of the old format: window enumeration counts, path-gate stage counts (A/B/C/D), merge verification, previous-week dedup, new-analysis count, by-priority counts, and a by-module breakdown keyed on the module set above.
 
 ## Module Analysis subsections
