@@ -214,8 +214,6 @@ Skeleton (Chinese titles shown as placeholders; anchors are literal):
 
 ### <Chinese> (Test File Gaps)
 ### <Chinese> (Final Weekly Actions)
-### <Chinese> (Do-not-sync List)
-### <Chinese> (Trigger-gated Watchlist)
 ### <Chinese> (PR Change Classification)
 ```
 
@@ -233,10 +231,10 @@ Pipeline Parallel
 symm_mem
 Elastic / Rendezvous
 RPC
-Misc: Mechanical Refactors and Noise
+Misc: Mechanical Refactors and Scan Exclusions
 ```
 
-Assignment rule: by the path-to-module table ([reference/path-to-module.md](../reference/path-to-module.md)). A test-infrastructure PR whose subject under test is a single module may be filed under that module when the deep dive concerns the module itself; otherwise it goes to Test Infrastructure. Mechanical refactors and noise-filtered items go to Misc. The Misc section also carries the old noise-filtered exclusions (path-gate failures, unmerged removals) as context lists.
+Assignment rule: by the path-to-module table ([reference/path-to-module.md](../reference/path-to-module.md)). A test-infrastructure PR whose subject under test is a single module may be filed under that module when the deep dive concerns the module itself; otherwise it goes to Test Infrastructure. Mechanical refactors and scan-excluded items go to Misc (Chinese rendering: the mechanical-refactors-and-scan-exclusions module). The Misc section also carries the old noise-filtered exclusions (path-gate failures, unmerged removals) as context lists.
 
 ## Overview subsections
 
@@ -298,10 +296,7 @@ Watch next:
 1. ...
 ```
 
-The action section must contain concrete engineering work.
-
-- **Do-not-sync List** — the old do-not-sync rules: testcases too new for the current baseline, middle PRs of incomplete stacks, NCCL-only features with no generic contract impact, tests whose semantic dependency is unknown, closed/unmerged experimental PRs.
-- **Trigger-gated Watchlist** — per merged PR awaiting a trigger: current state / why important / trigger / PTA preparation. Triggers are baseline upgrade, dependency merged, release branch cut (planning signal only), test enabled for PrivateUse1, API stabilized. The watchlist never contains open PRs. This section is NOT a task assignment — it tracks hold-until-trigger PRs; the executable work of the week lives in Final Weekly Actions (a PR may appear in both when part of its action runs pre-trigger and part post-trigger). Open the section with a one-line note (report language) stating exactly that.
+The action section must contain concrete engineering work. The `Do-not-sync list:` block lists: testcases too new for the current baseline, middle PRs of incomplete stacks, NCCL-only features with no generic contract impact, tests whose semantic dependency is unknown, closed/unmerged experimental PRs. The `Watch next:` block carries the trigger-gated tracking (a PR whose action waits on a trigger — baseline upgrade, dependency merged, release branch cut (planning signal only), test enabled for PrivateUse1, API stabilized); it is NOT a task assignment and never contains open PRs. There are NO standalone do-not-sync or watchlist sections in the report — these blocks inside Final Weekly Actions are their only carrier.
 - **PR Change Classification** — the old classification rules verbatim: covers every PR named anywhere in the report; classification must come from the GitHub API files payload via the path-to-module table, never guessed from the title; counts line (`Counts: both N, test-only N, native-only N, interface-declaration/docs-only N.`); table `| PR | Priority | Module | Key files |`; closing PTA-observation paragraph (native-only / test-only / both reading order, four-question check cross-ref).
 
 The pre-restructure section numbers (§1-§17) map to the new locations per `docs/superpowers/specs/2026-08-26-weekly-report-restructure-design.md` §4.

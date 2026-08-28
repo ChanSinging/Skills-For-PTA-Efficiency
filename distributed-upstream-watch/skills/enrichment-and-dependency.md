@@ -65,7 +65,7 @@ hardware_assumption
 
 # 6.5. PTA Master Test-File Gap Check (Stage 2.5)
 
-Runs at the end of stage 2 for every PR that will appear in this week's report: newly analyzed PRs, legacy PRs re-commanded by the report's Final Weekly Actions, and gap-filled PRs (module Output deep dives / Do-not-sync List / PR Change Classification of the report). PRs not listed in the report are not checked.
+Runs at the end of stage 2 for every PR that will appear in this week's report: newly analyzed PRs, legacy PRs re-commanded by the report's Final Weekly Actions, and gap-filled PRs (module Output deep dives / the Final Weekly Actions do-not-sync block / PR Change Classification of the report). PRs not listed in the report are not checked.
 
 Scope: every changed file of the PR whose path starts with `test/` or `torch/testing/_internal/` — all change types (added / modified / removed: a removed file missing from PTA master breaks the delete patch just the same). Files outside these prefixes are not checked.
 

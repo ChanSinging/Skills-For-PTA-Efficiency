@@ -38,8 +38,8 @@ An item's action wording wins over its literal text only when the wording does n
 Items NOT covered by Final Weekly Actions are filled from, in order:
 
 1. **Module Output deep dive**: every P0/P1 PR deep-dived in a module's Output subsection that does not already appear in Final Weekly Actions becomes a candidate row with the action/priority stated in the deep dive.
-2. **Do-not-sync List**: every PR on the do-not-sync list that does not already appear in Final Weekly Actions becomes an `OBSERVE` or `DEFER` candidate (`NO_ACTION` → `OBSERVE`; `TESTCASE_TOO_NEW_FOR_BASELINE` → `DEFER`; `MONITOR_UPSTREAM` with explicit no-sync verdict → `OBSERVE`).
-3. **PR Change Classification rows**: every row of the classification table that is not already covered by Final Weekly Actions (or by module deep dives / the Do-not-sync List) becomes a candidate row — priority from the classification row, action from the PR's module Output conclusion. This is how purely-observed P2/P3 PRs (e.g. `MONITOR_UPSTREAM`/`NO_ACTION`) reach the plan.
+2. **Final Weekly Actions do-not-sync block**: every PR in the `Do-not-sync list:` block of Final Weekly Actions that does not already appear in the `PTA actions this week:` block becomes an `OBSERVE` or `DEFER` candidate (`NO_ACTION` → `OBSERVE`; `TESTCASE_TOO_NEW_FOR_BASELINE` → `DEFER`; `MONITOR_UPSTREAM` with explicit no-sync verdict → `OBSERVE`).
+3. **PR Change Classification rows**: every row of the classification table that is not already covered by Final Weekly Actions (or by module deep dives / the Final Weekly Actions do-not-sync block) becomes a candidate row — priority from the classification row, action from the PR's module Output conclusion. This is how purely-observed P2/P3 PRs (e.g. `MONITOR_UPSTREAM`/`NO_ACTION`) reach the plan.
 
 An item is "covered" by Final Weekly Actions when the same PR appears there with an action — never create two rows for one PR. When Final Weekly Actions and PR Change Classification disagree on action or priority, Final Weekly Actions (the report's final engineering actions) wins; note the discrepancy in the row's notes.
 
@@ -55,8 +55,8 @@ The item's own wording is a tiebreaker for the action when `seen_prs` is missing
 
 ### 2.4 Exclusions — never become tasks
 
-- Unmerged PRs (`merge_commit_sha` null / closed-without-merge, e.g. `#191476`, `#182233`): per the report's Do-not-sync List they are not reported and not persisted; the scanner will pick them up if they ever merge. No row.
-- Do-not-sync List "carry forward, do not re-analyze" PRs that were already analyzed last week: they appear in this week's report only for context; create a row only if Final Weekly Actions explicitly re-commands an action on them (e.g. "re-run the four test paths").
+- Unmerged PRs (`merge_commit_sha` null / closed-without-merge, e.g. `#191476`, `#182233`): per the Final Weekly Actions do-not-sync block they are not reported and not persisted; the scanner will pick them up if they ever merge. No row.
+- Final Weekly Actions do-not-sync-block "carry forward, do not re-analyze" PRs that were already analyzed last week: they appear in this week's report only for context; create a row only if Final Weekly Actions explicitly re-commands an action on them (e.g. "re-run the four test paths").
 - Final Weekly Actions "Watch next" triggers that are not PRs (baseline-upgrade event, RC branch cut date, etc.): not task rows. The baseline-upgrade trigger is handled by the baseline row (Section 4); other triggers become notes in the plan's header.
 
 ### 2.5 Output of S1
