@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Restructure the weekly report from 17 flat numbered sections into a three-part hierarchy (Overview / Module Analysis / Cross-cutting Conclusions) organized by distributed module with per-module Input→Output subsections; migrate report_2026-08-16.md; update every section anchor in distributed-upstream-watch and pta-adapt-agent to the new English heading anchors.
+**Goal:** Restructure the weekly report from 17 flat numbered sections into a three-part hierarchy (Overview / Module Analysis / Cross-module Conclusions) organized by distributed module with per-module Input→Output subsections; migrate report_2026-08-16.md; update every section anchor in distributed-upstream-watch and pta-adapt-agent to the new English heading anchors.
 
 **Architecture:** Presentation-layer only. The watch skill's §27 report-format spec is rewritten (scan logic and state untouched); the current report is migrated with zero information loss; agent skill files switch `§N` references to stable English heading anchors (headings ARE the anchors — the pre-existing convention of English headings + Chinese body). `env_check.py` is untouched (it keys on the `torch baseline tag` table row, which is preserved verbatim).
 
@@ -26,7 +26,7 @@ Replace everything between `# 27. Weekly Report Format` and `# 28. Example Reaso
 ```markdown
 # 27. Weekly Report Format
 
-Every run must output this structure. The report body is Chinese; headings are English and ARE the parsing anchors for downstream skills (pta-adapt-agent keys on them) — never renumber, rename, or translate a heading. Three H2 parts, in this order: Overview, Module Analysis, Cross-cutting Conclusions.
+Every run must output this structure. The report body is Chinese; headings are English and ARE the parsing anchors for downstream skills (pta-adapt-agent keys on them) — never renumber, rename, or translate a heading. Three H2 parts, in this order: Overview, Module Analysis, Cross-module Conclusions.
 
 Skeleton:
 
@@ -45,7 +45,7 @@ Skeleton:
 #### Input: Upstream Changes This Week
 #### Output: PTA Conclusions
 
-## Cross-cutting Conclusions
+## Cross-module Conclusions
 
 ### Test File Gaps
 ### Final Weekly Actions
@@ -112,7 +112,7 @@ Validation plan:               (Layer 1-4 lists — pta-adapt-agent's --tests so
 Marker:                        (`PTA_MASTER_TEST_GAP` when the PR appears in Test File Gaps)
 ```
 
-## Cross-cutting Conclusions subsections
+## Cross-module Conclusions subsections
 
 - **Test File Gaps** — the gap section rules (unchanged from the pre-restructure §7.5): the dual-reference Stage 2.5 source note, the gap table (`| PR | Missing test files | In Final Weekly Actions | Check unknown |`), the clear-PR note, the closing statement (report language) that gap PRs need developer manual review and a second human review before the report is imported into pta-adapt-agent, and the no-gap fallback line. Row marker scope: every affected row elsewhere in the report (module Input/Output entries, Do-not-sync List, Final Weekly Actions items, PR Change Classification) carries the token `PTA_MASTER_TEST_GAP`; a Final Weekly Actions item for a gap PR MUST contain the token in its item text.
 - **Final Weekly Actions** — ends the report with exactly the three blocks, content contract unchanged:
@@ -216,7 +216,7 @@ Module assignment for this week's content (all content moves verbatim except not
 
 Overview: §1 bullets 全部保留 (含缺口计数 bullet, 其中 "§7.5" 改 "Test File Gaps"); §3 表格**逐字保留**(含 `torch baseline tag` 行); §2 统计全部保留(按域计数表的 key 保持原样, 加一行说明模块划分见 Module Analysis)。
 
-Cross-cutting Conclusions:
+Cross-module Conclusions:
 - `### Test File Gaps`:原 §7.5 全文迁入;表列「在 §16 动作中」改「In Final Weekly Actions」(§16-1 → Final Weekly Actions item 1 等);结尾声明保留。
 - `### Final Weekly Actions`:原 §16 三块原样(PTA actions this week / Do-not-sync list / Watch next),条目里的 "§7.5" 引用改 "Test File Gaps"。
 - `### Do-not-sync List`:原 §14 全文(条目内 "§7.5" 改 "Test File Gaps")。
@@ -232,7 +232,7 @@ cd "D:\Dataall\dev\Ascend\Skills-For-PTA-Efficiency"
 grep -c "189863\|193115\|191909\|190672\|179400\|179436\|184795\|191011\|193023\|193347\|187901\|189975\|191411" .pta_upstream_watch/report_2026-08-16.md
 grep -c "PTA_MASTER_TEST_GAP" .pta_upstream_watch/report_2026-08-16.md
 grep -n "torch baseline tag" .pta_upstream_watch/report_2026-08-16.md
-for h in "## Overview" "## Module Analysis" "## Cross-cutting Conclusions" "### Test File Gaps" "### Final Weekly Actions" "### Do-not-sync List" "### Next Week Watchlist" "### PR Change Classification"; do grep -c "^$h$" .pta_upstream_watch/report_2026-08-16.md; done
+for h in "## Overview" "## Module Analysis" "## Cross-module Conclusions" "### Test File Gaps" "### Final Weekly Actions" "### Do-not-sync List" "### Next Week Watchlist" "### PR Change Classification"; do grep -c "^$h$" .pta_upstream_watch/report_2026-08-16.md; done
 ```
 Expected: 13 PRs all present (each ≥1); `PTA_MASTER_TEST_GAP` count unchanged from pre-migration (record before migrating: `git show HEAD:.pta_upstream_watch/report_2026-08-16.md | grep -c PTA_MASTER_TEST_GAP` → expected 27); baseline tag row present; each anchor heading exactly 1.
 

@@ -191,7 +191,7 @@ and keep them concise.
 
 # 27. Weekly Report Format
 
-Every run must output this structure. The report body is Chinese. Structural headings are bilingual: `<Chinese title> (<English anchor>)` — the parenthesized English token is the parsing anchor for downstream skills (pta-adapt-agent keys on it) and MUST be exact and unchanged week over week; the Chinese title mirrors the previous report's rendering (any natural concise Chinese when none exists). Never renumber, rename, or drop an anchor. Three H2 parts, in this order: Overview, Module Analysis, Cross-cutting Conclusions.
+Every run must output this structure. The report body is Chinese. Structural headings are bilingual: `<Chinese title> (<English anchor>)` — the parenthesized English token is the parsing anchor for downstream skills (pta-adapt-agent keys on it) and MUST be exact and unchanged week over week; the Chinese title mirrors the previous report's rendering (any natural concise Chinese when none exists). Never renumber, rename, or drop an anchor. Three H2 parts, in this order: Overview, Module Analysis, Cross-module Conclusions.
 
 Skeleton (Chinese titles shown as placeholders; anchors are literal):
 
@@ -210,7 +210,7 @@ Skeleton (Chinese titles shown as placeholders; anchors are literal):
 #### <Chinese> (Input)
 #### <Chinese> (Output)
 
-## <Chinese> (Cross-cutting Conclusions)
+## <Chinese> (Cross-module Conclusions)
 
 ### <Chinese> (Test File Gaps)
 ### <Chinese> (Final Weekly Actions)
@@ -277,7 +277,7 @@ Validation plan:               (Layer 1-4 lists — pta-adapt-agent's --tests so
 Marker:                        (`PTA_MASTER_TEST_GAP` when the PR appears in Test File Gaps)
 ```
 
-## Cross-cutting Conclusions subsections
+## Cross-module Conclusions subsections
 
 - **Test File Gaps** — the gap section rules (unchanged from the pre-restructure §7.5): the dual-reference Stage 2.5 source note, the gap table (`| PR | Missing test files | In Final Weekly Actions | Check unknown |`), the clear-PR note, the closing statement (report language) that gap PRs need developer manual review and a second human review before the report is imported into pta-adapt-agent, and the no-gap fallback line. Row marker scope: every affected row elsewhere in the report (module Input/Output entries, Do-not-sync List, Final Weekly Actions items, PR Change Classification) carries the token `PTA_MASTER_TEST_GAP`; a Final Weekly Actions item for a gap PR MUST contain the token in its item text.
 - **Final Weekly Actions** — ends the report's analysis with exactly the three blocks, content contract unchanged:

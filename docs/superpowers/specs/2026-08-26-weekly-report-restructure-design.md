@@ -6,7 +6,7 @@
 
 ## 1. 目标
 
-解决周报反馈的两个问题:17 个平级编号节"分点太多,一眼看不出哪部分讲什么";缺少模块视角。重构为「总览 / 模块分析 / 横切结论」三段式层级结构;模块分析按分布式模块划分,每模块固定「输入:本周上游变更 → 输出:PTA 结论」因果子结构。同步修改周报本体(report_2026-08-16.md)与 distributed-upstream-watch 的格式定义,并保持 pta-adapt-agent 的解析锚点一致。
+解决周报反馈的两个问题:17 个平级编号节"分点太多,一眼看不出哪部分讲什么";缺少模块视角。重构为「总览 / 模块分析 / 跨模块结论」三段式层级结构;模块分析按分布式模块划分,每模块固定「输入:本周上游变更 → 输出:PTA 结论」因果子结构。同步修改周报本体(report_2026-08-16.md)与 distributed-upstream-watch 的格式定义,并保持 pta-adapt-agent 的解析锚点一致。
 
 ## 2. 约束(来自 brainstorming)
 
@@ -28,7 +28,7 @@
 ### <模块名> (<module-anchor>)          ← 每个本期有变更的模块一节
 #### 输入:本周上游变更 (Input)
 #### 输出:PTA 结论 (Output)
-## 三、横切结论 (Cross-cutting Conclusions)
+## 三、跨模块结论 (Cross-module Conclusions)
 ### 测试文件缺口 (Test File Gaps)
 ### 最终动作 (Final Weekly Actions)
 ### 不同步清单 (Do-not-sync List)
@@ -67,17 +67,17 @@
 | §5 Important PR Lifecycle | 各模块 / 输入(PR 表) |
 | §6 P0/P1 Deep Dive | 对应模块 / 输出 |
 | §7 Impl↔Test Dependency Watch | 对应模块 / 输出(依赖行) |
-| §7.5 PTA 测试文件缺口 | 横切结论 / Test File Gaps(规则原样) |
+| §7.5 PTA 测试文件缺口 | 跨模块结论 / Test File Gaps(规则原样) |
 | §8 Baseline Drift | 对应模块 / 输出(漂移行);执行摘要保留计数 |
 | §9 PU1 / Backend Impact | 对应模块 / 输出 |
 | §10 ProcessGroupHCCL Impact | 对应模块 / 输出(c10d 模块);无变更时执行摘要一句带过 |
 | §11 Backport Decision Matrix | 对应模块 / 输出(回植行) |
 | §12 Validation Plan | 对应模块 / 输出(验证计划) |
-| §13 Next Week Watchlist | 横切结论 / Next Week Watchlist |
-| §14 Do-not-sync List | 横切结论 / Do-not-sync List |
+| §13 Next Week Watchlist | 跨模块结论 / Next Week Watchlist |
+| §14 Do-not-sync List | 跨模块结论 / Do-not-sync List |
 | §15 Noise Filtered | 模块分析 / 其他:机械重构与噪声(Misc) |
-| §16 Final Weekly Actions | 横切结论 / Final Weekly Actions(**内容契约不变**) |
-| §17 PR Change Classification | 横切结论 / PR Change Classification(表列不变) |
+| §16 Final Weekly Actions | 跨模块结论 / Final Weekly Actions(**内容契约不变**) |
+| §17 PR Change Classification | 跨模块结论 / PR Change Classification(表列不变) |
 
 ## 5. 不变量(契约冻结)
 
