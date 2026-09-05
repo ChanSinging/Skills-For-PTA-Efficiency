@@ -10,7 +10,7 @@ distributed-upstream-watch/
 ├── README.md                             # 本文件
 ├── skills/
 │   ├── scope-and-discovery.md            # 阶段 1:监控范围、上游信号、候选 PR 发现(§1-5)
-│   ├── enrichment-and-dependency.md      # 阶段 2:PR 富化、实现↔测试依赖 Steps A-F、PTA master 缺口检测(§6-7,含 §6.5)
+│   ├── enrichment-and-dependency.md      # 阶段 2:PR 富化、实现↔测试依赖 Steps A-F、PTA master 测试文件缺失检测(§6-7,含 §6.5)
 │   ├── testcase-and-drift.md             # 阶段 3:测试用例分类(8 类)+ 基线漂移(§8-9)
 │   ├── impact-analysis.md                # 阶段 4:PTA 影响、PrivateUse1/OOT、能力矩阵(§10-12)
 │   ├── topic-special-rules.md            # 阶段 5(按需):PP / DTensor / FSDP / c10d / 堆叠 PR(§13-17)
@@ -66,7 +66,7 @@ Claude 加载 `SKILL.md`,按序走完 7 个阶段子技能。产出入在 `.pta_
 | 步骤 | 子技能 | 输出 |
 |------|--------|------|
 | 1 | `skills/scope-and-discovery.md` | 候选 PR 全集 |
-| 2 | `skills/enrichment-and-dependency.md` | 富化记录 + 实现/测试配对(含 §6.5 缺口检测) |
+| 2 | `skills/enrichment-and-dependency.md` | 富化记录 + 实现/测试配对(含 §6.5 缺失检测) |
 | 3 | `skills/testcase-and-drift.md` | 测试用例分类 + 漂移清单 |
 | 4 | `skills/impact-analysis.md` | PTA 影响 + PU1 影响 + 能力矩阵 |
 | 5 | `skills/topic-special-rules.md`(按主题按需) | 主题专属判定 |
@@ -81,7 +81,7 @@ Claude 加载 `SKILL.md`,按序走完 7 个阶段子技能。产出入在 `.pta_
 
 | 文件 | 说明 |
 |------|------|
-| `.pta_upstream_watch/state.json` | 持久化状态:`seen_prs`、`watchlist`、基线信息、`test_file_gap` 缺口字段 |
+| `.pta_upstream_watch/state.json` | 持久化状态:`seen_prs`、`watchlist`、基线信息、`test_file_gap` 缺失字段 |
 | `.pta_upstream_watch/pr_notes/{pr_number}.md` | 单 PR 富化笔记(文件清单、正文摘录、设计笔记) |
 | `.pta_upstream_watch/report_{YYYY-MM-DD}.md` | 周报(中文) |
 
@@ -109,9 +109,9 @@ Claude 加载 `SKILL.md`,按序走完 7 个阶段子技能。产出入在 `.pta_
 
 四问全"否" → 仅观察。任一"是" → HCCL 可能需要跟随。规则在 `skills/topic-special-rules.md` c10d 小节。
 
-### PTA master 测试文件缺口检测(Stage 2.5,周报 Test File Gaps 节)
+### PTA master 测试文件缺失检测(Stage 2.5,周报 Test File Gaps 节)
 
-对周报列出的每个 PR,扫描检查其测试域改动文件(`test/`、`torch/testing/_internal/`)在对应参照树中是否存在——**双参照**(Ascend/pytorch master 为 TorchNPU 适配器仓库,不含 `torch/` 源码):`test/` 路径查 **Ascend/pytorch master**(PTA 自身测试树);`torch/testing/_internal/` 路径查**上游 pytorch baseline commit**(基线源码,patch 落点)。文件缺失即给该 PR 标记 `PTA_MASTER_TEST_GAP`(周报 Test File Gaps 节 + 行级标记):该 PR 需开发者人工 review,且周报导入 pta-adapt-agent 前须再次人工 review——agent 会把这类任务挡在执行队列外,直到人工在计划评审时放行(pta-adapt-agent/skills/task-planning.md §2.6)。检查失败按 fail-safe 处理:视同有缺口。
+对周报列出的每个 PR,扫描检查其测试域改动文件(`test/`、`torch/testing/_internal/`)在对应参照树中是否存在——**双参照**(Ascend/pytorch master 为 TorchNPU 适配器仓库,不含 `torch/` 源码):`test/` 路径查 **Ascend/pytorch master**(PTA 自身测试树);`torch/testing/_internal/` 路径查**上游 pytorch baseline commit**(基线源码,patch 落点)。文件缺失即给该 PR 标记 `PTA_MASTER_TEST_GAP`(周报 Test File Gaps 节 + 行级标记):该 PR 需开发者人工 review,且周报导入 pta-adapt-agent 前须再次人工 review——agent 会把这类任务挡在执行队列外,直到人工在计划评审时放行(pta-adapt-agent/skills/task-planning.md §2.6)。检查失败按 fail-safe 处理:视同测试文件缺失。
 
 ### PR 变更分类(周报 PR Change Classification 节)
 
