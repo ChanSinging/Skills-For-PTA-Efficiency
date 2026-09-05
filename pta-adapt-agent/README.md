@@ -30,6 +30,71 @@
 首次运行必须是 `--dry-run` 方式:agent 只完成 S1-S2 并打印任务计划——不构建、不测试
 (SKILL.md §4)。人工确认计划后,才运行完整循环(S3-S6):基线升级/构建、逐 PR 适配、验证、合并报告。
 
+## 服务器部署与实施
+
+pta-adapt-agent 不是常驻服务——它是 Claude Code skill(规则 + 一组 python/bash 工具),以交互会话运行在
+NPU 机器上。"自主"指 agent 在会话内自主决策与执行;每轮保留两处人工把关:① dry-run 计划评审
+(逐条放行 "Held for human review" 区的 gap PR),② 最终报告 + `adapt/*` 分支 diff 终审。
+agent 永不 push、永不创建 PR,推送与合入由人完成。
+
+### 1. 前置条件
+
+- Linux NPU 机器:CANN 已装,`npu-smi info` 可见卡;python3(工具单元测试需 pytest)
+- Claude Code:按官方方式安装并登录(需能访问 Anthropic API;服务器无外网则不可行)
+- 网络:能拉取 pytorch fork / 上游代码
+
+### 2. 安装(目录拷贝,非软链)
+
+skill 全部文件已入库,服务器直接 clone 本仓库即可,无需手工传输:
+
+```bash
+git clone https://gitcode.com/chansinging/Skills-For-PTA-Efficiency.git
+mkdir -p ~/.claude/skills
+cp -r Skills-For-PTA-Efficiency/pta-adapt-agent/           ~/.claude/skills/pta-adapt-agent/
+cp -r Skills-For-PTA-Efficiency/distributed-upstream-watch/ ~/.claude/skills/distributed-upstream-watch/
+```
+
+- 本仓库是 source of truth,skill 更新后重新拷贝覆盖。
+- `distributed-upstream-watch` 一并安装——agent 按它的周报格式解析。
+- clone 自带 `.pta_upstream_watch/` 周报与 `.pta_adapt_agent/` 干跑种子(plan/state 已 git 跟踪),无需额外导入。
+
+### 3. 首次上线前:核对代码仓前提
+
+Ascend/pytorch master 实为 TorchNPU 适配器仓库——不含 `torch/` 源树,torch 是 pip 依赖,
+`test/` 是裁剪后的 NPU 测试树。S4 的 backport/adapt 落点与测试树与之强相关,**首次运行前须与 agent
+确认 `$PTA_TORCH_FORK_DIR` 指向的目标树形态**,再进入首次构建。
+
+### 4. 会话启动(每次运行前)
+
+```bash
+cd <本仓库 clone 根目录>
+source <CANN 环境脚本>              # 如 /usr/local/Ascend/ascend-toolkit/set_env.sh
+export PTA_AGENT_ROOT="$(pwd)/.pta_adapt_agent"   # 绝对路径,必须(见 SKILL.md §1)
+npu-smi info
+python pta-adapt-agent/tools/env_check.py   # 必须通过卡数/版本检查
+```
+
+### 5. 首次运行:dry-run → S3 构建 pilot → 例行周运行
+
+1. **dry-run**:`"/pta-adapt-agent for week <日期>"`——agent 只走 S1-S2,打印任务计划,不构建不测试。
+   人工评审 `plan_<week>.md`:Execution queue 区确认顺序,"Held for human review" 区的
+   PTA master 测试文件缺失 PR 逐条放行或搁置(agent 不会自行放行)。
+2. **S3 首次构建是 pilot**(人工协助步骤):与 agent 协作把可用构建命令写入
+   `$PTA_AGENT_ROOT/build_cmd.sh`(`PTA_TORCH_FORK_DIR` / `PTA_TORCH_NPU_DIR` /
+   `PTA_BUILD_CMD_TORCH_FORK` / `PTA_BUILD_CMD_TORCH_NPU`)并本地 commit;之后每周
+   `source` 该文件,不再重探。注意 state.json 的 `baseline.tag` 是引导值,首次部署**必须强制跑
+   pilot 构建**,不要被 tag 相等判断跳过。
+3. **例行周运行**:全量 `"/pta-adapt-agent for week <日期>"`(S3-S6)。S4 逐 PR 适配
+   (`adapt_pr.sh` → 构建 → `run_tests.py`,等卡、写 result.json),S6 产出
+   `$PTA_AGENT_ROOT/reports/report_<week>.md` + `adapt/*` 分支清单。终审后由人推送/建 PR。
+
+### 6. 周报与状态同步
+
+- 周报在 dev 机由 distributed-upstream-watch 生成后 **commit + push**,服务器 `git pull` 即同步;
+  REPORT_PATH 默认取最新 `report_*.md`——会话在仓库根目录启动即自动命中,无需额外导入。
+- **state 只在服务器跑**:`$PTA_AGENT_ROOT/state.json` 记录已执行任务与基线 tag,dev 机与服务器
+  各跑一份会导致状态分叉;dev 机的 `.pta_adapt_agent/` 仅作参考。
+
 ## 目录结构
 
 | 路径 | 用途 |
