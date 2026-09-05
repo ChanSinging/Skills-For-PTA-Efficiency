@@ -193,10 +193,14 @@ and keep them concise.
 
 Every run must output this structure. The report body is Chinese. Structural headings are bilingual: `<Chinese title> (<English anchor>)` — the parenthesized English token is the parsing anchor for downstream skills (pta-adapt-agent keys on it) and MUST be exact and unchanged week over week; the Chinese title mirrors the previous report's rendering (any natural concise Chinese when none exists). Never renumber, rename, or drop an anchor. Three H2 parts, in this order: Overview, Module Analysis, Cross-module Conclusions.
 
+Canonical worked example: the repo's `.pta_upstream_watch/report_2026-08-16.md` realizes this format end to end and is the reference instance of the rules below (2026-09-05 full-window edition, 48 merged PRs). When the report evolves first, align this section in the same change — the contract and the canonical report stay in sync.
+
 Skeleton (Chinese titles shown as placeholders; anchors are literal):
 
 ```markdown
 # <Chinese report title> (<scan window>)
+
+> REPORT_STATUS: SUCCESS(<production summary>)
 
 ## <Chinese> (Overview)
 
@@ -217,9 +221,11 @@ Skeleton (Chinese titles shown as placeholders; anchors are literal):
 ### <Chinese> (PR Change Classification)
 ```
 
+Every report carries the `REPORT_STATUS` meta line directly under the H1 title. On a successful run it reads `REPORT_STATUS: SUCCESS(...)`; the parenthetical is a compact production summary restating: the enumeration source and funnel counts (window closed base:main → path-gate pass → merged / unmerged excluded), the merge-verification rule actually applied (merge_commit_sha non-null + commit exists on pytorch main) whenever it is non-obvious, the open / closed-without-merge non-persistence statement, and any corrections to earlier reports or drafts. Failure tokens are §33's (`REPORT_STATUS=PARTIAL`, `VERSION_STATE=UNKNOWN`). The funnel counts and correction bullets recur, summarized, in Scan Statistics and the Executive Summary.
+
 Module H3 headings carry no anchor parens: jargon modules keep their technical names verbatim (c10d / ProcessGroup, DCP / Checkpoint, DTensor / DeviceMesh, FSDP / FSDP2, Pipeline Parallel, symm_mem, Elastic / Rendezvous, RPC); common-noun modules render in Chinese (Test Infrastructure, Misc).
 
-Module set and fixed order (list ONLY modules with changes this week; a module with no change gets no section):
+Canonical module set and order (list ONLY modules with changes this week; a module with no change gets no section):
 
 ```text
 c10d / ProcessGroup
@@ -234,13 +240,15 @@ RPC
 Misc: Mechanical Refactors and Scan Exclusions
 ```
 
+Adjacent modules with only a few changes in a light week may share one H3 section, headed by the involved module names joined with " / " and placed at the position of the first named module — the canonical report merged its Elastic, Rendezvous, RPC and small distributed-tools changes (memory tracker, flight recorder, profiler adaptation) into one `Elastic / RPC / Distributed Tools` section. A jargon pair may shorten to its active half: a DTensor-only week renders the section as `DTensor` alone. A module with no change gets no section at all.
+
 Assignment rule: by the path-to-module table ([reference/path-to-module.md](../reference/path-to-module.md)). A test-infrastructure PR whose subject under test is a single module may be filed under that module when the deep dive concerns the module itself; otherwise it goes to Test Infrastructure. Mechanical refactors and scan-excluded items go to Misc (Chinese rendering: the mechanical-refactors-and-scan-exclusions module). The Misc section also carries the old noise-filtered exclusions (path-gate failures, unmerged removals) as context lists.
 
 ## Overview subsections
 
-- **Executive Summary** — max 8 bullets: P0/P1/P2/P3 counts, highest-impact semantic change, largest testcase exposure, baseline-drift risk, PTA master test-file gap count (cross-ref Test File Gaps), top engineering action.
+- **Executive Summary** — up to 9 bullets, in this order: (1) window-coverage statement — total merged distributed PRs in the window, plus the count of unmerged path-gate passers excluded from the report; (2)-(5) one bullet per priority P0/P1/P2/P3, each breaking down into per-category groups with concrete PR lists (the P1/P2/P3 bullets state category counts and reasons; the P3 bullet closes with the NO_ACTION verdict); (6) highest-impact semantic change with its torch_npu/HCCL consequence in one line; (7) report-scope or method correction note — only when a previous report/draft is corrected or out-of-window tracked PRs are deferred to future reports; (8) baseline warning — PTA baseline tag/date, lead of upstream main, and the statement that no window PR may be synchronized standalone; (9) PTA master test-file gap count (PR count and level split, cross-ref Test File Gaps).
 - **Baseline Status** — the table exactly as before (PTA branch / torch baseline tag / torch baseline commit / upstream target / current upstream release / upstream-community main-branch latest commit / scan window / scan method / baseline lag and alignment). Row labels render in the report language, mirroring the previous report's rendering — except `torch baseline tag`, which stays in English verbatim: its row format is machine-parsed by pta-adapt-agent `tools/env_check.py` and MUST NOT change.
-- **Scan Statistics** — the full-count statistics of the old format: window enumeration counts, path-gate stage counts (A/B/C/D), merge verification, previous-week dedup, new-analysis count, by-priority counts, and a by-module breakdown keyed on the module set above.
+- **Scan Statistics** — first a single funnel table: window closed base:main enumeration (Stage A source named) → path-gate pass (§3.0) → merged (merge_commit_sha non-null + commit exists; row bolded) → unmerged path-gate passers excluded, listed in the row → P0/P1/P2/P3 counts → bold total row equal to the merged count. No separate per-stage A/B/C/D count rows and no previous-week-dedup / new-analysis rows: scope accounting is window-only (a PR closed inside the window counts once; earlier-merged PRs still tracked are deferred to future reports through the Watch next block, never subtracted here). Then a by-area breakdown table keyed on the module set used in Module Analysis (each row: area name, count, and its PR list — test-metadata maintenance may show as its own area), then a closing counting-conventions note restating the definitions (window = closed date in window, base:main, §3.0 path gate, merge rule, unmerged excluded from totals).
 
 ## Module Analysis subsections
 
@@ -255,31 +263,38 @@ Each module H3 contains exactly two H4 subsections — the per-module cause-effe
 |---|---|---|---|---|---|
 ```
 
-State is always `merged`; the table includes legacy PRs re-commanded by Final Weekly Actions (mark them `merged <date> (legacy carry)`).
+Rows are sorted P0 → P3 and the table carries the module's whole week, P3 metadata/maintenance and mechanical rows included as ordinary rows — they are never silently dropped. State always shows the merge date: `merged MM-DD` (the canonical report renders the date only, e.g. `merged 08-11`); a legacy PR re-commanded by Final Weekly Actions reads `merged <date> (legacy carry)`.
 
-- Below the table, for each important PR, bullet lines with the old Feature-Evolution fields: origin PR / introduced in / baseline behavior / new upstream behavior / exists in PTA baseline (YES / NO / PARTIAL) / PTA gap.
+- Below the table, one bullet per PR or per family: `- #PR / #PR...: <what changed in one line>` — same-family PRs group under one bullet (a three-PR fd-leak fix series is one line; the P3 hw_classification batch is one family bullet). Full stories get the old Feature-Evolution field lines: origin PR / introduced in / baseline behavior / new upstream behavior / exists in PTA baseline (YES / NO / PARTIAL) / PTA gap.
 
 ### The Output H4 (`<Chinese> (Output)`) — PTA conclusions
 
-Per PR (or per topic where a conclusion spans PRs), include ONLY the lines that apply — never write an empty filler block:
+Each conclusion opens with a `- #PR(...):` line naming the PR — a parenthetical qualifier when the context differs from the module heading (e.g. the canonical report's `#193023` marked as the week's only P0); a conclusion that spans PRs names every PR (`#192619/#192292/#191464`). P0/P1 conclusions then expand into the label lines below; P2/P3 conclusions compress to a single line (`- #PR: ACTION——<why it suffices>;#PR Marker: ...`) when nothing needs expansion. Include ONLY the lines that apply — never write an empty filler block:
 
 ```text
-PTA impact:                    (incl. PU1/backend impact and ProcessGroupHCCL contract impact)
+PTA impact:                    (incl. PU1/backend impact and ProcessGroupHCCL contract impact,
+                                 backend registration prerequisites)
 Deep dive:                     (P0/P1 PRs — the full deep-dive template: motivation, old/new behavior,
-                                 implementation files, test files, new/changed testcases, impl-test
+                                 implementation files, test files, new/changed testcases, impl↔test
                                  dependency, exists in baseline, affected PTA component, torch_npu/HCCL
                                  code, PU1 impact, CANN/HCCL dependency, compatibility risk, backport
-                                 dependency, recommended action, validation plan)
-Impl-test dependency:          (test file ↔ required semantic PR row)
-Baseline drift:                (TESTCASE_TOO_NEW_FOR_BASELINE / aligned / no material drift verdict)
+                                 dependency, recommended action, validation plan; rendered as nested
+                                 lines, each with its own label — the change, exists-in-baseline,
+                                 affected-module and pre-check lines)
+Impl↔test dependency:          (test file ↔ required semantic PR row)
 Backport decision:             (decision + minimal coherent backport set)
-Validation plan:               (Layer 1-4 lists — pta-adapt-agent's --tests source)
+Validation:                    (Layer 1-4 lists — pta-adapt-agent's --tests source; the realized label
+                                 is `Validation:`, one word)
 Marker:                        (`PTA_MASTER_TEST_GAP` when the PR appears in Test File Gaps)
+Trigger note:                  (only for trigger-gated conclusions — the event that upgrades the action,
+                                 e.g. a backend-registration decision or a baseline upgrade)
 ```
+
+Baseline-drift verdicts surface inside `PTA impact:` / `Backport decision:` text when they apply; there is no standalone drift label line.
 
 ## Cross-module Conclusions subsections
 
-- **Test File Gaps** — the gap section rules (unchanged from the pre-restructure §7.5): the dual-reference Stage 2.5 source note, the gap table (`| PR | Missing test files | In Final Weekly Actions | Check unknown |`), the clear-PR note, the closing statement (report language) that gap PRs need developer manual review and a second human review before the report is imported into pta-adapt-agent, and the no-gap fallback line. Row marker scope: every affected row elsewhere in the report (module Input/Output entries, Do-not-sync List, Final Weekly Actions items, PR Change Classification) carries the token `PTA_MASTER_TEST_GAP`; a Final Weekly Actions item for a gap PR MUST contain the token in its item text.
+- **Test File Gaps** — the gap section rules (unchanged from the pre-restructure §7.5): the dual-reference Stage 2.5 source note, the gap table (`| PR | Missing test files | In Final Weekly Actions | Check unknown |`), the clear-PR note, the closing statement (report language) that gap PRs need developer manual review and a second human review before the report is imported into pta-adapt-agent, and the no-gap fallback line. Gap-table rows may group PRs (`#192619 / #192292`) or an entire P3 batch under one summary row that names every PR. The `In Final Weekly Actions` cell mirrors the previous report's rendering: the yes token + `(item N)` when the row's PR is a numbered Final Weekly Actions item, otherwise the no token + a parenthetical ruling level (monitor / DO_NOT_SYNC / NO_ACTION); `Check unknown` marks rows whose existence check failed (fail-safe: treated as a gap). The clear-PR note names every PR explicitly confirmed present, grouped by rationale. Row marker scope: every affected row elsewhere in the report (module Input/Output entries, Do-not-sync List, Final Weekly Actions items, PR Change Classification) carries the token `PTA_MASTER_TEST_GAP`; a Final Weekly Actions item for a gap PR MUST contain the token in its item text.
 - **Final Weekly Actions** — ends the report's analysis with exactly the three blocks, content contract unchanged:
 
 ```text
@@ -296,8 +311,8 @@ Watch next:
 1. ...
 ```
 
-The action section must contain concrete engineering work. The `Do-not-sync list:` block lists: testcases too new for the current baseline, middle PRs of incomplete stacks, NCCL-only features with no generic contract impact, tests whose semantic dependency is unknown, closed/unmerged experimental PRs. The `Watch next:` block carries the trigger-gated tracking (a PR whose action waits on a trigger — baseline upgrade, dependency merged, release branch cut (planning signal only), test enabled for PrivateUse1, API stabilized); it is NOT a task assignment and never contains open PRs. There are NO standalone do-not-sync or watchlist sections in the report — these blocks inside Final Weekly Actions are their only carrier.
-- **PR Change Classification** — the old classification rules verbatim: covers every PR named anywhere in the report; classification must come from the GitHub API files payload via the path-to-module table, never guessed from the title; counts line (`Counts: both N, test-only N, native-only N, interface-declaration/docs-only N.`); table `| PR | Priority | Module | Key files |`; closing PTA-observation paragraph (native-only / test-only / both reading order, four-question check cross-ref).
+The action section must contain concrete engineering work. Every numbered item in all three blocks opens with a bold category tag naming the work type. An action item states the engineering work, names its PR(s), gives the action verdict, and carries inline `PTA_MASTER_TEST_GAP` marker text with the missing-file parenthetical when the PR is a gap. The `Do-not-sync list:` block lists: testcases too new for the current baseline, middle PRs of incomplete stacks, NCCL-only features with no generic contract impact, tests whose semantic dependency is unknown, closed/unmerged experimental PRs — each entry closes with its ruling reason. The `Watch next:` block carries the trigger-gated tracking (a PR whose action waits on a trigger — baseline upgrade, dependency merged, release branch cut (planning signal only), test enabled for PrivateUse1, API stabilized); each entry states the trigger event and the actions it fires; it is NOT a task assignment and never contains open PRs, but it does carry deferred out-of-window tracked PRs and the unmerged path-gate passers that a later scan picks up once merged. There are NO standalone do-not-sync or watchlist sections in the report — these blocks inside Final Weekly Actions are their only carrier.
+- **PR Change Classification** — the old classification rules verbatim: covers every PR named anywhere in the report; classification must come from the GitHub API files payload via the path-to-module table, never guessed from the title. The section opens with a scope sentence — what the table covers, this week's PR count, and the rules: non-testing `torch/` files = native code, `test/` and `torch/testing/_internal/` files = test cases, both present = both — closed by a bold inline counts sentence in the report-language categories (native-only / test-only / both; docs-only added only when present), mirroring the previous report's wording. Table `| PR | Priority | Module | classification |`, where the last column holds that verdict (header and cells in the report language, mirroring the previous report) and the Module column shows the module from the path-to-module table with a parenthetical qualifier when useful (`c10d (functional)`, `test_infra (hw_classification)`, `DCP (test)`). Closes with a PTA-observation paragraph in the native-only / test-only / both reading order, with the four-question check cross-ref.
 
 The pre-restructure section numbers (§1-§17) map to the new locations per `docs/superpowers/specs/2026-08-26-weekly-report-restructure-design.md` §4.
 
