@@ -1,4 +1,4 @@
-import json, sys
+import json, os, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import run_tests
@@ -16,6 +16,73 @@ def test_card_check_counts_hwnpu():
     out = "| 0   HwNpu    0   HwNpu    0 |\n| 1   HwNpu    1   HwNpu    1 |"
     assert run_tests.card_check(lambda cmd, timeout=30: out, 2) is True
     assert run_tests.card_check(lambda cmd, timeout=30: out, 3) is False
+
+# Same `npu-smi info` shape as test_env_check.REAL_NPU_SMI, trimmed to 2 cards:
+# card rows carry the product name after the index; chip sub-rows leave that
+# field empty (bus-id in the next column) and must not count.
+NPU_SMI_2CARDS = """\
++---------------------------+---------------+
+| NPU   Name                | Health        |
+| Chip                      | Bus-Id        |
++===========================+===============+
+| 0     910B2               | Alarm         |
+| 0                         | 0000:C1:00.0  |
++===========================+===============+
+| 1     910B2               | OK            |
+| 0                         | 0000:C2:00.0  |
++===========================+===============+
+| No running processes found in NPU 0        |
+"""
+
+def test_card_check_real_npu_smi_format():
+    assert run_tests.card_check(lambda cmd, timeout=30: NPU_SMI_2CARDS, 2) is True
+    assert run_tests.card_check(lambda cmd, timeout=30: NPU_SMI_2CARDS, 3) is False
+
+# Same regression as test_env_check.NPU_SMI_WITH_PROCS: when other containers
+# hold NPU contexts, the non-interactive `npu-smi info` output grows a process
+# table whose `| <npu> <chip> |` rows carry a purely numeric chip index in the
+# name column — they must not count as cards.
+NPU_SMI_PROCS = """\
+| NPU     Chip              | Process id    | Process name         | Memory(MB)             | PID in container        |
++===========================+===============+======================+========================+=========================+
+| 0       0                 | 3238158       |                      | 2061                   | 1050838                 |
+| 1       0                 | 3238159       |                      | 2061                   | 1050839                 |
+| 2       0                 | 3238160       |                      | 2061                   | 1050840                 |
+| 3       0                 | 3238161       |                      | 2061                   | 1050841                 |
+"""
+
+def test_card_check_ignores_process_table_rows():
+    out = NPU_SMI_2CARDS + NPU_SMI_PROCS
+    assert run_tests.card_check(lambda cmd, timeout=30: out, 2) is True
+    assert run_tests.card_check(lambda cmd, timeout=30: out, 3) is False
+
+def test_sanitize_pythonpath_strips_empty_entries():
+    # Machine reality: the profile PYTHONPATH carries a trailing separator
+    # (and sometimes a middle empty entry); an empty entry aliases CWD, and
+    # from the PTA repo root the in-tree torch_npu/ shadows the installed
+    # wheel — pytest then dies at collection with ModuleNotFoundError: No
+    # module named 'torch_npu._C'. Real (CANN) entries must survive.
+    dirty = os.pathsep.join(["/cann/a", "/cann/b", "", ""])
+    assert run_tests.sanitize_pythonpath(dirty) == "/cann/a" + os.pathsep + "/cann/b"
+    assert run_tests.sanitize_pythonpath("") == ""
+
+def test_pytest_invocation_isolated_from_cwd(monkeypatch):
+    # The child pytest must run with -P (no CWD prepend from `python -m`) and
+    # a PYTHONPATH stripped of empty entries, so running from a repo root that
+    # carries an in-tree torch_npu/ can never shadow the installed wheel.
+    import subprocess
+    seen = {}
+
+    def fake_run(cmd, **kwargs):
+        seen["cmd"] = cmd
+        seen["env"] = kwargs.get("env")
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    monkeypatch.setenv("PYTHONPATH", "/cann/a:")
+    run_tests.main(["--tests", "x", "--junit-dir", "should_not_exist"])
+    assert seen["cmd"][1] == "-P" and seen["cmd"][2:4] == ["-m", "pytest"]
+    assert seen["env"]["PYTHONPATH"] == "/cann/a"
 
 def test_wait_for_cards_respects_timeout():
     t0 = run_tests.time.time()

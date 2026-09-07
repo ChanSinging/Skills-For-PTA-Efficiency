@@ -95,4 +95,8 @@ assert r["summary"]["pass"] == 1, r
 assert r.get("pytest_rc") == 0 and not r.get("crash"), r
 print("tests.json ok: --tests passed through")
 PY
+# 5b. junit must land in the per-PR workdir, never leak into the repo CWD
+# (a CWD-relative default would create .pta_adapt_agent/ inside the clone).
+test -f "$TMP/agent/workdirs/189865/junit/junit_results.xml" || { echo "FAIL: junit not in per-PR workdir"; exit 1; }
+test ! -e .pta_adapt_agent || { echo "FAIL: junit leaked into repo CWD"; exit 1; }
 echo "PASS: adapt_pr.sh tests"
