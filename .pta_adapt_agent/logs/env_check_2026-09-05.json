@@ -1,0 +1,10 @@
+{
+  "torch_version": "2.13.0+cpu",
+  "torch_npu_version": "2.13.0+git46936d1",
+  "cann_version": "UNKNOWN",
+  "hccl_version": "[ERROR] 2026-09-05-09:28:37 (PID:1468412, Device:-1, RankID:-1) ERR99999 UNKNOWN applicaiton exception",
+  "npu_cards": 8,
+  "report_baseline_tag": "2.14.0.dev20260719",
+  "baseline_matches": false,
+  "errors": []
+}

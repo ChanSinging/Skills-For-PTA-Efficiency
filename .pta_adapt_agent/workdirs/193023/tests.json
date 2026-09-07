@@ -1,0 +1,22 @@
+{
+  "tests": [
+    {
+      "name": "test.distributed.test_coalesced_manager",
+      "class": "",
+      "status": "error",
+      "duration": 0.0,
+      "stderr_tail": "collection failure"
+    }
+  ],
+  "summary": {
+    "pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "error": 1
+  },
+  "timeout": false,
+  "resource_blocked": false,
+  "junit": ".pta_adapt_agent/logs/junit_results.xml",
+  "crash": false,
+  "pytest_rc": 2
+}
