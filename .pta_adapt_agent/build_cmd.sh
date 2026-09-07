@@ -18,6 +18,14 @@
 #   2026-09-07 02:41Z baseline wheel built fine).
 # - Builds and tests run inside conda env torch214: its bin/ is prepended to
 #   PATH so python3.11/pip resolve there regardless of the caller's shell.
+# - Shared host: another container's NPU job can hold the default HCCL
+#   NPU-socket port (16666) on the device NICs; a second job's
+#   hcclCommInitRootInfoConfig then dies with Communication_Error_Bind_IP_
+#   Port(EI0020) "port 16666 have already been bound" (verified 2026-09-07,
+#   2-rank job vs co-tenant 8-rank job). The error's own remedy: bind a
+#   different port range. Verified working: 16667-16766 coexists and
+#   all_reduce completes.
+export HCCL_NPU_SOCKET_PORT_RANGE=16667-16766
 # - The wheel is installed with --no-deps so pip never touches the pinned
 #   torch; ls -t picks the newest wheel (dist/ is untracked, work-unit builds
 #   accumulate there across branch switches).
