@@ -118,6 +118,11 @@ For local deployment, maintain:
 ├── pr_notes/
 │   ├── 123456.md
 │   └── 123457.md
+├── deep_analysis/
+│   ├── 123456.md
+│   └── 123457.md
+├── checkouts/
+│   └── torch_npu/
 └── reports/
     └── YYYY-MM-DD.md
 ```
@@ -130,6 +135,7 @@ Example `state.json`:
   "pta_branch": "",
   "torch_baseline_tag": "",
   "torch_baseline_commit": "",
+  "torch_npu_checkout": "",
   "seen_prs": {},
   "watchlist": []
 }
@@ -149,6 +155,7 @@ introduced_version
 last_reported_at
 test_file_gap          (list of test-scope files missing from PTA master; Stage 2.5)
 test_file_gap_unknown  (true when an existence check failed - fail-safe: treated as a gap)
+deep_analysis          (object: status / analyzed_at / depth; Stage 6.5 — present once analyzed)
 ```
 
 `seen_prs`, `watchlist`, and `pr_notes` contain merged PRs only; open PRs are never persisted.
@@ -274,13 +281,16 @@ Each conclusion opens with a `- #PR(...):` line naming the PR — a parenthetica
 ```text
 PTA impact:                    (incl. PU1/backend impact and ProcessGroupHCCL contract impact,
                                  backend registration prerequisites)
-Deep dive:                     (P0/P1 PRs — the full deep-dive template: motivation, old/new behavior,
-                                 implementation files, test files, new/changed testcases, impl↔test
-                                 dependency, exists in baseline, affected PTA component, torch_npu/HCCL
-                                 code, PU1 impact, CANN/HCCL dependency, compatibility risk, backport
-                                 dependency, recommended action, validation plan; rendered as nested
-                                 lines, each with its own label — the change, exists-in-baseline,
-                                 affected-module and pre-check lines)
+Deep dive:                     (P0/P1 PRs — compact summary: motivation, old/new behavior, the change,
+                                 exists-in-baseline, affected-module and pre-check lines, rendered as
+                                 nested lines, each with its own label; the full deep-dive
+                                 argumentation lives in the stage 6.5 deep-analysis file and is never
+                                 duplicated here)
+Deep analysis:                 (P0/P1 PRs — link `deep_analysis/<PR>.md` (path relative to
+                                 `.pta_upstream_watch/`) to the stage 6.5 deep-analysis file
+                                 ([skills/deep-analysis.md](skills/deep-analysis.md)); required
+                                 whenever the file exists; append the non-SUCCESS status token,
+                                 e.g. `deep_analysis/<PR>.md (SOURCE_ACCESS_BLOCKED)`)
 Impl↔test dependency:          (test file ↔ required semantic PR row)
 Backport decision:             (decision + minimal coherent backport set)
 Validation:                    (Layer 1-4 lists — pta-adapt-agent's --tests source; the realized label
@@ -399,6 +409,7 @@ Recommended environment variables:
 PTA_BRANCH
 PTA_TORCH_BASELINE_TAG
 PTA_TORCH_BASELINE_COMMIT
+PTA_TORCH_NPU_DIR
 PYTORCH_REPO
 PTA_REPO
 REPORT_DIR
@@ -506,6 +517,12 @@ baseline
 .pta_upstream_watch/pr_notes/<PR>.md
 ```
 
+and P0/P1 deep-analysis files (stage 6.5) under:
+
+```text
+.pta_upstream_watch/deep_analysis/<PR>.md
+```
+
 4. do not advance `last_scan_end` if the scan failed before candidate collection completed.
 
 ---
@@ -560,6 +577,9 @@ What testcase will newly run on NPU?
 What should be backported?
 What should not be synchronized?
 What must be validated on HCCL this week?
+Can a PTA developer start adaptation from the deep-analysis file alone?
+Is every torch_npu claim in a deep-analysis file backed by source actually read?
+Does every proposed test function state what it validates and why existing tests miss it?
 ```
 
 A report that only summarizes PR bodies is incomplete.
