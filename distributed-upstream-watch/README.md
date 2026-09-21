@@ -94,7 +94,7 @@ Claude 加载 `SKILL.md`,按序走完 8 个阶段子技能。产出入在 `.pta_
 | `.pta_upstream_watch/state.json` | 持久化状态:`seen_prs`、`watchlist`、基线信息、`test_file_gap` 缺失字段 |
 | `.pta_upstream_watch/pr_notes/{pr_number}.md` | 单 PR 富化笔记(文件清单、正文摘录、设计笔记) |
 | `.pta_upstream_watch/deep_analysis/{pr_number}.md` | P0/P1 深度分析:实现与功能解读、torch_npu 适配方案(含"PTA 源码是否需要修改"判定行)、测试用例分析(含"是否需要新增测试函数"判定行) |
-| `.pta_upstream_watch/checkouts/torch_npu/` | 深度分析用的 torch_npu 浅克隆(`PTA_TORCH_NPU_DIR` 未设置时自动创建) |
+| `.pta_upstream_watch/checkouts/torch_npu/` | 深度分析用的 torch_npu 浅克隆(`PTA_TORCH_NPU_DIR` 未设置且无历史 checkout 时一次性创建) |
 | `.pta_upstream_watch/report_{YYYY-MM-DD}.md` | 周报(中文) |
 
 ## 关键概念
@@ -134,11 +134,11 @@ Claude 加载 `SKILL.md`,按序走完 8 个阶段子技能。产出入在 `.pta_
 对每周新出现的 P0/P1,在定级(stage 6)之后、周报(stage 7)之前,逐 PR 产出深度分析文件 `.pta_upstream_watch/deep_analysis/<PR>.md`,回答四个问题:
 
 1. 该 PR 的实现与功能(语义级解读 + 关键文件/函数表,含 torch.distributed API 的通信原语拆解);
-2. torch_npu 适配方案(修改清单:文件 / 函数 / 修改内容 / 源码依据);
+2. torch_npu 适配方案(修改清单:文件 / 函数 / 修改内容 / 理由 / 源码依据);
 3. **PTA 源码是否需要修改**(显式判定行 `PTA source modification required: YES / NO / PARTIAL`);
 4. **是否需要新增测试用例函数**(显式判定行 `New test functions required: YES / NO`;YES 时给出函数名 / 验证语义 / 目标文件 / world_size / 验证层清单)。
 
-硬约束:适配结论必须引用**实读**的 torch_npu 源码(`PTA_TORCH_NPU_DIR` 环境变量;未设置时自动浅克隆到 `.pta_upstream_watch/checkouts/torch_npu/`);禁止凭记忆推断 torch_npu 内部实现。源码不可得时标 `SOURCE_ACCESS_BLOCKED`,只产出存根文件,该 PR 进周报 Watch next。周报对应结论保留紧凑 Deep dive 摘要并新增 `Deep analysis:` 链接行,完整论证只在深度分析文件,不重复。规则见 `skills/deep-analysis.md`(§35-39)。
+硬约束:适配结论必须引用**实读**的 torch_npu 源码(解析顺序:`PTA_TORCH_NPU_DIR` 环境变量 → `state.json` 记录的历史路径 → 一次性浅克隆到 `.pta_upstream_watch/checkouts/torch_npu/`);禁止凭记忆推断 torch_npu 内部实现。源码不可得时标 `SOURCE_ACCESS_BLOCKED`,只产出存根文件,该 PR 进周报 Watch next。周报对应结论保留紧凑 Deep dive 摘要并新增 `Deep analysis:` 链接行,完整论证只在深度分析文件,不重复。规则见 `skills/deep-analysis.md`(§35-39)。
 
 ## 横切约定
 
