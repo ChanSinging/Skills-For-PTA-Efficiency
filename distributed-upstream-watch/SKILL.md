@@ -1,6 +1,6 @@
 ---
 name: pta-distributed-upstream-watch
-description: Weekly scan of PyTorch distributed PRs merged into main; classify P0-P3, decide PTA action, output weekly report
+description: Weekly scan of PyTorch distributed PRs merged into main; classify P0-P3, decide PTA action, deep-analyze P0/P1 PRs (implementation reading, torch_npu adaptation plan, PTA source-change verdict, new test functions), output weekly report; on-demand "deep-analyze <PR>" re-analysis
 ---
 
 # PTA Distributed Upstream Watch
@@ -26,7 +26,7 @@ PyTorch is trunk-based: every change lands on `main` first before reaching relea
 
 ## 3. Execution Flow
 
-The weekly scan runs these 7 stages in order. Each stage loads one sub-skill.
+The weekly scan runs these 8 stages in order. Each stage loads one sub-skill.
 
 | Step | Sub-skill | Output |
 |------|-----------|--------|
@@ -36,13 +36,14 @@ The weekly scan runs these 7 stages in order. Each stage loads one sub-skill.
 | 4 | [skills/impact-analysis.md](skills/impact-analysis.md) | PTA impact + PU1 impact + capability matrix |
 | 5 | [skills/topic-special-rules.md](skills/topic-special-rules.md) (on-demand, per topic) | topic-specific verdict |
 | 6 | [skills/priority-and-action.md](skills/priority-and-action.md) | P0-P3 + action + backport |
+| 6.5 | [skills/deep-analysis.md](skills/deep-analysis.md) | P0/P1 deep-analysis files |
 | 7 | [skills/validation-output-state.md](skills/validation-output-state.md) | weekly report + persistent state |
 
 ## 4. Cross-cutting Conventions
 
 - **NCCL-only four-question check**: lives in `skills/topic-special-rules.md` c10d section. Cross-referenced by `skills/priority-and-action.md` P2 classification.
 - **PR change classification**: the `PR Change Classification` section of the §27 report format in `skills/validation-output-state.md`. Uses `reference/path-to-module.md`.
-- **Output files**: `.pta_upstream_watch/` directory holds `state.json`, `pr_notes/`, and `report_*.md`. These are runtime data, not skill content.
+- **Output files**: `.pta_upstream_watch/` directory holds `state.json`, `pr_notes/`, `deep_analysis/`, `checkouts/`, and `report_*.md`. These are runtime data, not skill content.
 - **Language rule**: skill rule files (`SKILL.md`, `skills/`, `reference/`) are English (agent contract text). `README.md` is Chinese (developer-facing). Weekly reports under `.pta_upstream_watch/` stay Chinese.
 
 ## 5. Reference Index
@@ -53,7 +54,7 @@ The weekly scan runs these 7 stages in order. Each stage loads one sub-skill.
 
 ## 6. Sub-skill Loading Order
 
-Sequential: steps 1 → 2 → 3 → 4 → 6 → 7. Step 5 (topic-special-rules) loads on demand — only when a PR touches PP / DTensor / FSDP / c10d / stacked-PR territory, and only the relevant section of that file.
+Sequential: steps 1 → 2 → 3 → 4 → 6 → 6.5 → 7. Step 5 (topic-special-rules) loads on demand — only when a PR touches PP / DTensor / FSDP / c10d / stacked-PR territory, and only the relevant section of that file. Step 6.5 (deep-analysis) loads for the week's P0/P1 set after stage 6; a `deep-analyze <PR>` invocation loads it alone, with the target PR's stored stage 2-6 artifacts.
 
 ## 7. Failure Handling
 
