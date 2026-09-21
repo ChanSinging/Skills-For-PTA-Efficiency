@@ -89,6 +89,8 @@ backend-specific optimization with no generic contract change
 prototype
 ```
 
+P0 and P1 PRs flow into stage 6.5 deep analysis ([skills/deep-analysis.md](deep-analysis.md)) immediately after this stage; P2/P3 PRs never do.
+
 ---
 
 # 19. Optional Impact Score

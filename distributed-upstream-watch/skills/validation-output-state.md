@@ -579,7 +579,7 @@ What should not be synchronized?
 What must be validated on HCCL this week?
 Can a PTA developer start adaptation from the deep-analysis file alone?
 Is every torch_npu claim in a deep-analysis file backed by source actually read?
-Does every proposed test function state what it validates and why existing tests miss it?
+Does every proposed test function state what it validates and why existing tests do not cover it?
 ```
 
 A report that only summarizes PR bodies is incomplete.
