@@ -288,7 +288,7 @@ Deep dive:                     (P0/P1 PRs — compact summary: motivation, old/n
                                  duplicated here)
 Deep analysis:                 (P0/P1 PRs — link `deep_analysis/<PR>.md` (path relative to
                                  `.pta_upstream_watch/`) to the stage 6.5 deep-analysis file
-                                 ([skills/deep-analysis.md](skills/deep-analysis.md)); required
+                                 ([skills/deep-analysis.md](deep-analysis.md)); required
                                  whenever the file exists; append the non-SUCCESS status token,
                                  e.g. `deep_analysis/<PR>.md (SOURCE_ACCESS_BLOCKED)`)
 Impl↔test dependency:          (test file ↔ required semantic PR row)
