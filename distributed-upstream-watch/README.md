@@ -91,7 +91,7 @@ Claude 加载 `SKILL.md`,按序走完 8 个阶段子技能。产出入在 `.pta_
 
 | 文件 | 说明 |
 |------|------|
-| `.pta_upstream_watch/state.json` | 持久化状态:`seen_prs`、`watchlist`、基线信息、`test_file_gap` 缺失字段 |
+| `.pta_upstream_watch/state.json` | 持久化状态:`seen_prs`、`watchlist`、基线信息、`test_file_gap` 缺失字段、`torch_npu_checkout` 路径、已分析 PR 的 `deep_analysis` 状态(status / analyzed_at / depth) |
 | `.pta_upstream_watch/pr_notes/{pr_number}.md` | 单 PR 富化笔记(文件清单、正文摘录、设计笔记) |
 | `.pta_upstream_watch/deep_analysis/{pr_number}.md` | P0/P1 深度分析:实现与功能解读、torch_npu 适配方案(含"PTA 源码是否需要修改"判定行)、测试用例分析(含"是否需要新增测试函数"判定行) |
 | `.pta_upstream_watch/checkouts/torch_npu/` | 深度分析用的 torch_npu 浅克隆(`PTA_TORCH_NPU_DIR` 未设置且无历史 checkout 时一次性创建) |

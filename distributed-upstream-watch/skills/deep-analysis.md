@@ -49,7 +49,7 @@ A re-analysis overwrites the old file and records a `supersedes:` header line (�
 /distributed-upstream-watch deep-analyze <PR-number>
 ```
 
-Valid targets: a watchlist P0/P1 whose trigger event fired (baseline upgrade, dependency merged, test enabled for PrivateUse1, API stabilized), a PR whose previous analysis ended PARTIAL, or any historical merged P0/P1 named by a human. An on-demand run loads only this sub-skill plus the target PR's stored artifacts (`pr_notes/<PR>.md`, `state.json` entry, prior deep-analysis file); it does not re-run stages 1-6 — it reuses their stored verdicts.
+Valid targets: a watchlist P0/P1 whose trigger event fired (baseline upgrade, dependency merged, test enabled for PrivateUse1, API stabilized, torch_npu checkout available), a PR whose previous analysis ended PARTIAL, or any historical merged P0/P1 named by a human. An on-demand run loads only this sub-skill plus the target PR's stored artifacts (`pr_notes/<PR>.md`, `state.json` entry, prior deep-analysis file); it does not re-run stages 1-6 — it reuses their stored verdicts.
 
 ---
 
