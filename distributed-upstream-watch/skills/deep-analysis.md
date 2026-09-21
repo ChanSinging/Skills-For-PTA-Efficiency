@@ -29,7 +29,7 @@ Stage 6.5 applies ONLY to PRs classified P0 or P1 by stage 6. Never P2/P3, never
 
 ## Automatic trigger (weekly scan)
 
-Analyze every P0/P1 PR that first enters `seen_prs` in the current scan window. Do NOT re-analyze a P0/P1 PR that already has a deep-analysis file unless a §25 material-change condition holds:
+Analyze every P0/P1 PR that first enters `seen_prs` in the current scan window. Do NOT re-analyze a P0/P1 PR that already has a deep-analysis file (including a SOURCE_ACCESS_BLOCKED stub) unless a §25 material-change condition holds:
 
 ```text
 its code changed materially
@@ -217,7 +217,7 @@ Skeleton (Chinese titles shown as placeholders; anchors and labels are literal):
 - Impl<->test dependency: ...
 
 ## <Chinese> (Conclusion and Validation)
-- recommended action: (enum value from reference/pta-action-enum.md)
+- recommended action: (enum value from reference/pta-action-enum.md; normally the stage-6 pta_action — a divergent recommendation must also be stated under Open questions (§36))
 - Validation: Layer 1-4 list (report format; pta-adapt-agent consumes this line)
 - Open questions: ...
 ```
@@ -228,15 +228,17 @@ Skeleton (Chinese titles shown as placeholders; anchors and labels are literal):
 SUCCESS                <-> ANALYSIS_DEPTH: FULL
 PARTIAL(<missing>)     <-> ANALYSIS_DEPTH: LIMITED
 SOURCE_ACCESS_BLOCKED  ->  stub file only: Meta + block reason + Watch-next
-                           deferral note. NO Adaptation Plan section, NO
-                           file-level claims anywhere in the file.
+                           deferral note. The stub omits the ANALYSIS_DEPTH
+                           header line and carries NEITHER verdict line; its
+                           state depth is NONE. NO Adaptation Plan section,
+                           NO file-level claims anywhere in the file.
 ```
 
 State field depth values: `FULL` / `LIMITED` / `NONE` (blocked).
 
 ## Machine-parseable verdict lines
 
-The two verdict lines keep their label text exact and stable:
+The two verdict lines keep their label text exact and stable. A SOURCE_ACCESS_BLOCKED stub carries neither verdict line:
 
 ```text
 PTA source modification required: YES | NO | PARTIAL
@@ -251,7 +253,7 @@ The module Output H4's P0/P1 conclusion keeps its compact Deep dive label lines 
 Deep analysis: deep_analysis/<PR>.md
 ```
 
-(relative path from the report file; required whenever the file exists; append the non-SUCCESS status token when applicable, e.g. `deep_analysis/<PR>.md (SOURCE_ACCESS_BLOCKED)`). The full argumentation lives ONLY in the deep-analysis file — the report never duplicates it.
+(path relative to `.pta_upstream_watch/`; required whenever the file exists; append the non-SUCCESS status token when applicable, e.g. `deep_analysis/<PR>.md (SOURCE_ACCESS_BLOCKED)`). The full argumentation lives ONLY in the deep-analysis file — the report never duplicates it.
 
 ## State update
 
