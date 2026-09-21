@@ -38,6 +38,11 @@ Maps original sections to target sub-skill files. Check off each section as it i
 | 32 | Local State Update Rules | 1909-1937 | skills/validation-output-state.md | ☑ |
 | 33 | Failure Handling | 1938-1972 | skills/validation-output-state.md | ☑ |
 | 34 | Quality Bar | 1973-1998 | skills/validation-output-state.md | ☑ |
+| 35 | Deep Analysis Scope and Trigger | — | skills/deep-analysis.md | new (2026-09-21) |
+| 36 | Required Inputs and Source Grounding | — | skills/deep-analysis.md | new (2026-09-21) |
+| 37 | Analysis Procedure | — | skills/deep-analysis.md | new (2026-09-21) |
+| 38 | Deep Analysis Output Template | — | skills/deep-analysis.md | new (2026-09-21) |
+| 39 | Deep Analysis Failure Handling and Quality Bar | — | skills/deep-analysis.md | new (2026-09-21) |
 
 ---
 
@@ -55,3 +60,13 @@ Maps original sections to target sub-skill files. Check off each section as it i
 - Enum reference in priority-and-action.md: YES
 - Query reference in scope-and-discovery.md: YES
 - Path-to-module reference in validation-output-state.md: YES
+
+---
+
+## Verification (deep-analysis addition, 2026-09-21)
+
+- §35-§39 live in skills/deep-analysis.md: YES
+- 8 sub-skill files present: YES
+- SKILL.md under 200 lines: YES
+- No CJK characters in skill rule files (deep-analysis.md uses `<Chinese>` placeholders per the §27 convention): YES
+- §25/§27/§29/§32/§34 contracts updated in sync with §35-§39: YES
