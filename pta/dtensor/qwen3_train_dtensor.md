@@ -1,6 +1,6 @@
 # TorchTitan Qwen3-30B-A3B 分布式训练卡死问题分析总结
 
-> 已完成根因路径验证，规避补丁有效
+> DTensor RNG：FSDP2 CPU Offload 场景下随机数状态无法正确推进，导致 trunc_normal_ 拒绝采样死循环
 
 ## 结论摘要
 
