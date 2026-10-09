@@ -1,1 +1,3 @@
 __pycache__/
+.claude/
+.pta_upstream_watch/tmp_*.json
