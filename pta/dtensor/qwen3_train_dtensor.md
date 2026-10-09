@@ -149,23 +149,6 @@ PyTorch 2.12 对 `torch.nn.init.trunc_normal_()` 的算法修改，引入了与�
 
 在当前 Qwen3 模型中，输出层权重全局形状为 (151936, 2048)，约 3.11 亿个元素。2.12 的拒绝采样可能需要多轮执行，进一步放大额外开销。
 
-### 尚未完全确定的底层机制
-
-需要区分两种可能：
-
-1. DTensor 的 `normal_()`、RNG Tracker、`mask.any()` 或 `where()` 在循环内存在极端性能问题。
-2. DTensor 的分布式随机数控制或归约路径存在同步、控制流或后端兼容性问题。
-
-当前调用栈和 A/B 测试尚不能证明具体是哪一个底层操作发生了永久死锁。
-
-因此，工程上已经锁定触发根因，但底层具体缺陷仍需通过算子级打点确认。
-
-相关源码：
-
-- PyTorch #174997：`trunc_normal_` low precision fix
-- DTensor `_dispatch.py`
-- DTensor RNG Tracker
-
 ## 4. 修复方案
 
 ### 短期：使用已验证的 workaround
