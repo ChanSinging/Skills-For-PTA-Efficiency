@@ -1,14 +1,14 @@
 {
-  "last_scan_end": "2026-08-16",
-  "scan_window": "2026-08-10 ~ 2026-08-16",
+  "last_scan_end": "2026-09-13",
+  "scan_window": "2026-09-07 ~ 2026-09-13",
   "pta_branch": "Ascend/pytorch master",
-  "torch_baseline": "2.14.0.dev20260719",
-  "torch_baseline_commit_approx": "e7003ce30196 (pytorch main HEAD at 2026-07-19T22:08Z)",
-  "upstream_main_head": "644154dd707f (2026-08-18T12:33Z fetch)",
-  "current_upstream_release": "v2.13.0 (2026-07-08)",
-  "next_target_release": "2.14.0 (PTA master 已在 2.14.0.dev nightly 上)",
-  "baseline_drift_days": 30,
-  "environment_note": "GitHub merged/merged_at 字段对本环境大多返回 False/None;合入判定 = merge_commit_sha 非 null + commit 存在于 pytorch main + closed + base:main。枚举必须用 pulls list API 全量分页(state=closed&base=main&sort=updated&direction=desc);search API 不可靠(2026-08-10~08-16 窗口仅返回 86/396,漏检 78%)。扫描采用 §3.0 路径硬门(Stage A 枚举 → Stage B 拉 files → Stage C 路径过滤 → Stage D 合入验证)。open PR 与 closed-without-merge PR 一律不跟踪、不持久化 (skill v3.1 + §3.0)。2026-08-16 窗口最终口径:396 closed base:main → 路径门通过 55(合入 48 + 未合入 7)。Stage 2.5 gap check(2026-09-05 复核,双参照:test/ vs Ascend/pytorch master;torch/testing/_internal/ vs 上游基线 e7003ce30196):48 个窗口 PR 中 27 个有缺口。#187901 验证为 closed-without-merge(merge_commit_sha=null),已从 seen_prs/watchlist/pr_notes 移除。",
+  "torch_baseline": "2.15.0.dev20260902",
+  "torch_baseline_commit_approx": "244f9837804b64d2179d9277256a391cab3c7b3c (pytorch main HEAD at 2026-09-02T23:55Z)",
+  "upstream_main_head": "1d242c92b95531e0c9c4aac83a70f432cb0fd983 (2026-09-20T08:40Z fetch)",
+  "current_upstream_release": "2.14.0 (2026-09-02)",
+  "next_target_release": "2.15.0 (PTA master 已在 2.15.0.dev nightly 上)",
+  "baseline_drift_days": 18,
+  "environment_note": "GitHub merged/merged_at 字段对本环境大多返回 False/None;合入判定 = merge_commit_sha 非 null + commit 存在于 pytorch main + closed + base:main。枚举必须用 pulls list API 全量分页(state=closed&base=main&sort=updated&direction=desc);search API 不可靠。扫描采用 §3.0 路径硬门(Stage A 枚举 → Stage B 拉 files → Stage C 路径过滤 → Stage D 合入验证)。open PR 与 closed-without-merge PR 一律不跟踪、不持久化 (skill v3.1 + §3.0)。2026-09-13 窗口最终口径:334 closed base:main → 路径门通过 32(合入 24 = 窗口内 21 + 窗口外 3 留待;未合入 8 剔除)。Stage 2.5 gap check(2026-09-20 复核,双参照:test/ vs Ascend/pytorch master;torch/testing/_internal/ vs 上游基线 244f98378):21 个窗口 PR 中 12 个有缺口。基线移动:2.14.0.dev20260719 → 2.15.0.dev20260902(requirements.txt),2.14.0 已于 2026-09-02 发布。",
   "seen_prs": {
     "193023": {
       "state": "merged",
@@ -435,24 +435,245 @@
       "pta_action": "MONITOR_UPSTREAM",
       "first_seen": "2026-08-14",
       "deferred_note": "closed 2026-08-05, pre-window; 待未来周报呈现"
+    },
+    "196651": {
+      "state": "merged",
+      "priority": "P1",
+      "pta_action": "FOLLOW_IMPLEMENTATION_AND_TEST_TOGETHER",
+      "first_seen": "2026-09-13",
+      "test_file_gap": [
+        "test/distributed/test_c10d_common.py"
+      ]
+    },
+    "196287": {
+      "state": "merged",
+      "priority": "P1",
+      "pta_action": "FOLLOW_IMPLEMENTATION_AND_TEST_TOGETHER",
+      "first_seen": "2026-09-13",
+      "test_file_gap": [
+        "test/distributed/checkpoint/test_grad_dtype.py",
+        "test/distributed/checkpoint/test_metadata_warning.py",
+        "test/distributed/checkpoint/test_optimizer_flattened_missing_state.py",
+        "test/distributed/checkpoint/test_optimizer_frozen_state.py",
+        "test/distributed/checkpoint/test_optimizer_partial_state.py",
+        "test/distributed/checkpoint/test_optimizer_stateless.py",
+        "test/distributed/fsdp/test_utils.py",
+        "test/optim/test_adafactor_mixed_dtype.py",
+        "test/optim/test_constant_lr_edge_cases.py",
+        "test/optim/test_linear_lr_edge_cases.py",
+        "test/optim/test_optimizer_state_isolation.py",
+        "test/optim/test_scheduler_nested_composite.py",
+        "test/optim/test_scheduler_nested_composite_state.py",
+        "test/test_multiheadattention_fully_masked_grad.py",
+        "test/test_take_along_dim_oob.py"
+      ]
+    },
+    "193224": {
+      "state": "merged",
+      "priority": "P1",
+      "pta_action": "FOLLOW_IMPLEMENTATION_AND_TEST_TOGETHER",
+      "first_seen": "2026-09-13"
+    },
+    "195616": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "MONITOR_UPSTREAM",
+      "first_seen": "2026-09-13",
+      "test_file_gap": [
+        "test/distributed/test_aten_comm_compute_reordering.py",
+        "test/distributed/test_overlap_bucketing_unit.py"
+      ]
+    },
+    "196225": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "MONITOR_UPSTREAM",
+      "first_seen": "2026-09-13"
+    },
+    "196187": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "MONITOR_UPSTREAM",
+      "first_seen": "2026-09-13",
+      "test_file_gap": [
+        "test/cpp/c10d/ProcessGroupNCCLErrorsTest.cpp"
+      ]
+    },
+    "180742": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "MONITOR_UPSTREAM",
+      "first_seen": "2026-09-13",
+      "test_file_gap": [
+        "test/cpp_extensions/open_registration_extension/torch_openreg/tests/test_autograd.py"
+      ]
+    },
+    "196786": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "MONITOR_UPSTREAM",
+      "first_seen": "2026-09-13",
+      "test_file_gap": [
+        "test/distributed/test_multi_threaded_pg.py"
+      ]
+    },
+    "186940": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "BACKPORT_CANDIDATE",
+      "first_seen": "2026-09-13"
+    },
+    "196348": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "BACKPORT_CANDIDATE",
+      "first_seen": "2026-09-13",
+      "test_file_gap": [
+        "test/distributed/_composable/fsdp/test_fully_shard_comm.py"
+      ]
+    },
+    "194895": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "BACKPORT_CANDIDATE",
+      "first_seen": "2026-09-13",
+      "test_file_gap": [
+        "test/distributed/fsdp/test_utils.py"
+      ]
+    },
+    "191532": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "BACKPORT_CANDIDATE",
+      "first_seen": "2026-09-13",
+      "test_file_gap": [
+        "test/distributed/elastic/rendezvous/etcd_server_test.py"
+      ]
+    },
+    "183039": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "MONITOR_UPSTREAM",
+      "first_seen": "2026-09-13",
+      "test_file_gap": [
+        "test/distributed/test_serialization.py"
+      ]
+    },
+    "196003": {
+      "state": "merged",
+      "priority": "P3",
+      "pta_action": "NO_ACTION",
+      "first_seen": "2026-09-13"
+    },
+    "194279": {
+      "state": "merged",
+      "priority": "P3",
+      "pta_action": "NO_ACTION",
+      "first_seen": "2026-09-13"
+    },
+    "196159": {
+      "state": "merged",
+      "priority": "P3",
+      "pta_action": "NO_ACTION",
+      "first_seen": "2026-09-13"
+    },
+    "196097": {
+      "state": "merged",
+      "priority": "P3",
+      "pta_action": "NO_ACTION",
+      "first_seen": "2026-09-13"
+    },
+    "196563": {
+      "state": "merged",
+      "priority": "P3",
+      "pta_action": "NO_ACTION",
+      "first_seen": "2026-09-13"
+    },
+    "189623": {
+      "state": "merged",
+      "priority": "P3",
+      "pta_action": "NO_ACTION",
+      "first_seen": "2026-09-13"
+    },
+    "196409": {
+      "state": "merged",
+      "priority": "P3",
+      "pta_action": "NO_ACTION",
+      "first_seen": "2026-09-13",
+      "test_file_gap": [
+        "test/distributed/_composable/fsdp/test_fully_shard_comm.py",
+        "test/distributed/test_c10d_cuda_graphs.py",
+        "test/distributed/test_symmetric_memory.py"
+      ]
+    },
+    "194077": {
+      "state": "merged",
+      "priority": "P3",
+      "pta_action": "NO_ACTION",
+      "first_seen": "2026-09-13",
+      "test_file_gap": [
+        "test/distributed/tensor/debug/test_debug_mode.py"
+      ]
+    },
+    "175316": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "MONITOR_UPSTREAM",
+      "first_seen": "2026-09-13",
+      "deferred_note": "closed 2026-06-08, pre-window; 留待未来周报呈现"
+    },
+    "192530": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "MONITOR_UPSTREAM",
+      "first_seen": "2026-09-13",
+      "deferred_note": "closed 2026-08-08, pre-window; 留待未来周报呈现"
+    },
+    "177037": {
+      "state": "merged",
+      "priority": "P2",
+      "pta_action": "MONITOR_UPSTREAM",
+      "first_seen": "2026-09-13",
+      "deferred_note": "closed 2026-07-08, pre-window; 留待未来周报呈现"
     }
   },
   "watchlist": [
-    "193023",
-    "189863",
-    "193347",
-    "189975",
+    "180742",
+    "183037",
+    "183039",
+    "186940",
+    "189623",
     "189682",
+    "189863",
+    "189975",
+    "190672",
+    "191326",
+    "191464",
+    "191532",
     "191719",
     "191728",
-    "191326",
-    "183037",
-    "193221",
-    "193115",
-    "190672",
-    "192619",
     "192292",
-    "191464",
-    "192342"
+    "192342",
+    "192619",
+    "193023",
+    "193115",
+    "193221",
+    "193224",
+    "193347",
+    "194077",
+    "194279",
+    "194895",
+    "195616",
+    "196003",
+    "196097",
+    "196159",
+    "196187",
+    "196225",
+    "196287",
+    "196348",
+    "196409",
+    "196563",
+    "196651",
+    "196786"
   ]
 }
