@@ -31,6 +31,8 @@ Used by the PR change classification step (see `skills/validation-output-state.m
 | both present | both |
 | `docs/`, `.pyi`, or build files only (no logic, no tests) | interface-declaration/docs only |
 
+Scope note: test-only, docs-only, and non-CUDA-backend-only PRs are scope-excluded by the watch skill's §3.0.1 and never reach this table. The `docs/... only` row is effectively reachable only through `.pyi` / build-file-only PRs; a `.py` docstring-only change classifies as native code by path.
+
 ## Note
 
 Classification marks what the PR changed, NOT PTA relevance. CUDA/NCCL-specific implementation files marked "native code" (e.g. symm_mem `CUDASymmetricMemory*.cu`, ProcessGroupNCCL internals) are still observe-only for PTA — apply the four-question check in `skills/topic-special-rules.md` c10d section before deciding whether HCCL must follow.

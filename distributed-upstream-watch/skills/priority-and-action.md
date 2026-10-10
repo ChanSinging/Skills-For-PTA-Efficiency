@@ -82,10 +82,9 @@ low-risk test refactor
 Examples:
 
 ```text
-docs
 formatting
 non-functional cleanup
-backend-specific optimization with no generic contract change
+CUDA/NCCL-specific optimization with no generic contract change
 prototype
 ```
 
