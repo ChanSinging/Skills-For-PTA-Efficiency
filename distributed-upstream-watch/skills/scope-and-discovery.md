@@ -164,7 +164,7 @@ aten/src/ATen/mps/          aten/src/ATen/native/mps/
 aten/src/ATen/native/mtia/  torch/csrc/{xpu,mps,mtia}/
 c10/{hip,xpu}/              torch/utils/hipify/
 torch/csrc/distributed/c10d/ProcessGroupXCCL*
-filename tokens: _xpu / _mps / _mtia / _rocm (match exact path segments or name tokens; hipify-like near-misses must not match)
+filename tokens: _xpu / _mps / _mtia / _rocm / _hip (match exact path segments or name tokens; hipify-like near-misses must not match)
 ```
 
 E2 label hints (case-insensitive substring match; evidence for the AI judgment, never the sole basis):
@@ -196,7 +196,7 @@ Consequence: a scope-excluded PR is not tracked, not analyzed, and never enters 
 - closed-without-merge PRs (`merge_commit_sha` is null on GitHub API, or the merge commit does not exist in pytorch main) — excluded from report, state.json, and pr_notes
 - non-distributed PRs that merely mention distributed keywords in title/body/labels (e.g. a dynamo PR labeled `module: tests/distributed` because it affects distributed test tracing) — excluded per §3.0 hard gate
 - test-only PRs — every changed file under `test/` or `torch/testing/_internal/` (§3.0.1 E1)
-- non-CUDA-backend-only PRs — every changed file ROCm/HIP, XPU, MPS, MTIA, or HPU exclusive (§3.0.1 E2)
+- non-CUDA-backend-only PRs — every changed file is backend-exclusive (ROCm/HIP, XPU, MPS, MTIA, or HPU) (§3.0.1 E2)
 - docs-only PRs — every changed file under `docs/` or ending in `.md` / `.rst` (§3.0.1 E3)
 
 Release branch information is background reference for the version-drift / alignment window only, never a tracking or statistics target.
@@ -388,7 +388,7 @@ Statistics criterion: all distributed-related PRs with merged date within the sc
 
 Track merged PRs only. Do not collect, analyze, or report open PRs — no priority exception, no "high-value open PR" carve-out. The weekly scan covers an open PR when it merges.
 
-## 5.1 Search procedure (path-gate, mandatory)
+## 5.1 Search procedure (hard gate, mandatory)
 
 GitHub's issues/PRs search API does **not** support the `path:` qualifier (it only works on the code-search endpoint). Therefore the scan MUST proceed in three stages — keyword/label search is a discovery hint only, never a membership criterion:
 
@@ -401,7 +401,7 @@ Stage A — Enumerate
 
 Stage B — Fetch files
   For every PR from Stage A, GET /repos/pytorch/pytorch/pulls/{num}/files (paginated).
-  This is the expensive step (~N API calls) but the only way to apply a path gate.
+  This is the expensive step (~N API calls) but the only way to apply the §3.0 hard gate.
 
 Stage C — Apply hard gate (§3.0: membership ∧ scope)
   Keep a PR iff BOTH hold:
@@ -418,12 +418,12 @@ Stage C — Apply hard gate (§3.0: membership ∧ scope)
   record scope-excluded members in the report funnel + Misc context list, then discard them.
 
 Stage D — Verify merge
-  For each path-gate-passed PR, verify merge_commit_sha is non-null AND the commit
+  For each hard-gate-passed PR, verify merge_commit_sha is non-null AND the commit
   exists in pytorch main (GET /repos/pytorch/pytorch/commits/{sha}).
   Exclude closed-without-merge PRs from the report and state.json.
 ```
 
-Labels (`module: tests/distributed`, `oncall: distributed`) and title/body keywords are **discovery hints only** — they may justify a closer look at a PR that passed Stage A, but they NEVER override the Stage C path gate. A PR whose files all live outside the §3.0 prefixes is not a distributed PR, even if labeled `module: tests/distributed`.
+Labels (`module: tests/distributed`, `oncall: distributed`) and title/body keywords are **discovery hints only** — they may justify a closer look at a PR that passed Stage A, but they NEVER override the Stage C hard gate (membership ∧ scope). A PR whose files all live outside the §3.0 prefixes is not a distributed PR, even if labeled `module: tests/distributed`.
 
 Membership in this week's statistics is decided by the `closed:` date (Stage A) plus the Stage C hard gate (membership ∧ scope exclusion) plus merge verification (Stage D).
 
