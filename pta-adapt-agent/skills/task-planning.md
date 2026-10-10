@@ -56,6 +56,7 @@ The item's own wording is a tiebreaker for the action when `seen_prs` is missing
 ### 2.4 Exclusions — never become tasks
 
 - Unmerged PRs (`merge_commit_sha` null / closed-without-merge, e.g. `#191476`, `#182233`): per the Final Weekly Actions do-not-sync block they are not reported and not persisted; the scanner will pick them up if they ever merge. No row.
+- Scope-excluded PRs (test-only / non-CUDA-backend-only / docs-only per the watch skill's §3.0.1) never become tasks — not even when a Final Weekly Actions legacy carry-over (Section 2.3) references them. Skip the row and record a skip note in the plan header (e.g. `skipped #<pr>: scope-excluded (§3.0.1)`).
 - Final Weekly Actions do-not-sync-block "carry forward, do not re-analyze" PRs that were already analyzed last week: they appear in this week's report only for context; create a row only if Final Weekly Actions explicitly re-commands an action on them (e.g. "re-run the four test paths").
 - Final Weekly Actions "Watch next" triggers that are not PRs (baseline-upgrade event, RC branch cut date, etc.): not task rows. The baseline-upgrade trigger is handled by the baseline row (Section 4); other triggers become notes in the plan's header.
 
@@ -166,5 +167,6 @@ Self-check checklist — every item must hold before the plan is accepted:
 6. Baseline row present iff the baseline changed; gated rows carry the "await baseline upgrade" note otherwise.
 7. Table has exactly the seven columns: id / pr / action / task_type / priority / branch / status.
 8. Every held row (Section 2.6) carries gap evidence (the Final Weekly Actions `PTA_MASTER_TEST_GAP` token or `seen_prs.test_file_gap`); no gap-marked execution row sits in the execution queue; no held row was released without recorded human approval.
+9. No scope-excluded PR (test-only / non-CUDA-backend-only / docs-only, watch §3.0.1) has a task row — including legacy carry-overs referenced by Final Weekly Actions; each skip is recorded as a skip note in the plan header.
 
 If any check fails, fix the plan (or escalate per Section 1). Only a passing plan proceeds to S3.
