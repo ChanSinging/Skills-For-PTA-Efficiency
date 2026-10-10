@@ -49,7 +49,7 @@ Final Weekly Actions routinely carries forward last week's actions (e.g. "#19302
 
 1. If the PR appears in upstream `state.json` `seen_prs`, use its `pta_action` + `priority` (first recorded week) as the action/priority.
 2. Otherwise look it up in the previous week's report (PR Change Classification or Final Weekly Actions of `report_<prev>.md`).
-3. If it is in neither, mark `UNRESOLVED` and escalate to the orchestrator.
+3. If it is in neither, mark `UNRESOLVED` and escalate to the orchestrator — except scope-excluded PRs (Section 2.4), which are skipped with a plan-header note.
 
 The item's own wording is a tiebreaker for the action when `seen_prs` is missing (e.g. wording like "compile-time adaptation" → `PTA_ADAPTATION_REQUIRED` → `ADAPT`).
 
@@ -132,6 +132,8 @@ Header block (3 lines):
 > baseline: <tag> @ <commit> — <CHANGED|UNCHANGED> vs previous week
 > baseline upgrade task: <T-0NN or none>
 ```
+
+Additional `>` note lines may follow the 3-line block (e.g. non-PR Watch-next trigger notes, `skipped #<pr>: scope-excluded (§3.0.1)` lines — both per Section 2.4).
 
 Then the task-plan table with EXACTLY these columns:
 
