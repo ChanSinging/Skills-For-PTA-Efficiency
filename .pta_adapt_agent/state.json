@@ -676,13 +676,492 @@
      "notes": "FWA do-not-sync item 3: test_ce_colls.py profiler with_modules deprecation adaptation | gap (informational): test/distributed/test_ce_colls.py; not in S4"
     }
    ]
+  },
+  "2026-09-27": {
+   "input_report": ".pta_upstream_watch/2026-9-21~2026-9-27/",
+   "tasks": [
+    {
+     "id": "T-051",
+     "pr": 196077,
+     "action": "TEST_ENABLEMENT_REQUIRED",
+     "task_type": "TEST_ENABLE",
+     "priority": "P1",
+     "branch": "adapt/2026-W40/196077_P1",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "Per-PR deep-dive (#196077): NPU code adaptation not required (device-agnostic Python autograd registration); verification only. Gated: the upstream fix (autograd identity registration for _c10d_functional::wait_tensors) is absent from the installed baseline (torch 2.14.1 has no such registration - verified) - run 2-card HCCL funcol tests + replicate upstream test_all_reduce_coalesced_compile (sum/avg, plus min/max) asserting backward grad == world_size x expected after a 2.15 baseline upgrade; await baseline upgrade"
+    },
+    {
+     "id": "T-052",
+     "pr": 196350,
+     "action": "PTA_ADAPTATION_REQUIRED",
+     "task_type": "ADAPT",
+     "priority": "P1",
+     "branch": "adapt/2026-W40/196350_P1",
+     "status": "done",
+     "attempts": 2,
+     "max_attempts": 3,
+     "result": {
+      "task": "T-196350",
+      "pr": 196350,
+      "branch": "adapt/2026-W40/196350_P1",
+      "action": "ADAPT",
+      "priority": "P1",
+      "status": "done",
+      "build": "ok",
+      "tests": {
+       "tests": [
+        {
+         "name": "test_alloc",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSymmetricMemoryTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_alloc_free",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSymmetricMemoryTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_get_buffer",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSymmetricMemoryTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_get_buffer_alias",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSymmetricMemoryTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_get_buffer_allocation_lifetime",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSymmetricMemoryTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_shmem_copy",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSymmetricMemoryTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_shmem_get",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSymmetricMemoryTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_shmem_matmul",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSymmetricMemoryTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_shmem_matmul1",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSymmetricMemoryTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_shmem_put",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSymmetricMemoryTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_rendezvous_after_strict_subgroup",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSubgroupRendezvousTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_rendezvous_on_overlapping_subgroups",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSubgroupRendezvousTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        }
+       ],
+       "summary": {
+        "pass": 0,
+        "fail": 0,
+        "skip": 12,
+        "error": 0
+       },
+       "timeout": false,
+       "resource_blocked": false,
+       "junit": "/home/cxy/pta/Skills-For-PTA-Efficiency/.pta_adapt_agent/workdirs/196350/junit/junit_results.xml",
+       "crash": false,
+       "pytest_rc": 0
+      },
+      "attempts": 2,
+      "notes": "",
+      "validation": [
+       "Layer 4 (NPU/HCCL): test/distributed/shmem/test_shmem.py\nResult: skip (12 skipped / 0 pass / 0 fail / 0 error)\nClassification: N/A (skip is not a failure)"
+      ]
+     },
+     "notes": "Per-PR deep-dive (#196350): NPUStoreExchange process-level unlocked seq_id_ (NPUSymmetricMemoryUtils.hpp:58) shared by two static instances (NPUSHMEMSymmetricMemory.cpp:14 / NPUSHMEMExtension.cpp:15) reproduces upstream #196082 subgroup-rendezvous hang on NPU; fix = per-group store-address-keyed counter + mutex + expired-entry cleanup, mirroring CUDASymmetricMemoryUtils.hpp next_seq_id(store). Verify: multi-card NPU strict-subgroup-then-world NPUSHMEM rendezvous scenario (upstream added test_rendezvous_after_strict_subgroup / overlapping_subgroups / after_group_name_recycled).\nAttempt 1 (2026-10-14): build failed — compile errors in files the patch does not touch (NestedTensorRegister.cpp: 'op_api::to_padded_tensor' is not a member of op_api; torch_npu/csrc/inductor/dvm pybind: GatherLoad marked override but does not override, 'GatherMode' does not name a type). Root cause: fork submodule worktrees (dvm/dvm, op-plugin, torchair/torchair) were at verify_2.14_version-era gitlinks while baseline-ref 5973106ffc pins newer ones (the fork build must use the baseline-ref's submodule commits; master @5973106ffc, which produced the baseline build, sits on exactly those). Repaired by checking the three submodules to the baseline-ref gitlinks (commits already local; op-plugin local edits stashed for handoff restore — see logs/submodule_sync_2026-09-27.md). Attempt consumed (build-phase compile error, failure-and-gate 3.1/5). Re-running the unchanged patch as attempt 2.\nAttempt 2 (2026-10-14): done-pass — build ok (0 compile errors; NPUSHMEMSymmetricMemory.cpp.o compiled into the wheel; installed torch_npu 2.14.1+git5973106); run_tests 12 tests: 0 fail / 0 error / 12 skip ('CANN SHMEM is not available' — libshmem.so absent on this host; layer-gating gap, not a failure). New NPUSHMEMSubgroupRendezvousTest (2 tests) collected + 10 existing tests. Compensating evidence (workdirs/196350/cxx_harness/run_2026-10-14.log): pristine header deadlocks strict-subgroup & overlapping-subgroup scenarios (key mismatch), patched passes all; repeat scenario passes on both (no regression). Gap: upstream group_name_recycled scenario not covered; real NPU/SHMEM path unexercised here. Committed c020e1cd88 on adapt/2026-W40/196350_P1."
+    },
+    {
+     "id": "T-053",
+     "pr": 196460,
+     "action": "PTA_ADAPTATION_REQUIRED",
+     "task_type": "ADAPT",
+     "priority": "P1",
+     "branch": "adapt/2026-W40/196460_P1",
+     "status": "done",
+     "attempts": 2,
+     "max_attempts": 3,
+     "result": {
+      "task": "T-196460",
+      "pr": 196460,
+      "branch": "adapt/2026-W40/196460_P1",
+      "action": "ADAPT",
+      "priority": "P1",
+      "status": "done",
+      "build": "ok",
+      "tests": {
+       "tests": [
+        {
+         "name": "test_legacy_baseline_binds_param_group_method",
+         "class": "test.distributed.fsdp2.test_fsdp_enhance_patch_dual_compat.TestFsdpEnhancePatchDualCompat",
+         "status": "pass",
+         "duration": 0.009,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_modern_baseline_binds_comm_context_releases",
+         "class": "test.distributed.fsdp2.test_fsdp_enhance_patch_dual_compat.TestFsdpEnhancePatchDualCompat",
+         "status": "pass",
+         "duration": 0.005,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_unsupported_baseline_raises",
+         "class": "test.distributed.fsdp2.test_fsdp_enhance_patch_dual_compat.TestFsdpEnhancePatchDualCompat",
+         "status": "pass",
+         "duration": 0.004,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_npu_fully_shard_mem_cache_two_iterations",
+         "class": "test.distributed.fsdp2.test_fsdp_enhance_patch_dual_compat.TestFsdpEnhancePatchRuntime",
+         "status": "pass",
+         "duration": 14.727,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_share_comm_context",
+         "class": "test.distributed._composable.fsdp.test_fully_shard_training.TestFullyShardShareCommContext",
+         "status": "pass",
+         "duration": 14.726,
+         "stderr_tail": ""
+        }
+       ],
+       "summary": {
+        "pass": 5,
+        "fail": 0,
+        "skip": 0,
+        "error": 0
+       },
+       "timeout": false,
+       "resource_blocked": false,
+       "junit": "/home/cxy/pta/Skills-For-PTA-Efficiency/.pta_adapt_agent/workdirs/196460/junit/junit_results.xml",
+       "crash": false,
+       "pytest_rc": 0
+      },
+      "attempts": 2,
+      "notes": "",
+      "validation": [
+       "Layer 1 (Python/Mock): test/distributed/fsdp2/test_fsdp_enhance_patch_dual_compat.py (TestFsdpEnhancePatchDualCompat)\nResult: pass (3 pass / 0 fail / 0 skip / 0 error)\nClassification: N/A",
+       "Layer 4 (NPU/HCCL): test/distributed/fsdp2/test_fsdp_enhance_patch_dual_compat.py (TestFsdpEnhancePatchRuntime) + test/distributed/_composable/fsdp/test_fully_shard_training.py (TestFullyShardShareCommContext)\nResult: pass (2 pass / 0 fail / 0 skip / 0 error)\nClassification: N/A"
+      ]
+     },
+     "notes": "Per-PR deep-dive (#196460): torch_npu/distributed/fsdp/_add_fsdp_patch.py:89,:201-204 binds FSDPParamGroup._wait_all_gather_streams_on_event, deleted upstream (moved to FSDPCommContext.* methods + class-level all_gather_state) - AttributeError after merge; dual-compatible rebinding needed plus the release-boundary call sites (:201/:218/:228/:229). Verify: 2-card NPU test/distributed/_composable/fsdp/test_fully_shard_training.py (test_multi_forward_module, reset_iter_state / deferred all_gather_state release). Attempt 1 (consumed, build ok): adaptation itself validated - 4/4 patch-related tests passed (3 structural selection tests + 2-rank NPU runtime mem-cache 2-iteration smoke), but prescribed validation file test/distributed/_composable/fsdp/test_fully_shard_training.py failed with 'TypeError: foreach_all_gather() takes 7 positional arguments but 8 were given' (full text only in junit XML; result.json stderr_tail truncates at 2000 chars). Root cause: test drift - the test's own patch_foreach_all_gather/patch_foreach_reduce wrappers carry the newer-torch trailing module_fqn parameter (8th/16th) while baseline torch 2.14.1 has 7/15-param signatures; independent of the T-053 patch (raised before any npu-patch logic). Classification spec 3.4 TESTCASE_TOO_NEW_FOR_BASELINE -> option (a) fix test to baseline semantic: dropped module_fqn from both wrapper signatures and from the forwarded calls (added short comments). Fix folded into regenerated patch.diff (workdirs/196460/patch.diff, 3 files, attempt-1 patch preserved as patch_attempt1.diff); single-test verification passed 1/1 (22.8s). Re-running as attempt 2 with the same --tests list. Attempt 2 (done-pass): same patch + drift fix; build ok, 5/5 pass (3 structural + 2-rank NPU mem-cache smoke 14.7s + test_share_comm_context 14.7s), 0 fail/skip/error, crash false, pytest_rc 0. Committed on adapt/2026-W40/196460_P1: d4b14e72da (adaptation + new dual-compat test, 2 files +225/-6) and 54e1a69f53 (drift fix, 1 file +5/-4). Attempt-1 patch preserved as patch_attempt1.diff; attempt-1 result/junit preserved as result_attempt1.json / junit_results_attempt1.xml. Gaps: the 2.15 FSDPCommContext release branches are covered by stand-in structural tests only (no 2.15 baseline yet); real NPU path exercised via torch<=2.14 binding."
+    },
+    {
+     "id": "T-054",
+     "pr": 197568,
+     "action": "PTA_ADAPTATION_REQUIRED",
+     "task_type": "ADAPT",
+     "priority": "P1",
+     "branch": "adapt/2026-W40/197568_P1",
+     "status": "done",
+     "attempts": 1,
+     "max_attempts": 3,
+     "result": {
+      "task": "T-197568",
+      "pr": 197568,
+      "branch": "adapt/2026-W40/197568_P1",
+      "action": "ADAPT",
+      "priority": "P1",
+      "status": "done",
+      "build": "ok",
+      "tests": {
+       "tests": [
+        {
+         "name": "test_01_two_sides",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.002,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_02_registration_order_wins",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_03_version_sides_are_complementary",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_04_threshold_mismatch",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_05_duplicate_direction",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_06_more_than_two_sides",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_07_threshold_expired",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_08_judgement_hit",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_09_judgement_overlap",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_10_mixing_forms",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_11_resolve_without_hit",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_12_apply_without_hit",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_13_apply_calls_the_function",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_14_two_class_thunk_is_returned",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_15_one_class_thunk_is_called",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_16_same_key_different_module",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_17_threshold_type",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_18_bad_key_or_condition_count",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_19_decorator_returns_function",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_20_unknown_key",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_21_side_condition_is_required",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_declared_names_exist",
+         "class": "test.test_compat_registry.CompatModuleExportsTest",
+         "status": "pass",
+         "duration": 0.002,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_group_all_reduce_reliability",
+         "class": "test.distributed.test_hccl_group.TestHcclGroupStartEnd",
+         "status": "pass",
+         "duration": 15.239,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_group_p2p_reliability",
+         "class": "test.distributed.test_hccl_group.TestHcclGroupStartEnd",
+         "status": "pass",
+         "duration": 15.026,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_legacy_baseline_calls_split_source_with_parent_group_only",
+         "class": "test.distributed.test_split_source_dual_compat.TestSplitSourceDualCompat",
+         "status": "pass",
+         "duration": 0.005,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_new_baseline_passes_requested_backend",
+         "class": "test.distributed.test_split_source_dual_compat.TestSplitSourceDualCompat",
+         "status": "pass",
+         "duration": 0.005,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_split_source_probe_detects_requested_backend",
+         "class": "test.distributed.test_split_source_dual_compat.TestSplitSourceDualCompat",
+         "status": "pass",
+         "duration": 0.004,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_split_source_with_eager_device_binding",
+         "class": "test.distributed.test_split_source_dual_compat.TestSplitSourceRuntime",
+         "status": "pass",
+         "duration": 14.819,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_subgroup_creation_without_eager_init",
+         "class": "test.distributed.test_split_source_dual_compat.TestSplitSourceRuntime",
+         "status": "pass",
+         "duration": 15.738,
+         "stderr_tail": ""
+        }
+       ],
+       "summary": {
+        "pass": 29,
+        "fail": 0,
+        "skip": 0,
+        "error": 0
+       },
+       "timeout": false,
+       "resource_blocked": false,
+       "junit": "/home/cxy/pta/Skills-For-PTA-Efficiency/.pta_adapt_agent/workdirs/197568/junit/junit_results.xml",
+       "crash": false,
+       "pytest_rc": 0
+      },
+      "attempts": 1,
+      "notes": "",
+      "validation": [
+       "Layer 1 (Python/Mock): test/distributed/test_split_source_dual_compat.py (TestSplitSourceDualCompat) + test/test_compat_registry.py\nResult: pass (3 + 22 pass / 0 fail / 0 skip / 0 error)\nClassification: N/A",
+       "Layer 4 (NPU/HCCL): test/distributed/test_split_source_dual_compat.py (TestSplitSourceRuntime) + test/distributed/test_hccl_group.py\nResult: pass (2 + 2 pass / 0 fail / 0 skip / 0 error)\nClassification: N/A"
+      ]
+     },
+     "notes": "Per-PR deep-dive (#197568): torch_npu/_compat/distributed.py imports _get_split_source inside _new_process_group_helper_local and calls it single-argument at the split-source selection (baseline file :310). pytorch#197568 (2.15) makes requested_backend a required second argument and only returns a split source when the parent group's backend on the bound device matches the request; the copied helper would then raise TypeError when it is active. Note the copy is INERT on the installed baseline (_UPSTREAM_PG_HELPER_OK judgement is True on 2.14.1), so the fix is forward-compat: probe the installed signature ('requested_backend' in inspect.signature(_get_split_source).parameters -> module flag _UPSTREAM_SPLIT_SOURCE_REQUIRES_BACKEND) and pass `backend` through when set, otherwise keep the single-arg call for the pre-2.15 baseline. Deviation from the KB doc's line numbers (:179/:262/:278) - real file has :227 import / :310 call; doc text otherwise matches. Validation: new test/distributed/test_split_source_dual_compat.py = structural dispatch tests on both arities against the raw copied helper with c10d stand-ins (non-member path -> perform_nocolor_split(bound_device_id) recorded) + signature-probe tests + 2-rank NPU runtime (hccl/gloo subgroup matrix, non-member rank of a 1-rank group, eager device_id re-init, split-source probe). Prescribed: test/test_compat_registry.py + test/distributed/test_hccl_group.py. Pre-run dev evidence (installed baseline wheel): structural plumbing pass; runtime 2/2 pass (23.1s/15.8s); 24/24 prescribed tests pass; empirical probe with eager device binding: ProcessGroupHCCL.supports_splitting=False -> _get_split_source(pg) is None => the HCCL split path is inert on NPU before and after the guard (no behavior change), the fix removes the 2.15 arity TypeError; process-group split semantics for HCCL cannot be exercised for real. Patch: workdirs/197568/patch.diff (2 files; compat-only draft preserved as patch_draft_compat_only.diff).\nAttempt 1 (2026-10-14): done-pass first try — build ok, 29/29 pass (22 test_compat_registry + 3 structural dispatch + 2 NPU runtime + 2 test_hccl_group), 0 fail/skip/error, crash false, pytest_rc 0; branch adapt/2026-W40/197568_P1 committed 8f47c5d61f (2 files +243/-1). Gap: no 2.15 torch on this host to exercise the requested_backend branch against real torch; the HCCL split path is inert on the baseline (ProcessGroupHCCL.supports_splitting=False -> _get_split_source returns None), so real process-group split semantics for HCCL cannot be exercised."
+    },
+    {
+     "id": "T-055",
+     "pr": 198250,
+     "action": "TEST_ENABLEMENT_REQUIRED",
+     "task_type": "TEST_ENABLE",
+     "priority": "P1",
+     "branch": "adapt/2026-W40/198250_P1",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "Per-PR deep-dive (#198250): NPU code adaptation not required (upstream device-agnostic BLOCK_SIZE passthrough; torch_npu re-exports the module). Gated: fix absent from installed baseline (_DEFAULT_SPARSE_BLOCK_SIZE still hardcoded at 2.14.1 - verified) - after a 2.15 baseline upgrade run NPU HCCL CP attention tests (test/distributed/tensor/test_context_parallel_attention.py) + replicate upstream test_cp_flex_attention_preserves_block_size (BLOCK_SIZE=(256,128)); also evaluate torch_npu flex_attention custom-BLOCK_SIZE support. await baseline upgrade"
+    }
+   ]
   }
  },
  "baseline": {
   "status": "BASELINE_READY",
-  "tag": "2.14.0.dev20260719",
-  "commit": "e7003ce30196",
-  "last_built_at": "2026-09-07T02:41:00Z"
+  "tag": "2.14.1",
+  "commit": "5973106ffc90",
+  "last_built_at": "2026-10-12T06:49:48Z",
+  "provenance": "human-provisioned 2026-10-12 (baseline changes are human-provisioned on this machine; agent build not applicable - build_cmd.sh PTA_TORCH_FORK_DIR=\"\"): torch 2.14.1+cpu wheel in conda env torch214 + torch_npu 2.14.1+git5973106 built from torch_npu repo commit 5973106ffc90 (= /home/cxy/pta/master HEAD 2026-10-12T14:49:48+08:00). S3 verified env_check 2026-10-14: 8 NPU cards, imports clean, no tag row in the per-PR-deep-dive input (report_baseline_tag null; deviation approved at plan review)."
  },
  "known_issues": {},
  "failure_memory": [
@@ -714,6 +1193,16 @@
    "pr": 193023,
    "pattern": "Communication_Error_Bind_IP_Port(EI0020): port 16666 have already been bound / hcclCommInitRootInfoConfig error code 7 - symptom: 2-rank mp-spawn HCCL tests hang indefinitely (children exit instantly, parent blocked forever on c2p.get() with no timeout)",
    "solution": "resource class (shared host): the co-tenant container's 8-rank job holds the default HCCL NPU-socket port 16666 on the device NICs. Remedy (the error message's own): export HCCL_NPU_SOCKET_PORT_RANGE=16667-16766 - persisted in $PTA_AGENT_ROOT/build_cmd.sh; verified a 2-rank all_reduce coexists with the co-tenant job. Attempt rolled back (failure-and-gate 4.2)."
+  },
+  {
+   "pr": 196350,
+   "pattern": "build==failed with compile errors in files the patch does not touch after checking out a baseline-ref from the master mirror into the fork (e.g. 'op_api::to_padded_tensor is not a member of op_api' in torch_npu/csrc/aten/*Register.cpp; 'dvm::TorchKernelPy::GatherLoad marked override, but does not override'; 'GatherMode does not name a type'): fork submodule worktrees still at the previous branch's gitlinks (verify_2.14_version era) while the baseline-ref pins newer ones",
+   "solution": "work-unit baseline materialization: git -C <sub> checkout <sha> the mismatched submodules (third_party/dvm/dvm, third_party/op-plugin, third_party/torchair/torchair) to the baseline-ref gitlinks; the commits are present locally (no network needed); if checkout refuses due to local edits, stash them and restore at handoff. Build-phase compile error per spec 3.1 — the attempt IS consumed; re-run the unchanged unit after the sync"
+  },
+  {
+   "pr": 196460,
+   "pattern": "prescribed validation test (imported from a newer torch) fails on the baseline with 'TypeError: <fn>() takes N positional arguments but N+1 were given' inside the test's own monkey-patch wrappers: the wrappers were written for a newer torch API (e.g. trailing module_fqn param on foreach_all_gather/foreach_reduce) while baseline torch 2.14.1 has fewer params; the failure is test drift, raised before any torch_npu patch logic runs",
+   "solution": "spec 3.4 TESTCASE_TOO_NEW_FOR_BASELINE -> option (a): edit the test's wrappers to the baseline semantic (drop the newer-API params from both the signature and the forwarded call), fold the edit into the patch, then re-run the unit as a new attempt. Read the FULL failure text from the junit XML (workdirs/<pr>/junit/junit_results.xml) - result.json stderr_tail truncates at 2000 chars and may hide the real exception behind the multiprocess wrapper text"
   }
  ]
 }

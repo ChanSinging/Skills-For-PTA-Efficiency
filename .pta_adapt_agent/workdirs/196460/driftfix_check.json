@@ -1,0 +1,22 @@
+{
+  "tests": [
+    {
+      "name": "test_share_comm_context",
+      "class": "test.distributed._composable.fsdp.test_fully_shard_training.TestFullyShardShareCommContext",
+      "status": "pass",
+      "duration": 22.837,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "pass": 1,
+    "fail": 0,
+    "skip": 0,
+    "error": 0
+  },
+  "timeout": false,
+  "resource_blocked": false,
+  "junit": "/home/cxy/pta/Skills-For-PTA-Efficiency/.pta_adapt_agent/workdirs/196460/driftfix_junit/junit_results.xml",
+  "crash": false,
+  "pytest_rc": 0
+}

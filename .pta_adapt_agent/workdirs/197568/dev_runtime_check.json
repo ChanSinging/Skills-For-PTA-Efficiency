@@ -1,0 +1,29 @@
+{
+  "tests": [
+    {
+      "name": "test_split_source_with_eager_device_binding",
+      "class": "test.distributed.test_split_source_dual_compat.TestSplitSourceRuntime",
+      "status": "pass",
+      "duration": 23.149,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_subgroup_creation_without_eager_init",
+      "class": "test.distributed.test_split_source_dual_compat.TestSplitSourceRuntime",
+      "status": "pass",
+      "duration": 15.838,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "pass": 2,
+    "fail": 0,
+    "skip": 0,
+    "error": 0
+  },
+  "timeout": false,
+  "resource_blocked": false,
+  "junit": "/home/cxy/pta/Skills-For-PTA-Efficiency/.pta_adapt_agent/workdirs/197568/dev_runtime_junit/junit_results.xml",
+  "crash": false,
+  "pytest_rc": 0
+}
