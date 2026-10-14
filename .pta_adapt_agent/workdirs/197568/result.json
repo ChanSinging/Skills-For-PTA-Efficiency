@@ -1,0 +1,219 @@
+{"task": "T-197568", "pr": 197568, "branch": "adapt/2026-W40/197568_P1", "action": "ADAPT",
+ "priority": "P1", "status": "done", "build": "ok", "tests": {
+  "tests": [
+    {
+      "name": "test_01_two_sides",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.002,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_02_registration_order_wins",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.001,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_03_version_sides_are_complementary",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.001,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_04_threshold_mismatch",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.001,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_05_duplicate_direction",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.001,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_06_more_than_two_sides",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.001,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_07_threshold_expired",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.001,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_08_judgement_hit",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.001,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_09_judgement_overlap",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.001,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_10_mixing_forms",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.001,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_11_resolve_without_hit",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.001,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_12_apply_without_hit",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.001,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_13_apply_calls_the_function",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.001,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_14_two_class_thunk_is_returned",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.001,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_15_one_class_thunk_is_called",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.001,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_16_same_key_different_module",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.001,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_17_threshold_type",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.001,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_18_bad_key_or_condition_count",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.001,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_19_decorator_returns_function",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.001,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_20_unknown_key",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.001,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_21_side_condition_is_required",
+      "class": "test.test_compat_registry.CompatRegistryTest",
+      "status": "pass",
+      "duration": 0.001,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_declared_names_exist",
+      "class": "test.test_compat_registry.CompatModuleExportsTest",
+      "status": "pass",
+      "duration": 0.002,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_group_all_reduce_reliability",
+      "class": "test.distributed.test_hccl_group.TestHcclGroupStartEnd",
+      "status": "pass",
+      "duration": 15.239,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_group_p2p_reliability",
+      "class": "test.distributed.test_hccl_group.TestHcclGroupStartEnd",
+      "status": "pass",
+      "duration": 15.026,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_legacy_baseline_calls_split_source_with_parent_group_only",
+      "class": "test.distributed.test_split_source_dual_compat.TestSplitSourceDualCompat",
+      "status": "pass",
+      "duration": 0.005,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_new_baseline_passes_requested_backend",
+      "class": "test.distributed.test_split_source_dual_compat.TestSplitSourceDualCompat",
+      "status": "pass",
+      "duration": 0.005,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_split_source_probe_detects_requested_backend",
+      "class": "test.distributed.test_split_source_dual_compat.TestSplitSourceDualCompat",
+      "status": "pass",
+      "duration": 0.004,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_split_source_with_eager_device_binding",
+      "class": "test.distributed.test_split_source_dual_compat.TestSplitSourceRuntime",
+      "status": "pass",
+      "duration": 14.819,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_subgroup_creation_without_eager_init",
+      "class": "test.distributed.test_split_source_dual_compat.TestSplitSourceRuntime",
+      "status": "pass",
+      "duration": 15.738,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "pass": 29,
+    "fail": 0,
+    "skip": 0,
+    "error": 0
+  },
+  "timeout": false,
+  "resource_blocked": false,
+  "junit": "/home/cxy/pta/Skills-For-PTA-Efficiency/.pta_adapt_agent/workdirs/197568/junit/junit_results.xml",
+  "crash": false,
+  "pytest_rc": 0
+}, "attempts": 1, "notes": ""}

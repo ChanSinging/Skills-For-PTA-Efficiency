@@ -66,7 +66,9 @@ if [[ $SKIP_BUILD -eq 0 ]]; then
 fi
 if [[ $SKIP_TEST -eq 0 ]]; then
   TESTS_JSON="$WDIR/tests.json"
-  python "$(dirname "$0")/run_tests.py" --tests "$TESTS_PATH" --json "$TESTS_JSON" --wait-cards || true
+  # Per-PR junit dir under --root: the run_tests.py default (".pta_adapt_agent/
+  # logs") is CWD-relative and would leak the junit INSIDE the fork clone.
+  python "$(dirname "$0")/run_tests.py" --tests "$TESTS_PATH" --json "$TESTS_JSON" --junit-dir "$WDIR/junit" --wait-cards || true
   TESTS="$(cat "$TESTS_JSON" 2>/dev/null || echo '{}')"
 fi
 result "done" "$BUILD" "$TESTS"

@@ -1,185 +1,1208 @@
 {
-  "weeks": {
-    "2026-08-16": {
-      "input_report": ".pta_upstream_watch/report_2026-08-16.md",
-      "tasks": [
+ "weeks": {
+  "2026-08-16": {
+   "input_report": ".pta_upstream_watch/report_2026-08-16.md",
+   "tasks": [
+    {
+     "id": "T-001",
+     "pr": 193023,
+     "action": "PTA_ADAPTATION_REQUIRED",
+     "task_type": "ADAPT",
+     "priority": "P0",
+     "branch": "adapt/2026-W34/193023_P0",
+     "status": "done",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {
+      "task": "T-001",
+      "pr": 193023,
+      "branch": "adapt/2026-W34/193023_P0",
+      "action": "PTA_ADAPTATION_REQUIRED",
+      "priority": "P0",
+      "status": "done",
+      "build": "ok",
+      "tests": {
+       "tests": [
         {
-          "id": "T-001",
-          "pr": 193023,
-          "action": "PTA_ADAPTATION_REQUIRED",
-          "task_type": "ADAPT",
-          "priority": "P0",
-          "branch": "adapt/2026-W34/193023_P0",
-          "status": "pending",
-          "attempts": 0,
-          "max_attempts": 3,
-          "result": {},
-          "notes": "legacy-§16: capability bitset compile-time adaptation (re-commanded by §16 item 4) | PTA master test gap: test/distributed/test_c10d_pybackend.py, test/cpp_extensions/open_registration_extension/torch_openreg/csrc/distributed/c10d/ProcessGroupOCCL.hpp — human review required before execution (held per task-planning.md 2.6)"
-        },
-        {
-          "id": "T-002",
-          "pr": 187901,
-          "action": "TEST_ENABLEMENT_REQUIRED",
-          "task_type": "TEST_ENABLE",
-          "priority": "P1",
-          "branch": "adapt/2026-W34/187901_P1",
-          "status": "pending",
-          "attempts": 0,
-          "max_attempts": 3,
-          "result": {},
-          "notes": "legacy-§16: PLATFORM_SUPPORTS_* rerun; await baseline upgrade"
-        },
-        {
-          "id": "T-003",
-          "pr": 189863,
-          "action": "TEST_ENABLEMENT_REQUIRED",
-          "task_type": "TEST_ENABLE",
-          "priority": "P1",
-          "branch": "adapt/2026-W34/189863_P1",
-          "status": "pending",
-          "attempts": 0,
-          "max_attempts": 3,
-          "result": {},
-          "notes": "§16 item 1: pre-baseline check torch_npu is_hccl_available + npu->hccl registration; §16 wording 'adapt' overridden by active §4/§5/§6 classification | PTA master test gap: test/distributed/test_functional_api.py — human review required before execution (held per task-planning.md 2.6)"
-        },
-        {
-          "id": "T-004",
-          "pr": 189975,
-          "action": "TEST_ENABLEMENT_REQUIRED",
-          "task_type": "TEST_ENABLE",
-          "priority": "P1",
-          "branch": "adapt/2026-W34/189975_P1",
-          "status": "pending",
-          "attempts": 0,
-          "max_attempts": 3,
-          "result": {},
-          "notes": "legacy-§16: HAS_ACCELERATOR generalization rerun; await baseline upgrade"
-        },
-        {
-          "id": "T-005",
-          "pr": 191411,
-          "action": "TEST_ENABLEMENT_REQUIRED",
-          "task_type": "TEST_ENABLE",
-          "priority": "P1",
-          "branch": "adapt/2026-W34/191411_P1",
-          "status": "pending",
-          "attempts": 0,
-          "max_attempts": 3,
-          "result": {},
-          "notes": "legacy-§16: test_c10d_ops_privateuse1.py rerun; await baseline upgrade | PTA master test gap: test/distributed/test_c10d_common.py, test_c10d_gloo.py, test_c10d_nccl.py, test_c10d_ops_privateuse1.py, test_c10d_ucc.py, test/distributed/algorithms/ddp_comm_hooks/test_ddp_hooks.py — human review required before execution (held per task-planning.md 2.6)"
-        },
-        {
-          "id": "T-006",
-          "pr": 193347,
-          "action": "TEST_ENABLEMENT_REQUIRED",
-          "task_type": "TEST_ENABLE",
-          "priority": "P1",
-          "branch": "adapt/2026-W34/193347_P1",
-          "status": "pending",
-          "attempts": 0,
-          "max_attempts": 3,
-          "result": {},
-          "notes": "legacy-§16: FSDP suite rerun; await baseline upgrade"
-        },
-        {
-          "id": "T-007",
-          "pr": 190672,
-          "action": "TEST_ENABLEMENT_REQUIRED",
-          "task_type": "TEST_ENABLE",
-          "priority": "P2",
-          "branch": "adapt/2026-W34/190672_P2",
-          "status": "pending",
-          "attempts": 0,
-          "max_attempts": 3,
-          "result": {},
-          "notes": "§16 item 2: test_auto_detect 4->2 on 2-NPU; wording overrides §5/§17 MONITOR_UPSTREAM; await baseline upgrade | PTA master test gap: test/distributed/checkpoint/test_save_load_api.py — human review required before execution (held per task-planning.md 2.6)"
-        },
-        {
-          "id": "T-008",
-          "pr": 191909,
-          "action": "MONITOR_UPSTREAM",
-          "task_type": "OBSERVE",
-          "priority": "P2",
-          "branch": "",
-          "status": "pending",
-          "attempts": 0,
-          "max_attempts": 3,
-          "result": {},
-          "notes": "§17 gap-fill: DCP hw_classification metadata only | PTA_MASTER_TEST_GAP (report 7.5): DCP test files missing from PTA master — informational (OBSERVE)"
-        },
-        {
-          "id": "T-009",
-          "pr": 193115,
-          "action": "MONITOR_UPSTREAM",
-          "task_type": "OBSERVE",
-          "priority": "P2",
-          "branch": "",
-          "status": "pending",
-          "attempts": 0,
-          "max_attempts": 3,
-          "result": {},
-          "notes": "§16 item 3: symm_mem predicate refactor, PTA has no symm_mem backend | PTA_MASTER_TEST_GAP (report 7.5): symm_mem test files missing from PTA master — informational (OBSERVE)"
-        },
-        {
-          "id": "T-010",
-          "pr": 179400,
-          "action": "NO_ACTION",
-          "task_type": "OBSERVE",
-          "priority": "P3",
-          "branch": "",
-          "status": "pending",
-          "attempts": 0,
-          "max_attempts": 3,
-          "result": {},
-          "notes": "mechanical refactor, no semantic change"
-        },
-        {
-          "id": "T-011",
-          "pr": 179436,
-          "action": "NO_ACTION",
-          "task_type": "OBSERVE",
-          "priority": "P3",
-          "branch": "",
-          "status": "pending",
-          "attempts": 0,
-          "max_attempts": 3,
-          "result": {},
-          "notes": "mechanical clang-tidy refactor, no semantic change"
-        },
-        {
-          "id": "T-012",
-          "pr": 184795,
-          "action": "NO_ACTION",
-          "task_type": "OBSERVE",
-          "priority": "P3",
-          "branch": "",
-          "status": "pending",
-          "attempts": 0,
-          "max_attempts": 3,
-          "result": {},
-          "notes": "mechanical C++20 refactor, no semantic change"
-        },
-        {
-          "id": "T-013",
-          "pr": 191011,
-          "action": "NO_ACTION",
-          "task_type": "OBSERVE",
-          "priority": "P3",
-          "branch": "",
-          "status": "pending",
-          "attempts": 0,
-          "max_attempts": 3,
-          "result": {},
-          "notes": "dynamo slot naming, touches 1 dist test file only | PTA_MASTER_TEST_GAP (report 7.5): dynamo/dist test files missing from PTA master — informational (OBSERVE)"
+         "name": "test_all_reduce_coalesced_manager_hccl",
+         "class": "test.distributed.test_coalesced_manager.HcomCoalescedManagerTest",
+         "status": "pass",
+         "duration": 14.044,
+         "stderr_tail": ""
         }
+       ],
+       "summary": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0,
+        "error": 0
+       },
+       "timeout": false,
+       "resource_blocked": false,
+       "junit": "/home/cxy/pta/Skills-For-PTA-Efficiency/.pta_adapt_agent/workdirs/193023/junit_rerun/junit_results.xml",
+       "crash": false,
+       "pytest_rc": 0
+      },
+      "attempts": 1,
+      "notes": "test phase: initial run died at collection on environment/tooling failures, none PR-caused (PYTHONPATH trailing-colon empty entry aliased CWD -> in-tree torch_npu/ shadowed the installed wheel: 'No module named torch_npu._C', fixed in tools/run_tests.py sanitize + python -P; missing test-infra dep expecttest installed; 2-rank HCCL init EI0020 port 16666 held by co-tenant job -> HCCL_NPU_SOCKET_PORT_RANGE=16667-16766 in build_cmd.sh). Verified rerun passed (tests_rerun.json; original junit kept under junit/). Attempt accounting: environment class, rolled back per failure-and-gate.md 4.2 (state attempts 0; this file keeps the exported 1).",
+      "validation": [
+       {
+        "layer": 1,
+        "name": "migration compile smoke (module Output validation plan Layer 1)",
+        "test": "incremental wheel build of the patched torch_npu/csrc/distributed/ProcessGroupHCCL.hpp",
+        "result": "pass (build ok - ProcessGroupHCCL.cpp recompiled against baseline torch via the #else legacy path, libtorch_npu.so linked, wheel installed, imports clean)",
+        "classification": "N/A"
+       },
+       {
+        "layer": 4,
+        "name": "NPU/HCCL behavioral anchor (2-rank)",
+        "test": "test/distributed/test_coalesced_manager.py::test_all_reduce_coalesced_manager_hccl",
+        "result": "pass (pass=1 fail=0 skip=0 error=0, duration 14.0s; verified rerun after environment-class collection failures)",
+        "classification": "N/A"
+       }
       ]
+     },
+     "notes": "FWA item 1: capability bitset compile-time adaptation - ProcessGroupHCCL capability declaration migration to Backend.hpp capabilities(); pre-baseline task (not gated). PTA master test gap (test_c10d_pybackend.py, torch_openreg ProcessGroupOCCL.hpp) reviewed and released by human at plan review 2026-09-05. DONE 2026-09-07: dual-compatible migration at torch_npu/csrc/distributed/ProcessGroupHCCL.hpp:566 guarded by upstream's own C10D_BACKEND_HAS_CAPABILITIES feature macro (same downstream-compat pattern as the pre-existing C10D_BACKEND_HAS_WINDOW, which baseline torch already ships); the #ifdef branch returns c10d::BackendCapabilities{c10d::BackendCapability::Coalescing} (HCCL declares only Coalescing), the #else keeps the legacy supportsCoalescing() virtual - macro absent on baseline 2.14.0.dev20260719, so #else is the live path. Branch adapt/2026-W34/193023_P0 @ 5a215d01d, base 5598d298cdb4 (machine-reality bootstrap: plan-header e7003ce30196 is an upstream pytorch commit absent from Ascend/pytorch; 5598d298 is what the installed baseline wheel was built from), never pushed. Validation: Layer 1 compile smoke PASS (result.build=ok); Layer 4 behavioral anchor PASS (test_all_reduce_coalesced_manager_hccl, 2-rank HCCL - verifies the capability declaration still drives the CoalescingManager path on the legacy branch); Layer 2 test_c10d_pybackend.py NOT RUN - gated on baseline upgrade per the report's validation plan. Attempts 0/3 in this record: the single work-unit invocation exported attempts=1 (kept in result.attempts), but its test-phase failures were environment/tooling class, rolled back per failure-and-gate.md 4.2 - (1) 'No module named torch_npu._C' = profile PYTHONPATH trailing-colon empty entry aliasing CWD, in-tree torch_npu/ shadowing the installed wheel from the repo root, fixed in tools/run_tests.py (sanitize empty PYTHONPATH entries + python -P) with regression tests; (2) 'No module named expecttest' = missing test-infra deps, expecttest 0.1.3 + hypothesis 6.167.1 installed per PTA test/requirements.txt; (3) 2-rank HCCL init EI0020 port 16666 bound by the co-tenant container's 8-rank job, fixed via HCCL_NPU_SOCKET_PORT_RANGE=16667-16766 in build_cmd.sh (commit c28ccee); none PR-caused (identical failures without the patch; the patched wheel imports and passes from a clean environment). Known cosmetic tool quirk: adapt_pr.sh writes the result.json 'task' field as the PR number (T-193023); corrected to T-001 in the records, merge is by pr. | Branch-of-record relocation (human decision 2026-09-07): /home/cxy/pta/master is the upstream mirror and cannot be pushed from; the branch now lives in the pushable fork /home/cxy/pta/fork/pytorch_cxy (origin gitcode.com/chansinging/pytorch_cxy) — transferred by local fetch, identical commit 5a215d01d, diff vs 5598d298cdb4 unchanged (1 file, +10). The copy in /home/cxy/pta/master is left in place (agent never deletes branches after completion); future work units run in the fork (build_cmd.sh PTA_TORCH_NPU_DIR updated)."
+    },
+    {
+     "id": "T-014",
+     "pr": 189682,
+     "action": "TEST_ENABLEMENT_REQUIRED",
+     "task_type": "TEST_ENABLE",
+     "priority": "P1",
+     "branch": "adapt/2026-W34/189682_P1",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA item 5: pipelining PU1 enablement (test_transformer.py); test files already in PTA master, PU1 variants auto-generate after baseline upgrade; await baseline upgrade"
+    },
+    {
+     "id": "T-003",
+     "pr": 189863,
+     "action": "TEST_ENABLEMENT_REQUIRED",
+     "task_type": "TEST_ENABLE",
+     "priority": "P1",
+     "branch": "adapt/2026-W34/189863_P1",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA item 2: pre-baseline check torch_npu exposes is_hccl_available + npu->hccl registered in c10d::default_device_backend_map (not gated); after baseline upgrade run test_functional_api.py on NPU and catalog pass/skip/fail (gated part) | PTA master test gap: test/distributed/test_functional_api.py — human review required before execution (held per task-planning.md 2.6) | gap reviewed and released by human at plan review 2026-09-05 | Pre-baseline check (FWA item 2) executed 2026-09-07: SATISFIED - (1) torch core 2.14.0.dev20260719 provides get_default_backend_for_device (verified with TORCH_DEVICE_BACKEND_AUTOLOAD=0; the core default map covers cpu/cuda/xpu/mps/hpu only, npu unlisted before torch_npu registration); (2) after importing torch_npu, c10d Backend.default_device_backend_map contains npu->hccl; mechanism = torch_npu/_init/registry/distributed.py register_distributed_backend_for_npu() -> torch.distributed.Backend.register_backend('hccl', ..., extended_api=True, devices=['npu']) (hccl registered before lccl to keep the right default_device_backend_map order, since torch 2.8); (3) torch_npu.distributed.is_hccl_available() -> True on the installed baseline wheel. Remaining work (await baseline upgrade): run test/distributed/test_functional_api.py on NPU and catalog pass/skip/fail."
+    },
+    {
+     "id": "T-004",
+     "pr": 189975,
+     "action": "TEST_ENABLEMENT_REQUIRED",
+     "task_type": "TEST_ENABLE",
+     "priority": "P1",
+     "branch": "adapt/2026-W34/189975_P1",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA item 5: common_distributed.py HAS_ACCELERATOR detection generalization; rerun dist suite paths after baseline upgrade; await baseline upgrade (carried, same-week re-plan; torch/testing/_internal only, files at baseline, no gap)"
+    },
+    {
+     "id": "T-015",
+     "pr": 191719,
+     "action": "TEST_ENABLEMENT_REQUIRED",
+     "task_type": "TEST_ENABLE",
+     "priority": "P1",
+     "branch": "adapt/2026-W34/191719_P1",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA item 5: pipelining PU1 enablement (test_backward.py); test files already in PTA master; await baseline upgrade"
+    },
+    {
+     "id": "T-016",
+     "pr": 191728,
+     "action": "TEST_ENABLEMENT_REQUIRED",
+     "task_type": "TEST_ENABLE",
+     "priority": "P1",
+     "branch": "adapt/2026-W34/191728_P1",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA item 5: pipelining PU1 enablement (test_unflatten.py); test files already in PTA master; await baseline upgrade"
+    },
+    {
+     "id": "T-006",
+     "pr": 193347,
+     "action": "TEST_ENABLEMENT_REQUIRED",
+     "task_type": "TEST_ENABLE",
+     "priority": "P1",
+     "branch": "adapt/2026-W34/193347_P1",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA item 5: common_fsdp.py PU1 generalization; rerun FSDP suite paths after baseline upgrade; await baseline upgrade (carried, same-week re-plan; no gap)"
+    },
+    {
+     "id": "T-017",
+     "pr": 191464,
+     "action": "BACKPORT_CANDIDATE",
+     "task_type": "BACKPORT",
+     "priority": "P2",
+     "branch": "adapt/2026-W34/191464_P2",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA item 6: FileStore rendezvous mkstemp fd-leak fix series (third of the family); implementation-only PR, no test files, no gap; evaluate backport with next PTA release | Backport evaluation completed 2026-09-07: NO PTA-side cherry-pick - rides with the torch pin. Evidence: the fixed files are torch-proper (torch/distributed/elastic/rendezvous/c10d_rendezvous_backend.py, FileStore mkstemp fd handling) and absent from the Ascend/pytorch repo, so there is nothing to apply; PTA's own mkstemp sites both close the fd correctly (test/test_torch_npu_init.py:564-565, test/distributed/checkpoint/test_broadcasting_reader.py:30-31 os.close(fd)); the upstream fixes merged 08-12 and are included in PTA master's torch==2.15.0.dev20260902 pin (requirements.txt, since 2026-09-04) - the fix arrives with the next release's pin bump. Re-evaluate at the next PTA release only to confirm the pin carries it."
+    },
+    {
+     "id": "T-018",
+     "pr": 192342,
+     "action": "BACKPORT_CANDIDATE",
+     "task_type": "BACKPORT",
+     "priority": "P2",
+     "branch": "adapt/2026-W34/192342_P2",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA item 6: RRef::handleError static-map dangling-this fix (faulty RPC path); faulty_agent_rpc_test.py exists at upstream baseline e7003ce, no gap; evaluate backport with next PTA release | Backport evaluation completed 2026-09-07: NO PTA-side cherry-pick - rides with the torch pin. Evidence: the fixed files are torch-proper (torch/csrc/distributed/rpc/rref_impl.cpp, RRef::handleError static-map dangling-this; its faulty_agent_rpc_test.py) and absent from the Ascend/pytorch repo, so there is nothing to apply (the plan note 'faulty_agent_rpc_test.py exists at baseline e7003ce' referred to the upstream pytorch baseline, not the PTA repo); torch_npu/csrc/distributed/rpc/ (tensorpipe_agent and friends) carries no static-map-of-lambdas or [this]-capture analog of the faulty pattern; the PR merged within the report window, so it is included in PTA master's torch==2.15.0.dev20260902 pin. Re-evaluate at the next PTA release only to confirm the pin carries it."
+    },
+    {
+     "id": "T-019",
+     "pr": 183037,
+     "action": "FOLLOW_IMPLEMENTATION_AND_TEST_TOGETHER",
+     "task_type": "BACKPORT",
+     "priority": "P1",
+     "branch": "adapt/2026-W34/183037_P1",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA item 4: StateDictOptions.ranks_only new public API; implementation+test must be introduced as a pair with the baseline upgrade (test-only sync forbidden); await baseline upgrade | PTA master test gap: test/distributed/checkpoint/fsdp/test_fsdp_dsd.py, test/distributed/checkpoint/test_state_dict.py — human review required before execution (held per task-planning.md 2.6) | PTA master test gap released by human 2026-09-07 (post-report approval): test_fsdp_dsd.py / test_state_dict.py reviewed and released; the row now waits only on the baseline upgrade (implementation+test introduced as a pair with it, FWA item 4)."
+    },
+    {
+     "id": "T-020",
+     "pr": 191326,
+     "action": "BACKPORT_CANDIDATE",
+     "task_type": "BACKPORT",
+     "priority": "P1",
+     "branch": "adapt/2026-W34/191326_P1",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA item 3: DCP metadata _RestrictedMetadataUnpickler security fix (CVE-2025-32434 class, two arbitrary-code-execution surfaces); backport implementation+test as a pair | PTA master test gap: test/distributed/checkpoint/test_restricted_metadata_unpickler.py, test/test_serialization.py — human review required before execution (held per task-planning.md 2.6) | PTA master test gap released by human 2026-09-07 (post-report approval). Post-release evaluation (read-only, 2026-09-07): NO implementation cherry-pick - rides with the torch pin. Evidence: the fixed files are torch-proper (torch/distributed/_weights_only_unpickler.py, torch/distributed/checkpoint/_pg_transport.py, torch/distributed/checkpoint/filesystem.py) and absent from the PTA repo at 5598d298; torch_npu consumes the unpickler via 'from torch.serialization import' in torch_npu/utils/serialization.py:22 (used at :279/:307, no local re-implementation) so the fixed behavior arrives with the pin automatically; the only torch_npu pickle.loads site (profiler/analysis/prof_common_func/_task_manager.py:382) is profiler-internal, not a DCP-metadata or network-peer surface. Remaining PTA-side work (needs the planned branch, await baseline upgrade): sync the 2 gap test files + Layer 2 run on NPU per the validation plan (merged 08-13 -> already in master's torch==2.15.0.dev20260902 pin; the tests would fail against a torch without the fix). Verify at upgrade: the torch.serialization import list still resolves - an upstream rename of _weights_only_unpickler would break torch_npu/utils/serialization.py loudly at import time."
+    },
+    {
+     "id": "T-007",
+     "pr": 190672,
+     "action": "TEST_ENABLEMENT_REQUIRED",
+     "task_type": "TEST_ENABLE",
+     "priority": "P2",
+     "branch": "adapt/2026-W34/190672_P2",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA item 5: test_auto_detect device requirement 4->2 on 2-NPU; FWA wording commands the rerun, overriding the module Output's MONITOR_UPSTREAM; await baseline upgrade | PTA master test gap: test/distributed/checkpoint/test_save_load_api.py — human review required before execution (held per task-planning.md 2.6) | PTA master test gap released by human 2026-09-07 (post-report approval): test_save_load_api.py reviewed and released; the row now waits only on the baseline upgrade (rerun with the 4->2 device relaxation, FWA item 5)."
+    },
+    {
+     "id": "T-021",
+     "pr": 192292,
+     "action": "BACKPORT_CANDIDATE",
+     "task_type": "BACKPORT",
+     "priority": "P2",
+     "branch": "adapt/2026-W34/192292_P2",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA item 6: FileStore rendezvous mkstemp fd-leak fix series; small safe resource-leak fix, evaluate backport with next PTA release | PTA master test gap: test/distributed/elastic/rendezvous/c10d_rendezvous_backend_test.py — human review required before execution (held per task-planning.md 2.6) | PTA master test gap released by human 2026-09-07 (post-report approval). Post-release evaluation (read-only, 2026-09-07): NO implementation cherry-pick - rides with the torch pin, same verdict as T-017 (same file, same FileStore-mkstemp family): the fixed file torch/distributed/elastic/rendezvous/c10d_rendezvous_backend.py is torch-proper and absent from the PTA repo; torch_npu/distributed/rendezvous.py (212 lines) wraps torch.distributed.elastic APIs and creates TCPStore/ParallelStore - no FileStore-mkstemp usage and no mkstemp site anywhere under torch_npu/. Fix merged 08-10 -> already in the torch pin. Test-file sync (c10d_rendezvous_backend_test.py) awaits the baseline upgrade, if the next report still commands it."
+    },
+    {
+     "id": "T-022",
+     "pr": 192619,
+     "action": "BACKPORT_CANDIDATE",
+     "task_type": "BACKPORT",
+     "priority": "P2",
+     "branch": "adapt/2026-W34/192619_P2",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA item 6: FileStore rendezvous mkstemp fd-leak fix series; small safe resource-leak fix, evaluate backport with next PTA release | PTA master test gap: test/distributed/elastic/rendezvous/c10d_rendezvous_backend_test.py — human review required before execution (held per task-planning.md 2.6) | PTA master test gap released by human 2026-09-07 (post-report approval). Post-release evaluation (read-only, 2026-09-07): NO implementation cherry-pick - rides with the torch pin, same verdict as T-017/T-021 (same file, same family): torch/distributed/elastic/rendezvous/c10d_rendezvous_backend.py is torch-proper and absent from the PTA repo; torch_npu/distributed/rendezvous.py wraps torch.distributed.elastic APIs and creates TCPStore/ParallelStore - no FileStore-mkstemp usage and no mkstemp site under torch_npu/. Fix merged 08-10 -> already in the torch pin. Test-file sync (c10d_rendezvous_backend_test.py) awaits the baseline upgrade, if the next report still commands it."
+    },
+    {
+     "id": "T-023",
+     "pr": 193221,
+     "action": "MUST_FOLLOW",
+     "task_type": "FOLLOW",
+     "priority": "P1",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA item 7: track nccl2 integration (#192281 rollout; ~10 stacked child PRs observed on gh-stack branches) impact on c10d backend selection logic (get_default_backend_for_device etc.); PTA has no nccl2, current behavior noop; not in S4"
+    },
+    {
+     "id": "T-024",
+     "pr": 185123,
+     "action": "MONITOR_UPSTREAM",
+     "task_type": "OBSERVE",
+     "priority": "P2",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "classification gap-fill: ProcessGroupWrapper allgather_into_tensor_coalesced runCollectiveChecks completion; does not change ProcessGroupHCCL contract; test_pg_wrapper.py present, no gap; not in S4"
+    },
+    {
+     "id": "T-025",
+     "pr": 190942,
+     "action": "MONITOR_UPSTREAM",
+     "task_type": "OBSERVE",
+     "priority": "P2",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "classification gap-fill: functional all_reduce premul_sum (fwd+bwd) and min/max backward; generic-layer change, HCCL benefits via ProcessGroupHCCL automatically; test_functional_differentials.py present, no gap; not in S4"
+    },
+    {
+     "id": "T-026",
+     "pr": 191828,
+     "action": "TESTCASE_TOO_NEW_FOR_BASELINE",
+     "task_type": "DEFER",
+     "priority": "P2",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 1: DTensor Shard(dim)->Partial(sum) redistribution semantics; PTA baseline lacks the implementation, test-only sync invalid, impl+tests arrive as a pair with the baseline upgrade. ACTION RESOLUTION FLAGGED FOR HUMAN: report verdict 'DO_NOT_SYNC' is not a legal enum value; resolved per do-not-sync rule by substance to TESTCASE_TOO_NEW_FOR_BASELINE semantics -> DEFER | gap (informational, DEFER): test/distributed/tensor/test_dtensor.py, test/distributed/tensor/test_redistribute.py; not in S4"
+    },
+    {
+     "id": "T-027",
+     "pr": 191842,
+     "action": "MONITOR_UPSTREAM",
+     "task_type": "OBSERVE",
+     "priority": "P2",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 2: symm_mem put_signal/wait_signal peer-rank validation; CUDA/NCCL-only path, PTA has no symm_mem backend | gap (informational): test/distributed/test_nccl.py, test/distributed/test_symmetric_memory.py; not in S4"
+    },
+    {
+     "id": "T-008",
+     "pr": 191909,
+     "action": "MONITOR_UPSTREAM",
+     "task_type": "OBSERVE",
+     "priority": "P2",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "classification gap-fill: DCP hw_classification test metadata only, no new test execution (depends on #186918, not in baseline) | gap (informational): test/distributed/checkpoint/_experimental/test_checkpoint_process.py, test_planner.py, test_traverse.py; not in S4"
+    },
+    {
+     "id": "T-028",
+     "pr": 192075,
+     "action": "MONITOR_UPSTREAM",
+     "task_type": "OBSERVE",
+     "priority": "P2",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "classification gap-fill: new pure-Python c10d watchdog module, backend-agnostic; test_watchdog.py present, no gap; not in S4"
+    },
+    {
+     "id": "T-029",
+     "pr": 192579,
+     "action": "MONITOR_UPSTREAM",
+     "task_type": "OBSERVE",
+     "priority": "P2",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 2: NVSHMEM backend barrier/put_signal/wait_signal implementation; CUDA/NVSHMEM-only, PTA has no symm_mem backend | gap (informational): test/distributed/test_nvshmem.py; not in S4"
+    },
+    {
+     "id": "T-030",
+     "pr": 192861,
+     "action": "MONITOR_UPSTREAM",
+     "task_type": "OBSERVE",
+     "priority": "P2",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 2: CUDA multimem barrier algorithm switch; CUDA-only, PTA has no symm_mem backend | gap (informational): test/distributed/test_symmetric_memory.py; not in S4"
+    },
+    {
+     "id": "T-031",
+     "pr": 192947,
+     "action": "MONITOR_UPSTREAM",
+     "task_type": "OBSERVE",
+     "priority": "P2",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "classification gap-fill: 6 CPU-only Gloo tests split into ProcessGroupGlooWrapperTestOnCPU; CPU-only class observable first; test_pg_wrapper.py present, no gap; not in S4"
+    },
+    {
+     "id": "T-032",
+     "pr": 192982,
+     "action": "MONITOR_UPSTREAM",
+     "task_type": "OBSERVE",
+     "priority": "P2",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "classification gap-fill: DCP same-file ReadItem sorted by storage offset, read-locality optimization, backend-agnostic; implementation-only, no test files; not in S4"
+    },
+    {
+     "id": "T-009",
+     "pr": 193115,
+     "action": "MONITOR_UPSTREAM",
+     "task_type": "OBSERVE",
+     "priority": "P2",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA item 8: symm_mem is_symm_mem_enabled_for_group predicate refactor; PTA has no _SymmetricMemory backend, predicate returns False on NPU, no HCCL follow needed; upgrade to P1 if PTA registers a symm_mem backend | gap (informational): test/distributed/test_symmetric_memory.py, test/distributed/tensor/parallel/test_micro_pipeline_tp.py, test/inductor/test_low_contention_collectives.py; not in S4"
+    },
+    {
+     "id": "T-010",
+     "pr": 179400,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: mechanical std::in_range refactor, no semantic change | gap (informational): test/cpp_extensions/libtorch_agn_2_9_extension/csrc/kernel.cpp; not in S4"
+    },
+    {
+     "id": "T-011",
+     "pr": 179436,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: mechanical clang-tidy refactor (8/145 files), no semantic change | gap (informational): test/cpp_extensions/open_registration_extension/torch_openreg/csrc/runtime/OpenRegSerialization.cpp; not in S4"
+    },
+    {
+     "id": "T-012",
+     "pr": 184795,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: mechanical C++20 operator!= refactor, no semantic change | gap (informational): test/cpp_extensions/open_registration_extension/torch_openreg/csrc/runtime/OpenRegStream.h; not in S4"
+    },
+    {
+     "id": "T-033",
+     "pr": 185101,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: mechanical removal of redundant tuple/list/int wrappers around shape/numel; not in S4"
+    },
+    {
+     "id": "T-034",
+     "pr": 189698,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: hw_classification rework of test_c10d_spawn_nccl.py, metadata only | gap (informational): test/distributed/test_c10d_spawn_nccl.py; not in S4"
+    },
+    {
+     "id": "T-035",
+     "pr": 190877,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: doc clarification of DCP load() metadata read path; not in S4"
+    },
+    {
+     "id": "T-013",
+     "pr": 191011,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: dynamo slot-handler naming standardization, touches 1 dist test file by rename | gap (informational): test/distributed/tensor/test_compile_on_one_rank.py, test/dynamo/test_repr_protocol.py, test/dynamo/test_tp_getattro.py, test/dynamo/test_tp_richcompare.py, test/test_opaque_obj_v2.py; not in S4"
+    },
+    {
+     "id": "T-036",
+     "pr": 191462,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: remove duplicated unreachable return in _functional_collectives.py, mechanical; not in S4"
+    },
+    {
+     "id": "T-037",
+     "pr": 191463,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: flight_recorder builder.py eval -> ast.literal_eval; not in S4"
+    },
+    {
+     "id": "T-038",
+     "pr": 191466,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: etcd_server.py find_free_port UnboundLocalError fix; not in S4"
+    },
+    {
+     "id": "T-039",
+     "pr": 191467,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: memory_tracker _op_index persistence/restore; not in S4"
+    },
+    {
+     "id": "T-040",
+     "pr": 191742,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: hw_classification tagging of test_dtensor_dispatch_overhead.py, metadata only | gap (informational): test/distributed/tensor/test_dtensor_dispatch_overhead.py; not in S4"
+    },
+    {
+     "id": "T-041",
+     "pr": 191818,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: hw_classification tagging of test_pipe.py, metadata only; test_pipe.py present, no gap; not in S4"
+    },
+    {
+     "id": "T-042",
+     "pr": 191911,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: hw_classification tagging of test_convolution_ops.py, metadata only | gap (informational): test/distributed/tensor/test_convolution_ops.py; not in S4"
+    },
+    {
+     "id": "T-043",
+     "pr": 191913,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: hw_classification tagging of test_compile_on_one_rank.py, metadata only | gap (informational): test/distributed/tensor/test_compile_on_one_rank.py; not in S4"
+    },
+    {
+     "id": "T-044",
+     "pr": 191914,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: hw_classification tagging of test_symmetric_memory.py, metadata only | gap (informational): test/distributed/test_symmetric_memory.py; not in S4"
+    },
+    {
+     "id": "T-045",
+     "pr": 192055,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: memory_tracker op_index statistics; not in S4"
+    },
+    {
+     "id": "T-046",
+     "pr": 192089,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: symm-mem alloc_id collision test self-fix (global random seed); test self-fix only | gap (informational): test/distributed/test_symmetric_memory.py; not in S4"
+    },
+    {
+     "id": "T-047",
+     "pr": 192184,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: hw_classification tagging of checkpoint/test_compatibility.py, metadata only | gap (informational): test/distributed/checkpoint/test_compatibility.py; not in S4"
+    },
+    {
+     "id": "T-048",
+     "pr": 192568,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: B200 xfail removal, CUDA-only | gap (informational): test/distributed/test_symmetric_memory.py; not in S4"
+    },
+    {
+     "id": "T-049",
+     "pr": 192674,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: removal of 21 outdated ROCm 7.14 skips, ROCm-only | gap (informational): test/distributed/_composable/test_replicate_with_compiler.py, test/distributed/tensor/test_attention.py; not in S4"
+    },
+    {
+     "id": "T-050",
+     "pr": 192808,
+     "action": "NO_ACTION",
+     "task_type": "OBSERVE",
+     "priority": "P3",
+     "branch": "",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "FWA do-not-sync item 3: test_ce_colls.py profiler with_modules deprecation adaptation | gap (informational): test/distributed/test_ce_colls.py; not in S4"
     }
+   ]
   },
-  "baseline": {
-    "tag": "2.14.0.dev20260719",
-    "commit": "e7003ce30196",
-    "last_built_at": ""
+  "2026-09-27": {
+   "input_report": ".pta_upstream_watch/2026-9-21~2026-9-27/",
+   "tasks": [
+    {
+     "id": "T-051",
+     "pr": 196077,
+     "action": "TEST_ENABLEMENT_REQUIRED",
+     "task_type": "TEST_ENABLE",
+     "priority": "P1",
+     "branch": "adapt/2026-W40/196077_P1",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "逐 PR 深度分析（#196077）：无需 NPU 代码适配（设备无关的 Python autograd 注册），仅需验证。\n\n门控中：上游修复（_c10d_functional::wait_tensors 的 autograd 恒等注册）不在当前已安装基线中（已验证 torch 2.14.1 无此注册）——待 2.15 基线升级后执行：\n\n2 卡 HCCL funcol 测试 + 复刻上游 test_all_reduce_coalesced_compile（sum/avg，另加 min/max），断言反向梯度 == world_size × 期望值；\n\n等待基线升级"
+    },
+    {
+     "id": "T-052",
+     "pr": 196350,
+     "action": "PTA_ADAPTATION_REQUIRED",
+     "task_type": "ADAPT",
+     "priority": "P1",
+     "branch": "adapt/2026-W40/196350_P1",
+     "status": "done",
+     "attempts": 2,
+     "max_attempts": 3,
+     "result": {
+      "task": "T-196350",
+      "pr": 196350,
+      "branch": "adapt/2026-W40/196350_P1",
+      "action": "ADAPT",
+      "priority": "P1",
+      "status": "done",
+      "build": "ok",
+      "tests": {
+       "tests": [
+        {
+         "name": "test_alloc",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSymmetricMemoryTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_alloc_free",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSymmetricMemoryTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_get_buffer",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSymmetricMemoryTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_get_buffer_alias",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSymmetricMemoryTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_get_buffer_allocation_lifetime",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSymmetricMemoryTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_shmem_copy",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSymmetricMemoryTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_shmem_get",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSymmetricMemoryTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_shmem_matmul",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSymmetricMemoryTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_shmem_matmul1",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSymmetricMemoryTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_shmem_put",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSymmetricMemoryTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_rendezvous_after_strict_subgroup",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSubgroupRendezvousTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        },
+        {
+         "name": "test_rendezvous_on_overlapping_subgroups",
+         "class": "test.distributed.shmem.test_shmem.NPUSHMEMSubgroupRendezvousTest",
+         "status": "skip",
+         "duration": 0.001,
+         "stderr_tail": "CANN SHMEM is not available"
+        }
+       ],
+       "summary": {
+        "pass": 0,
+        "fail": 0,
+        "skip": 12,
+        "error": 0
+       },
+       "timeout": false,
+       "resource_blocked": false,
+       "junit": "/home/cxy/pta/Skills-For-PTA-Efficiency/.pta_adapt_agent/workdirs/196350/junit/junit_results.xml",
+       "crash": false,
+       "pytest_rc": 0
+      },
+      "attempts": 2,
+      "notes": "",
+      "validation": [
+       "Layer 4 (NPU/HCCL): test/distributed/shmem/test_shmem.py\nResult: skip (12 skipped / 0 pass / 0 fail / 0 error)\nClassification: N/A (skip is not a failure)"
+      ]
+     },
+     "notes": "逐 PR 深度分析（#196350）：NPUStoreExchange 进程级未加锁的 seq_id_（NPUSymmetricMemoryUtils.hpp:58）被两个静态实例共享（NPUSHMEMSymmetricMemory.cpp:14 / NPUSHMEMExtension.cpp:15），在 NPU 上复现了上游 #196082 的子组 rendezvous 死锁；\n\n修复 = 按组以 store 地址为键的计数器 + 互斥锁 + 过期条目清理，对齐 CUDASymmetricMemoryUtils.hpp 的 next_seq_id(store)。\n\n验证：多卡 NPU 严格子组→全局的 NPUSHMEM rendezvous 场景（上游新增 test_rendezvous_after_strict_subgroup / overlapping_subgroups / after_group_name_recycled）。\n\n尝试 1（2026-10-14）：构建失败——编译错误均出现在补丁未触及的文件中（NestedTensorRegister.cpp：'op_api::to_padded_tensor' is not a member of op_api；torch_npu/csrc/inductor/dvm pybind：GatherLoad 标记为 override 但未覆盖，'GatherMode' 不是类型名）。\n\n根因：fork 子模块 worktree（dvm/dvm、op-plugin、torchair/torchair）仍处于 verify_2.14_version 时代的 gitlink，而基线 ref 5973106ffc 指向更新的提交（fork 构建必须使用基线 ref 的子模块提交；产出基线构建的 master @5973106ffc 正好落在这些提交上）。\n\n修复方式：将三个子模块检出到基线 ref 的 gitlink（提交已在本地；op-plugin 本地修改已 stash 以便收尾恢复——见 logs/submodule_sync_2026-09-27.md）。\n\n本次尝试已计入（构建阶段编译错误，failure-and-gate 3.1/5）。\n\n以未改动的补丁重跑为尝试 2。\n\n尝试 2（2026-10-14）：done-pass 通过——构建成功（0 编译错误；NPUSHMEMSymmetricMemory.cpp.o 编入 wheel；已安装 torch_npu 2.14.1+git5973106）；\n\nrun_tests 12 项：0 失败 / 0 错误 / 12 跳过（'CANN SHMEM is not available'——本机缺少 libshmem.so；属层级门控缺口，非失败）。\n\n本次收集到新增的 NPUSHMEMSubgroupRendezvousTest（2 项）以及既有 10 项。\n\n补偿性证据（workdirs/196350/cxx_harness/run_2026-10-14.log）：原始头文件在严格子组与重叠子组场景死锁（key 失配），打补丁后全部通过；repeat 场景两者均通过（无回归）。\n\n缺口：上游 group_name_recycled 场景未覆盖；本机未实际走通 NPU/SHMEM 路径。\n\n已在 adapt/2026-W40/196350_P1 提交 c020e1cd88。"
+    },
+    {
+     "id": "T-053",
+     "pr": 196460,
+     "action": "PTA_ADAPTATION_REQUIRED",
+     "task_type": "ADAPT",
+     "priority": "P1",
+     "branch": "adapt/2026-W40/196460_P1",
+     "status": "done",
+     "attempts": 2,
+     "max_attempts": 3,
+     "result": {
+      "task": "T-196460",
+      "pr": 196460,
+      "branch": "adapt/2026-W40/196460_P1",
+      "action": "ADAPT",
+      "priority": "P1",
+      "status": "done",
+      "build": "ok",
+      "tests": {
+       "tests": [
+        {
+         "name": "test_legacy_baseline_binds_param_group_method",
+         "class": "test.distributed.fsdp2.test_fsdp_enhance_patch_dual_compat.TestFsdpEnhancePatchDualCompat",
+         "status": "pass",
+         "duration": 0.009,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_modern_baseline_binds_comm_context_releases",
+         "class": "test.distributed.fsdp2.test_fsdp_enhance_patch_dual_compat.TestFsdpEnhancePatchDualCompat",
+         "status": "pass",
+         "duration": 0.005,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_unsupported_baseline_raises",
+         "class": "test.distributed.fsdp2.test_fsdp_enhance_patch_dual_compat.TestFsdpEnhancePatchDualCompat",
+         "status": "pass",
+         "duration": 0.004,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_npu_fully_shard_mem_cache_two_iterations",
+         "class": "test.distributed.fsdp2.test_fsdp_enhance_patch_dual_compat.TestFsdpEnhancePatchRuntime",
+         "status": "pass",
+         "duration": 14.727,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_share_comm_context",
+         "class": "test.distributed._composable.fsdp.test_fully_shard_training.TestFullyShardShareCommContext",
+         "status": "pass",
+         "duration": 14.726,
+         "stderr_tail": ""
+        }
+       ],
+       "summary": {
+        "pass": 5,
+        "fail": 0,
+        "skip": 0,
+        "error": 0
+       },
+       "timeout": false,
+       "resource_blocked": false,
+       "junit": "/home/cxy/pta/Skills-For-PTA-Efficiency/.pta_adapt_agent/workdirs/196460/junit/junit_results.xml",
+       "crash": false,
+       "pytest_rc": 0
+      },
+      "attempts": 2,
+      "notes": "",
+      "validation": [
+       "Layer 1 (Python/Mock): test/distributed/fsdp2/test_fsdp_enhance_patch_dual_compat.py (TestFsdpEnhancePatchDualCompat)\nResult: pass (3 pass / 0 fail / 0 skip / 0 error)\nClassification: N/A",
+       "Layer 4 (NPU/HCCL): test/distributed/fsdp2/test_fsdp_enhance_patch_dual_compat.py (TestFsdpEnhancePatchRuntime) + test/distributed/_composable/fsdp/test_fully_shard_training.py (TestFullyShardShareCommContext)\nResult: pass (2 pass / 0 fail / 0 skip / 0 error)\nClassification: N/A"
+      ]
+     },
+     "notes": "逐 PR 深度分析（#196460）：torch_npu/distributed/fsdp/_add_fsdp_patch.py:89、:201-204 绑定 FSDPParamGroup._wait_all_gather_streams_on_event，该绑定在上游已删除（迁移为 FSDPCommContext.* 方法 + 类级 all_gather_state）——合入后会出现 AttributeError；\n\n需要双兼容重绑定，并保持 release 边界调用点（:201/:218/:228/:229）一致。\n\n验证：2 卡 NPU test/distributed/_composable/fsdp/test_fully_shard_training.py（test_multi_forward_module、reset_iter_state / 延迟 all_gather_state 释放）。\n\n尝试 1（已计入，构建成功）：适配本身已验证——4/4 补丁相关测试通过（3 项结构选择测试 + 2 卡 NPU 运行时 mem-cache 两轮迭代冒烟），\n\n但规定的验证文件 test/distributed/_composable/fsdp/test_fully_shard_training.py 失败：'TypeError: foreach_all_gather() takes 7 positional arguments but 8 were given'（完整文本仅在 junit XML 中；result.json 的 stderr_tail 截断于 2000 字符）。\n\n根因：测试漂移——测试自带的 patch_foreach_all_gather/patch_foreach_reduce 包装器带有新 torch 的尾部 module_fqn 参数（第 8/16 个），而基线 torch 2.14.1 的签名是 7/15 个参数；\n\n与 T-053 补丁无关（在任何 npu 补丁逻辑之前即触发）。\n\n按规范 3.4 归类 TESTCASE_TOO_NEW_FOR_BASELINE → 采用方案 (a) 将测试修正到基线语义：从两个包装器签名及转发调用中去掉 module_fqn（加了简短注释）。\n\n修复已并入重新生成的 patch.diff（workdirs/196460/patch.diff，3 个文件；尝试 1 的补丁保留为 patch_attempt1.diff）；\n\n单测验证 1/1 通过（22.8s）。\n\n以相同 --tests 列表重跑为尝试 2。\n\n尝试 2（done-pass 通过）：同一补丁 + 漂移修复；构建成功，5/5 通过（3 项结构 + 2 卡 NPU mem-cache 冒烟 14.7s + test_share_comm_context 14.7s），0 失败/跳过/错误，crash false，pytest_rc 0。\n\n已在 adapt/2026-W40/196460_P1 提交：d4b14e72da（适配 + 新增双兼容测试，2 文件 +225/-6）和 54e1a69f53（漂移修复，1 文件 +5/-4）。\n\n尝试 1 的补丁保留为 patch_attempt1.diff；尝试 1 的 result/junit 保留为 result_attempt1.json / junit_results_attempt1.xml。\n\n缺口：2.15 的 FSDPCommContext 释放分支仅由替身结构测试覆盖（尚无 2.15 基线）；\n\n真实 NPU 路径经 torch<=2.14 绑定验证。"
+    },
+    {
+     "id": "T-054",
+     "pr": 197568,
+     "action": "PTA_ADAPTATION_REQUIRED",
+     "task_type": "ADAPT",
+     "priority": "P1",
+     "branch": "adapt/2026-W40/197568_P1",
+     "status": "done",
+     "attempts": 1,
+     "max_attempts": 3,
+     "result": {
+      "task": "T-197568",
+      "pr": 197568,
+      "branch": "adapt/2026-W40/197568_P1",
+      "action": "ADAPT",
+      "priority": "P1",
+      "status": "done",
+      "build": "ok",
+      "tests": {
+       "tests": [
+        {
+         "name": "test_01_two_sides",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.002,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_02_registration_order_wins",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_03_version_sides_are_complementary",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_04_threshold_mismatch",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_05_duplicate_direction",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_06_more_than_two_sides",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_07_threshold_expired",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_08_judgement_hit",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_09_judgement_overlap",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_10_mixing_forms",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_11_resolve_without_hit",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_12_apply_without_hit",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_13_apply_calls_the_function",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_14_two_class_thunk_is_returned",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_15_one_class_thunk_is_called",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_16_same_key_different_module",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_17_threshold_type",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_18_bad_key_or_condition_count",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_19_decorator_returns_function",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_20_unknown_key",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_21_side_condition_is_required",
+         "class": "test.test_compat_registry.CompatRegistryTest",
+         "status": "pass",
+         "duration": 0.001,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_declared_names_exist",
+         "class": "test.test_compat_registry.CompatModuleExportsTest",
+         "status": "pass",
+         "duration": 0.002,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_group_all_reduce_reliability",
+         "class": "test.distributed.test_hccl_group.TestHcclGroupStartEnd",
+         "status": "pass",
+         "duration": 15.239,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_group_p2p_reliability",
+         "class": "test.distributed.test_hccl_group.TestHcclGroupStartEnd",
+         "status": "pass",
+         "duration": 15.026,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_legacy_baseline_calls_split_source_with_parent_group_only",
+         "class": "test.distributed.test_split_source_dual_compat.TestSplitSourceDualCompat",
+         "status": "pass",
+         "duration": 0.005,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_new_baseline_passes_requested_backend",
+         "class": "test.distributed.test_split_source_dual_compat.TestSplitSourceDualCompat",
+         "status": "pass",
+         "duration": 0.005,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_split_source_probe_detects_requested_backend",
+         "class": "test.distributed.test_split_source_dual_compat.TestSplitSourceDualCompat",
+         "status": "pass",
+         "duration": 0.004,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_split_source_with_eager_device_binding",
+         "class": "test.distributed.test_split_source_dual_compat.TestSplitSourceRuntime",
+         "status": "pass",
+         "duration": 14.819,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_subgroup_creation_without_eager_init",
+         "class": "test.distributed.test_split_source_dual_compat.TestSplitSourceRuntime",
+         "status": "pass",
+         "duration": 15.738,
+         "stderr_tail": ""
+        }
+       ],
+       "summary": {
+        "pass": 29,
+        "fail": 0,
+        "skip": 0,
+        "error": 0
+       },
+       "timeout": false,
+       "resource_blocked": false,
+       "junit": "/home/cxy/pta/Skills-For-PTA-Efficiency/.pta_adapt_agent/workdirs/197568/junit/junit_results.xml",
+       "crash": false,
+       "pytest_rc": 0
+      },
+      "attempts": 1,
+      "notes": "",
+      "validation": [
+       "Layer 1 (Python/Mock): test/distributed/test_split_source_dual_compat.py (TestSplitSourceDualCompat) + test/test_compat_registry.py\nResult: pass (3 + 22 pass / 0 fail / 0 skip / 0 error)\nClassification: N/A",
+       "Layer 4 (NPU/HCCL): test/distributed/test_split_source_dual_compat.py (TestSplitSourceRuntime) + test/distributed/test_hccl_group.py\nResult: pass (2 + 2 pass / 0 fail / 0 skip / 0 error)\nClassification: N/A"
+      ]
+     },
+     "notes": "逐 PR 深度分析（#197568）：torch_npu/_compat/distributed.py 在 _new_process_group_helper_local 内导入 _get_split_source，并在 split-source 选择处按单参调用（基线文件 :310）。\n\npytorch#197568（2.15）将 requested_backend 变为必填的第二参数，且仅当父组在绑定设备上的后端与请求一致时才返回 split source；届时复制版 helper 一旦生效就会抛 TypeError。\n\n注意该复制版在已安装基线上是惰性的（2.14.1 上 _UPSTREAM_PG_HELPER_OK 判定为 True），故本修复属前向兼容：\n\n探测已安装签名（'requested_backend' in inspect.signature(_get_split_source).parameters → 模块标志 _UPSTREAM_SPLIT_SOURCE_REQUIRES_BACKEND），命中时透传 `backend`，否则对 2.15 之前的基线保持单参调用。\n\n与 KB 文档行号存在偏差（:179/:262/:278）——真实文件为 :227 导入 / :310 调用；文档其余内容一致。\n\n验证：新增 test/distributed/test_split_source_dual_compat.py = 以 c10d 替身针对原始复制版 helper 对两种参数个数做结构分派测试（非成员路径 → 记录 perform_nocolor_split(bound_device_id)）+ 签名探测测试 + 2 卡 NPU 运行时（hccl/gloo 子组矩阵、1 卡组的非成员 rank、eager device_id 重新初始化、split-source 探测）。\n\n规定测试：test/test_compat_registry.py + test/distributed/test_hccl_group.py。\n\n预跑开发证据（已安装基线 wheel）：结构管线通过；运行时 2/2 通过（23.1s/15.8s）；规定测试 24/24 通过；\n\n带 eager 设备绑定的实测探测：ProcessGroupHCCL.supports_splitting=False → _get_split_source(pg) 为 None ⇒ HCCL 拆分路径在 NPU 上加守卫前后均惰性（行为无变化），本修复消除的是 2.15 的参数个数 TypeError；\n\nHCCL 的进程组拆分语义无法真实验证。\n\n补丁：workdirs/197568/patch.diff（2 个文件；仅 compat 的草稿保留为 patch_draft_compat_only.diff）。\n\n尝试 1（2026-10-14）：done-pass 一次通过——构建成功，29/29 通过（22 项 test_compat_registry + 3 项结构分派 + 2 项 NPU 运行时 + 2 项 test_hccl_group），0 失败/跳过/错误，crash false，pytest_rc 0；\n\n分支 adapt/2026-W40/197568_P1 已提交 8f47c5d61f（2 文件 +243/-1）。\n\n缺口：本机无 2.15 torch，无法对真实 torch 演练 requested_backend 分支；HCCL 拆分路径在基线上是惰性的（ProcessGroupHCCL.supports_splitting=False → _get_split_source 返回 None），故 HCCL 的真实进程组拆分语义无法验证。"
+    },
+    {
+     "id": "T-055",
+     "pr": 198250,
+     "action": "TEST_ENABLEMENT_REQUIRED",
+     "task_type": "TEST_ENABLE",
+     "priority": "P1",
+     "branch": "adapt/2026-W40/198250_P1",
+     "status": "pending",
+     "attempts": 0,
+     "max_attempts": 3,
+     "result": {},
+     "notes": "逐 PR 深度分析（#198250）：无需 NPU 代码适配（上游为设备无关的 BLOCK_SIZE 透传；torch_npu 重新导出该模块）。\n\n门控中：修复不在已安装基线中（已验证 2.14.1 的 _DEFAULT_SPARSE_BLOCK_SIZE 仍为硬编码）——待 2.15 基线升级后运行 NPU HCCL CP attention 测试（test/distributed/tensor/test_context_parallel_attention.py）+ 复刻上游 test_cp_flex_attention_preserves_block_size（BLOCK_SIZE=(256,128)）；\n\n另评估 torch_npu flex_attention 的自定义 BLOCK_SIZE 支持情况。\n\n等待基线升级"
+    }
+   ]
+  }
+ },
+ "baseline": {
+  "status": "BASELINE_READY",
+  "tag": "2.14.1",
+  "commit": "5973106ffc90",
+  "last_built_at": "2026-10-12T06:49:48Z",
+  "provenance": "human-provisioned 2026-10-12 (baseline changes are human-provisioned on this machine; agent build not applicable - build_cmd.sh PTA_TORCH_FORK_DIR=\"\"): torch 2.14.1+cpu wheel in conda env torch214 + torch_npu 2.14.1+git5973106 built from torch_npu repo commit 5973106ffc90 (= /home/cxy/pta/master HEAD 2026-10-12T14:49:48+08:00). S3 verified env_check 2026-10-14: 8 NPU cards, imports clean, no tag row in the per-PR-deep-dive input (report_baseline_tag null; deviation approved at plan review)."
+ },
+ "known_issues": {},
+ "failure_memory": [
+  {
+   "week": "2026-08-16",
+   "component": "env_preflight",
+   "status": "ENV_PREFLIGHT_BLOCKED",
+   "root_cause": "S3 preflight rule 2: baseline_matches=false. Installed torch 2.13.0+cpu / torch_npu 2.13.0+git46936d1 (session env torch213) != report baseline tag 2.14.0.dev20260719; no conda env (torch211/212/213/27/29) has the 2.14.0.dev nightly; master requirements.txt pins torch==2.14.0.dev20260719+cpu. Baseline decision itself was BASELINE_READY (tags equal, no build needed); machine env must be provisioned by a human before S4. Secondary findings: npu-smi card-count tool bug fixed (regex assumed name 'HwNpu'; real rows say 910B2) in env_check.py + run_tests.py with real-format tests, synced to installed skill; hccl_version probe returns ERR99999 in torch213; cann_version UNKNOWN (ASCEND_HOME_PATH unset); pytest absent from all conda envs (run_tests.py needs it); npu-smi shows 4/8 cards in Alarm state (0,1,3,4). No attempts burned; no task branches cut; baseline.status not set.",
+   "log": "/home/cxy/pta/Skills-For-PTA-Efficiency/.pta_adapt_agent/logs/env_check_2026-09-05.json"
   },
-  "known_issues": {},
-  "failure_memory": []
+  {
+   "week": "2026-08-16",
+   "component": "env_preflight",
+   "status": "ENV_PREFLIGHT_RESOLVED",
+   "root_cause": "Human provisioned conda env torch214 (torch 2.14.0.dev20260719+cpu aarch64 nightly; torch_npu built from PTA master 5598d298 — wheel built 2026-09-07T02:41Z, installed 02:56Z); agent completed the provisioning with deterministic deps numpy 2.4.6 + pytest 9.1.1 (torch_npu autoload/import needs). Preflight re-run 2026-09-07: baseline_matches=true, npu_cards=8, errors=[]. Two env_check.py/run_tests.py fixes made during resolution, both with real-format regression tests (21 tests pass, synced to installed skill): (1) strip_local_segment() — PEP 440 '+cpu' local segment is the wheel build variant, not a different release; (2) card-count regex now requires a letter in the product-name token — the non-interactive npu-smi output grows a per-card process table whose '| <npu> <chip> |' rows (pure-numeric second column, another container's 8-rank job) inflated the count 8->16. Residuals, informational only (no DEP_CHECK rows this week, S3 rule 5): cann_version UNKNOWN (ASCEND_HOME_PATH unset in subprocess env), hccl_version probe returns ERR99999. Machine note: shared host — another container's 8-rank job holds contexts on all 8 cards (~2.1GB of 64GB HBM each); 2-rank HCCL test runs coexist.",
+   "log": "/home/cxy/pta/Skills-For-PTA-Efficiency/.pta_adapt_agent/logs/env_check_2026-09-07.json"
+  },
+  {
+   "pr": 193023,
+   "pattern": "ModuleNotFoundError: No module named 'torch_npu._C' (pytest collection failure when invoked from the PTA repo root)",
+   "solution": "environment/tooling class, not PR-caused: the profile PYTHONPATH carries a trailing separator and `python -m pytest` prepends CWD - the empty PYTHONPATH entry aliases CWD and the in-tree torch_npu/ source (no compiled _C) shadows the installed wheel. Fixed in tools/run_tests.py: strip empty PYTHONPATH entries + invoke pytest via `python -P -m pytest` with an explicit env (regression tests added, synced to the installed skill). Attempt rolled back (failure-and-gate 4.2)."
+  },
+  {
+   "pr": 193023,
+   "pattern": "ModuleNotFoundError: No module named 'expecttest' (torch_npu test collection)",
+   "solution": "missing deterministic test-infra dependency: pip install expecttest==0.1.3 hypothesis==6.167.1 per the PTA repo test/requirements.txt (conda env torch214). Environment class; no attempt burned."
+  },
+  {
+   "pr": 193023,
+   "pattern": "Communication_Error_Bind_IP_Port(EI0020): port 16666 have already been bound / hcclCommInitRootInfoConfig error code 7 - symptom: 2-rank mp-spawn HCCL tests hang indefinitely (children exit instantly, parent blocked forever on c2p.get() with no timeout)",
+   "solution": "resource class (shared host): the co-tenant container's 8-rank job holds the default HCCL NPU-socket port 16666 on the device NICs. Remedy (the error message's own): export HCCL_NPU_SOCKET_PORT_RANGE=16667-16766 - persisted in $PTA_AGENT_ROOT/build_cmd.sh; verified a 2-rank all_reduce coexists with the co-tenant job. Attempt rolled back (failure-and-gate 4.2)."
+  },
+  {
+   "pr": 196350,
+   "pattern": "build==failed with compile errors in files the patch does not touch after checking out a baseline-ref from the master mirror into the fork (e.g. 'op_api::to_padded_tensor is not a member of op_api' in torch_npu/csrc/aten/*Register.cpp; 'dvm::TorchKernelPy::GatherLoad marked override, but does not override'; 'GatherMode does not name a type'): fork submodule worktrees still at the previous branch's gitlinks (verify_2.14_version era) while the baseline-ref pins newer ones",
+   "solution": "work-unit baseline materialization: git -C <sub> checkout <sha> the mismatched submodules (third_party/dvm/dvm, third_party/op-plugin, third_party/torchair/torchair) to the baseline-ref gitlinks; the commits are present locally (no network needed); if checkout refuses due to local edits, stash them and restore at handoff. Build-phase compile error per spec 3.1 — the attempt IS consumed; re-run the unchanged unit after the sync"
+  },
+  {
+   "pr": 196460,
+   "pattern": "prescribed validation test (imported from a newer torch) fails on the baseline with 'TypeError: <fn>() takes N positional arguments but N+1 were given' inside the test's own monkey-patch wrappers: the wrappers were written for a newer torch API (e.g. trailing module_fqn param on foreach_all_gather/foreach_reduce) while baseline torch 2.14.1 has fewer params; the failure is test drift, raised before any torch_npu patch logic runs",
+   "solution": "spec 3.4 TESTCASE_TOO_NEW_FOR_BASELINE -> option (a): edit the test's wrappers to the baseline semantic (drop the newer-API params from both the signature and the forwarded call), fold the edit into the patch, then re-run the unit as a new attempt. Read the FULL failure text from the junit XML (workdirs/<pr>/junit/junit_results.xml) - result.json stderr_tail truncates at 2000 chars and may hide the real exception behind the multiprocess wrapper text"
+  }
+ ]
 }

@@ -1,0 +1,48 @@
+--- a/torch_npu/_compat/distributed.py
++++ b/torch_npu/_compat/distributed.py
+@@ -191,6 +191,30 @@
+ )
+ 
+ 
++def _upstream_split_source_requires_backend() -> bool:
++    """Whether upstream _get_split_source takes the requested backend.
++
++    pytorch/pytorch#197568 (2.15) makes ``requested_backend`` a required
++    second argument of ``_get_split_source`` and only returns a split source
++    when the parent group's backend for the bound device matches it; the
++    pre-2.15 signature is single-argument.
++    """
++    import inspect
++    import torch.distributed.distributed_c10d as dist_c10d
++
++    try:
++        return "requested_backend" in inspect.signature(
++            dist_c10d._get_split_source
++        ).parameters
++    except (AttributeError, TypeError, ValueError):
++        return False
++
++
++# pytorch#197568 landed inside the 2.15 line: probe the upstream signature
++# instead of trusting the version number.
++_UPSTREAM_SPLIT_SOURCE_REQUIRES_BACKEND = _upstream_split_source_requires_backend()
++
++
+ @compat_impl(key="_new_process_group_helper", judgement=_UPSTREAM_PG_HELPER_OK)
+ def _new_process_group_helper_upstream():
+     """Upstream resolves it natively: alias the upstream helper."""
+@@ -307,7 +331,13 @@
+         # split when we *know* the default PG has already started communicator initialization.
+         # We know this if we have bound a device id to the default pg (eager initialized).
+         if is_initialized() and _get_default_group().bound_device_id:
+-            split_from = _get_split_source(_get_default_group())
++            if _UPSTREAM_SPLIT_SOURCE_REQUIRES_BACKEND:
++                # torch >= 2.15 (pytorch/pytorch#197568): the split source is
++                # only selected when the parent group's backend for the bound
++                # device matches the requested backend, so pass it through.
++                split_from = _get_split_source(_get_default_group(), backend)
++            else:
++                split_from = _get_split_source(_get_default_group())
+         else:
+             split_from = None
+ 

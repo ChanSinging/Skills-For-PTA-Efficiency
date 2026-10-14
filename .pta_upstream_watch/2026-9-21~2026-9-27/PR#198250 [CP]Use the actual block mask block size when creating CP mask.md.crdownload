@@ -1,0 +1,209 @@
+# PR\#198250 \[CP\]Use the actual block mask block size when creating CP mask
+
+# PR\#198250 \[CP\]Use the actual block mask block size when creating CP mask
+
+PR 链接：https://github\.com/pytorch/pytorch/pull/198250
+
+功能模块：分布式·FSDP/Shard/DTensor
+
+PyTorch 版本：2\.15\.0
+
+合入时间：未记录
+
+影响标签：Test
+
+**优先级：🔴 高（high）**
+
+是否需要适配：否
+
+是否需要验证：是
+
+改动行数：63
+
+## PR 摘要
+
+CP 注意力创建块掩码改用实际 BLOCK\_SIZE，不再默认 128，修复自定义块大小被覆盖的问题。
+
+## 影响分析
+
+此 PR 修改 torch/distributed/tensor/experimental/\_context\_parallel/\_attention\.py（\+16 \-18）：\_create\_cp\_block\_mask 新增 BLOCK\_SIZE 形参并由 \_context\_parallel\_buffers 透传 buffer\.BLOCK\_SIZE（diff @@ \-1170/@ \-1188 处），Q\_LEN 整除校验与 \_rewrite\_mask\_mod 的 local\_q\_idx\_to\_q\_idx 块索引换算改用实际 query block size，不再硬编码 \_DEFAULT\_SPARSE\_BLOCK\_SIZE=128，修复 issue 195563。torch\_npu 耦合链路明确：torch\_npu/distributed/tensor/experimental/\_context\_parallel/\_\_init\_\_\.py:11\-14 从被改的上游模块 re\-export \_context\_parallel\_shard 等符号供 NPU CP 用户使用；torch\_npu/distributed/tensor/experimental/\_context\_parallel/\_attention\.py:11\-12 直接向上游 \_attention 模块注入 npu\_enable/\_disable\_cp\_dtensor\_dispatcher（实现在 torch\_npu/distributed/tensor/experimental/\_context\_parallel/\_npu\_attention\.py:1002，注册 NPU SDPA handler 与 CP sharding 规则，该实现不涉及 BlockMask）。torch\_npu 未直接调用 \_create\_cp\_block\_mask，NPU 的 CP flex\_attention/SDPA 流程经由 re\-export 的 \_context\_parallel\_shard 继承新行为。影响类型为分布式运行时逻辑变化（CP block mask 生成语义）。验证方法：升级后执行 torch\_npu/test/distributed/tensor/test\_context\_parallel\_attention\.py（其 :144、:482、:513 处调用 \_context\_parallel\_shard），并补一例自定义 BLOCK\_SIZE 的 NPU CP 场景比对 mask 内容与注意力输出。潜在风险：NPU CP 用例若隐含默认块大小 128 的假设，自定义 BLOCK\_SIZE 下块索引换算变化可能导致 mask 错位，表现为注意力输出显式错误而非静默错误。
+
+## 改动文件
+
+1\. test/distributed/tensor/test\_attention\.py
+
+2\. torch/distributed/tensor/experimental/\_context\_parallel/\_attention\.py
+
+## 改动统计
+
+test/distributed/tensor/test\_attention\.py \+29 \-0
+torch/distributed/tensor/experimental/\_context\_parallel/\_attention\.py \+16 \-18
+
+## 分布式深度分析
+
+pr\_number：
+
+198250
+
+pr\_title：
+
+\[CP\]Use the actual block mask block size when creating CP mask
+
+**优先级：🔴 高（high）**
+
+priority\_emoji：
+
+🔴
+
+version：
+
+2\.15\.0
+
+commit\_time：
+
+2026\-09\-23T17:46:46Z
+
+impact\_tag：
+
+Test
+
+lines\_changed：
+
+63
+
+npu\_adaptation：
+
+⚠️需评估
+
+files：
+
+1\.
+
+path：
+
+torch/distributed/tensor/experimental/\_context\_parallel/\_attention\.py
+
+desc：
+
+CP mask 重建改用实际 BLOCK\_SIZE：\_create\_cp\_block\_mask 新增 BLOCK\_SIZE 必填参数，整除校验与 q 索引映射改用 q\_block\_size=BLOCK\_SIZE\[0\]，删除 \_DEFAULT\_SPARSE\_BLOCK\_SIZE\(128\) 硬编码
+
+2\.
+
+path：
+
+test/distributed/tensor/test\_attention\.py
+
+desc：
+
+新增 test\_cp\_flex\_attention\_preserves\_block\_size 回归测试（BLOCK\_SIZE=\(256,128\) 分片保持性校验），并加入编译变体的 skipped\_tests 列表（batched tensors 支持缺失）
+
+改动目的：
+
+背景：
+
+上下文并行（CP）的 \_create\_cp\_block\_mask 在为各 rank 重建分片后 BlockMask 时，硬编码使用 flex\_attention 的 \_DEFAULT\_SPARSE\_BLOCK\_SIZE（128）：整除校验按 128、q 索引 global↔local 映射按 128、最终 create\_block\_mask 的 BLOCK\_SIZE 也写死为 \(128,128\)。当用户通过 create\_block\_mask\(\.\.\., BLOCK\_SIZE=\.\.\.\) 指定非默认块大小（如 256x128）时，CP 重建出的 mask 块大小与原 mask 不一致，注意力 mask 语义被静默改变，导致训练结果错误（对应 issue \#195563）。
+
+方案：
+
+让 CP mask 重建全程继承原始 BlockMask 的实际块大小：\_context\_parallel\_buffers 重建 mask 时向 \_create\_cp\_block\_mask 透传 buffer\.BLOCK\_SIZE；\_create\_cp\_block\_mask 签名新增 BLOCK\_SIZE: tuple\[int, int\] 必填参数，整除校验改用 q\_block\_size=BLOCK\_SIZE\[0\]，\_rewrite\_mask\_mod 的 q 索引换算同步改用实际 query 块大小，create\_block\_mask 调用直接透传 BLOCK\_SIZE，删除对 \_DEFAULT\_SPARSE\_BLOCK\_SIZE 的依赖与硬编码。
+
+收益：
+
+修复非默认 BLOCK\_SIZE 下 CP 注意力 mask 被错误重建的正确性缺陷，使 CP 支持任意满足整除约束的自定义块大小；默认 128 块大小的既有场景行为不变；新增回归测试锁定"CP 分片保持 BLOCK\_SIZE"这一行为。
+
+范围：
+
+影响所有使用 torch\.distributed\.tensor\.experimental\.\_context\_parallel（CP \+ flex\_attention/BlockMask）且自定义 BLOCK\_SIZE 的用户；默认块大小用户不受影响。NPU 侧待确认项：该功能可用性取决于 torch\.nn\.attention\.flex\_attention（自定义 BLOCK\_SIZE 的 create\_block\_mask/flex\_attention）在 torch\_npu 上的支持情况（torch\_npu/\_inductor 的 flex\_attention 特性与 npu\_fusion\_attention 替代路径），以及 \_context\_parallel\_shard 传入非默认 BLOCK\_SIZE 的行为，需在 2\.15 rebase 后评估确认。
+
+实现方式：
+
+1\. torch/distributed/tensor/experimental/\_context\_parallel/\_attention\.py::\_context\_parallel\_buffers：重建分片 mask 时向 \_create\_cp\_block\_mask 新增透传 BLOCK\_SIZE=buffer\.BLOCK\_SIZE，使重建 mask 继承原 BlockMask 的实际查询/KV 块大小。
+
+2\. \_create\_cp\_block\_mask：签名新增 BLOCK\_SIZE: tuple\[int, int\] 参数（docstring 同步说明）；删除 from torch\.nn\.attention\.flex\_attention import \_DEFAULT\_SPARSE\_BLOCK\_SIZE 及函数内 block\_size=128 赋值；整除校验改为 Q\_LEN % \(device\_mesh\.size\(\) \* q\_block\_size\)（q\_block\_size 取 BLOCK\_SIZE\[0\]），NotImplementedError 报错信息由 BLOCK\_SIZE 128 改为 Q\_BLOCK\_SIZE \{q\_block\_size\}；docstring 中关于 padding 的旧示例描述同步精简。
+
+3\. \_rewrite\_mask\_mod：参数 block\_size 更名为 q\_block\_size；local\_q\_idx\_to\_q\_idx 中 local\_blk\_idx/local\_blk\_offset 的整除取余、local\_num\_blocks 计算、blk\_idx\*q\_block\_size\+offset 的全局索引还原全部改用实际 query 块大小；函数末尾 create\_block\_mask\(\.\.\., BLOCK\_SIZE=BLOCK\_SIZE\) 直接透传实际块大小，替代原 \(block\_size, block\_size\)。
+
+4\. test/distributed/tensor/test\_attention\.py：新增 test\_cp\_flex\_attention\_preserves\_block\_size（skip\_if\_lt\_x\_gpu\(2\) \+ with\_comms）：以 BLOCK\_SIZE=\(256,128\) 创建因果 mask，经 \_context\_parallel\_shard 分片后断言 cp\_block\_mask\.BLOCK\_SIZE 与原 mask 一致，且 dense 值等于按 rank 沿 dim=\-2 chunk 的期望分片；同时将该测试加入某编译变体的 skipped\_tests（注释：Missing support for batched tensors）。
+
+NPU 影响：
+
+hardware\_relevance：
+
+HCCL 间接相关、LCCL 不涉及：本 PR 不新增或修改任何集合通信调用，改动集中在 BlockMask 重建的设备无关 Python 数学（块大小透传与 q 索引映射）；但该代码位于 CP（context parallel）流程内，CP 的 kv/位置分片与 attention 计算在 NPU 上由 HCCL 承载集合通信（torch\-npu 已通过 test/distributed/tensor/test\_context\_parallel\_attention\.py 在 HCCL 后端验证 \_context\_parallel\_shard）。修复合入后，HCCL 后端 CP \+ 自定义 BLOCK\_SIZE 场景的 mask 分片正确性属于回归验证面，无需 HCCL 接口改动。
+
+npu\_support：
+
+torch\-npu 侧已具备相关基础：CP attention 有测试覆盖（test/distributed/tensor/test\_context\_parallel\_attention\.py 使用 \_context\_parallel\_shard），flex\_attention 有 inductor 支持（torch\_npu/\_inductor 的 flex\_attention 特性文档与 codegen、test/nn/test\_npu\_flexattention\.py、test/\_inductor/dvm/test\_dvm\_flex\_attention\.py）。本修复为设备无关逻辑，随 2\.15 版本 rebase 自动继承，无需 NPU 专属代码。待确认：torch\_npu 的 flex\_attention 路径对自定义 BLOCK\_SIZE 的 create\_block\_mask 支持程度（上游新测试本身也仅在非编译变体启用），若不支持需明确 CP\+自定义 BLOCK\_SIZE 在 NPU 的不支持口径或替代实现。
+
+code\_sharing：
+
+完全共享：torch/distributed/tensor/experimental/\_context\_parallel/\_attention\.py 为设备无关 Python，torch\-npu 直接继承上游实现；BlockMask/create\_block\_mask 由上游通用代码提供，无 NPU 分叉文件。
+
+adaptation\_difficulty：
+
+低。无需编写 NPU 适配代码，随版本 rebase 自动生效；仅需一次回归：在 NPU 上用非默认 BLOCK\_SIZE（如 \(256,128\)）验证 \_context\_parallel\_shard \+ flex\_attention 的 CP 分片正确性（等价于上游 test\_cp\_flex\_attention\_preserves\_block\_size），前提是该 flex\_attention 用法在 NPU 可用。
+
+行动建议：
+
+1\. 2\.15 rebase 合入 torch/distributed/tensor/experimental/\_context\_parallel/\_attention\.py 的 BLOCK\_SIZE 透传修复后，在 NPU（HCCL 后端）以 BLOCK\_SIZE=\(256,128\) 等非默认配置回归 \_context\_parallel\_shard \+ flex\_attention CP 分片路径（复刻上游 test\_cp\_flex\_attention\_preserves\_block\_size 断言），确认分片后 mask 与 dense 期望一致。
+
+2\. 确认 torch\.nn\.attention\.flex\_attention（create\_block\_mask 自定义 BLOCK\_SIZE）在 torch\_npu 的支持情况（torch\_npu/\_inductor flex\_attention 特性、npu\_fusion\_attention 替代路径）；若不支持，评估 CP \+ 自定义 BLOCK\_SIZE 场景在 NPU 的替代方案或明确不支持口径。
+
+## CANN 依赖分析
+
+是否依赖 CANN：
+
+否
+
+CANN API：
+
+源码证据：
+
+KB: native\_apis 命中 BlockMask（支持=是，Atlas A2/A3），PR 未改其 API 本身。git \-C data/cache/torch\-npu grep \-n \-\-recurse\-submodules \-e \_create\_cp\_block\_mask \-e \_context\_parallel\_shard HEAD → 被改 4 符号 0 命中，仅 \_context\_parallel\_shard 命中 torch\_npu/distributed/tensor/experimental/\_context\_parallel/\_\_init\_\_\.py:14（re\-export 上游）；NPU 注入 \_npu\_attention\.py:1002 不涉被改符号，透明生效，纯 Python 插件层跑测试即可，不触及 CANN/ACL 封装，判否。
+
+## 适配层
+
+TORCH\_NPU
+
+## 受影响符号
+
+1\. \_context\_parallel\_buffers
+
+2\. \_create\_cp\_block\_mask
+
+3\. \_rewrite\_mask\_mod
+
+## 已有分布式复核文档
+
+https://my\.feishu\.cn/docx/VDosdijuWovjdRxinUCc0IJHn5g
+
+## PR 标签
+
+1\. Merged
+
+2\. ciflow/inductor
+
+3\. release notes: distributed \(dtensor\)
+
+4\. ciflow/torchtitan
+
+5\. ciflow/dtensor
+
+## 上游模块标签
+
+module: distributed
+
+## 判断依据
+
+NPU CP 模块 re\-export 上游模块并注入 dispatcher，需插件层验证
+
+## torch\-npu 依赖
+
+YES
+
+## 测试状态
+
+**未获取结果**
+
+源数据没有可用测试结果，无法确认测试是否执行。
+

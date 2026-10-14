@@ -1,0 +1,268 @@
+diff --git a/test/distributed/test_split_source_dual_compat.py b/test/distributed/test_split_source_dual_compat.py
+new file mode 100644
+index 0000000000..3efac06a35
+--- /dev/null
++++ b/test/distributed/test_split_source_dual_compat.py
+@@ -0,0 +1,212 @@
++# Owner(s): ["oncall: distributed"]
++
++"""Dual-compat tests for the torch_npu copy of _new_process_group_helper.
++
++pytorch/pytorch#197568 (2.15) makes ``requested_backend`` a required second
++argument of ``_get_split_source`` and only returns a split source when the
++parent group's backend for the bound device matches it; torch_npu/_compat/
++distributed.py carries a patched copy of the helper for older torch versions,
++so its call site must probe the installed signature and use the matching
++arity. On the current baseline the upstream helper is selected and the patched
++copy is inert, so the dispatch is exercised directly against the raw builder
++with stand-ins; a 2-rank NPU class covers the integration paths (subgroup
++creation, eager device binding, split-source probe) that do run on the
++baseline.
++"""
++
++import datetime
++import inspect
++from unittest import mock
++
++import torch
++import torch.distributed as dist
++import torch.distributed.distributed_c10d as dist_c10d
++
++from torch.testing._internal.common_utils import run_tests, TestCase
++from torch.testing._internal.distributed._tensor.common_dtensor import DTensorTestBase
++
++import torch_npu  # noqa: F401
++from torch_npu._compat import distributed as compat_dist
++from torch_npu.testing.common_distributed import (
++    skipIfUnsupportMultiNPU,
++    with_comms,
++)
++
++
++class _FakeDefaultGroup:
++    """Stand-in for the default process group seen by the copied helper."""
++
++    def __init__(self):
++        self.bound_device_id = torch.device("npu", 0)
++
++    def rank(self):
++        return 0
++
++
++class _RecordingSplitSource:
++    """Stand-in for the backend returned by ``_get_split_source``."""
++
++    def __init__(self):
++        self.nocolor_calls = []
++
++    def perform_nocolor_split(self, device):
++        self.nocolor_calls.append(device)
++
++
++class TestSplitSourceDualCompat(TestCase):
++    def _build_local_helper(self, split_source, default_group):
++        """Instantiate the copied helper with c10d stand-ins patched in.
++
++        ``_new_process_group_helper_local`` imports the c10d helpers while it
++        builds the copied helper, so patching them on the module routes the
++        copy to the stand-ins. Building it also rebinds
++        ``dist_c10d._new_process_group_helper``; restore both afterwards.
++        """
++        patched = {
++            "_get_split_source": split_source,
++            "is_initialized": lambda: True,
++            "_get_default_group": lambda: default_group,
++        }
++        saved = {name: getattr(dist_c10d, name) for name in patched}
++        saved_helper = dist_c10d._new_process_group_helper
++        try:
++            for name, value in patched.items():
++                setattr(dist_c10d, name, value)
++            return compat_dist._new_process_group_helper_local()
++        finally:
++            for name, value in saved.items():
++                setattr(dist_c10d, name, value)
++            dist_c10d._new_process_group_helper = saved_helper
++
++    def _invoke_non_member(self, helper):
++        """Drive the copied helper to the split-source path as a non-member."""
++        result = helper(
++            group_size=2,
++            group_rank=None,
++            global_ranks_in_group=[1, 2],
++            backend="hccl",
++            store=None,
++            group_name="split-source-dual-compat-non-member",
++            backend_options=None,
++            timeout=datetime.timedelta(seconds=30),
++            pg_tag=None,
++            device_id=None,
++            group_desc=None,
++        )
++        self.assertEqual(result, (dist_c10d.GroupMember.NON_GROUP_MEMBER, None))
++
++    def test_legacy_baseline_calls_split_source_with_parent_group_only(self):
++        calls = []
++        split_source = _RecordingSplitSource()
++        default_group = _FakeDefaultGroup()
++
++        def legacy_split_source(pg):
++            calls.append(pg)
++            return split_source
++
++        with mock.patch.object(
++            compat_dist, "_UPSTREAM_SPLIT_SOURCE_REQUIRES_BACKEND", False
++        ):
++            helper = self._build_local_helper(legacy_split_source, default_group)
++            self._invoke_non_member(helper)
++        self.assertEqual(calls, [default_group])
++        self.assertEqual(split_source.nocolor_calls, [torch.device("npu", 0)])
++
++    def test_new_baseline_passes_requested_backend(self):
++        calls = []
++        split_source = _RecordingSplitSource()
++        default_group = _FakeDefaultGroup()
++
++        def new_split_source(pg, requested_backend):
++            calls.append((pg, requested_backend))
++            return split_source
++
++        with mock.patch.object(
++            compat_dist, "_UPSTREAM_SPLIT_SOURCE_REQUIRES_BACKEND", True
++        ):
++            helper = self._build_local_helper(new_split_source, default_group)
++            self._invoke_non_member(helper)
++        self.assertEqual(calls, [(default_group, "hccl")])
++        self.assertEqual(split_source.nocolor_calls, [torch.device("npu", 0)])
++
++    def test_split_source_probe_detects_requested_backend(self):
++        real = dist_c10d._get_split_source
++        try:
++            dist_c10d._get_split_source = lambda pg, requested_backend: None
++            self.assertTrue(compat_dist._upstream_split_source_requires_backend())
++            dist_c10d._get_split_source = lambda pg: None
++            self.assertFalse(compat_dist._upstream_split_source_requires_backend())
++        finally:
++            dist_c10d._get_split_source = real
++        # the module flag reflects the real installed signature: False on the
++        # current baseline, True once a torch carrying pytorch#197568 is used
++        self.assertEqual(
++            compat_dist._UPSTREAM_SPLIT_SOURCE_REQUIRES_BACKEND,
++            "requested_backend" in inspect.signature(real).parameters,
++        )
++
++
++class TestSplitSourceRuntime(DTensorTestBase):
++    @property
++    def world_size(self) -> int:
++        return min(torch.npu.device_count(), 2)
++
++    @skipIfUnsupportMultiNPU(2)
++    @with_comms
++    def test_subgroup_creation_without_eager_init(self):
++        default_group = dist_c10d._get_default_group()
++        # the harness initializes without device_id: no eager split source
++        self.assertIsNone(default_group.bound_device_id)
++        self.assertIsNone(dist_c10d._get_split_source(default_group))
++
++        ranks = list(range(self.world_size))
++        same_backend = dist.new_group(ranks=ranks, backend="hccl")
++        x = torch.ones(8, device="npu")
++        dist.all_reduce(x, group=same_backend)
++        self.assertEqual(x, torch.full_like(x, self.world_size))
++
++        # a different-backend subgroup must not need a parent split source
++        other_backend = dist.new_group(ranks=ranks, backend="gloo")
++        y = torch.ones(4)
++        dist.all_reduce(y, group=other_backend)
++        self.assertEqual(y, torch.full_like(y, self.world_size))
++
++        # non-members of a subset group are reported, never joined
++        single = dist.new_group(ranks=[0], backend="hccl")
++        if self.rank == 0:
++            dist.barrier(group=single)
++        else:
++            self.assertEqual(single, dist_c10d.GroupMember.NON_GROUP_MEMBER)
++
++    @skipIfUnsupportMultiNPU(2)
++    @with_comms
++    def test_split_source_with_eager_device_binding(self):
++        # re-init the default group eagerly bound to this rank's device, the
++        # precondition under which the helper consults the split source
++        dist.destroy_process_group()
++        dist.init_process_group(
++            backend="hccl",
++            rank=self.rank,
++            world_size=self.world_size,
++            init_method=f"file://{self.file_name}",
++            device_id=torch.device("npu", self.rank),
++        )
++        default_group = dist_c10d._get_default_group()
++        self.assertIsNotNone(default_group.bound_device_id)
++
++        split_source = dist_c10d._get_split_source(default_group)
++        # baseline HCCL advertises no communicator split, so subgroup creation
++        # falls back to a fresh communicator; if a backend is ever returned
++        # here it must support splitting, because only members-only creation
++        # is exercised below
++        self.assertTrue(split_source is None or split_source.supports_splitting)
++
++        ranks = list(range(self.world_size))
++        group = dist.new_group(ranks=ranks, backend="hccl")
++        x = torch.ones(8, device="npu")
++        dist.all_reduce(x, group=group)
++        self.assertEqual(x, torch.full_like(x, self.world_size))
++
++
++if __name__ == "__main__":
++    run_tests()
+diff --git a/torch_npu/_compat/distributed.py b/torch_npu/_compat/distributed.py
+index 87e592eaf4..d5cf53e746 100644
+--- a/torch_npu/_compat/distributed.py
++++ b/torch_npu/_compat/distributed.py
+@@ -191,6 +191,30 @@ _UPSTREAM_PG_HELPER_OK = (
+ )
+ 
+ 
++def _upstream_split_source_requires_backend() -> bool:
++    """Whether upstream _get_split_source takes the requested backend.
++
++    pytorch/pytorch#197568 (2.15) makes ``requested_backend`` a required
++    second argument of ``_get_split_source`` and only returns a split source
++    when the parent group's backend for the bound device matches it; the
++    pre-2.15 signature is single-argument.
++    """
++    import inspect
++    import torch.distributed.distributed_c10d as dist_c10d
++
++    try:
++        return "requested_backend" in inspect.signature(
++            dist_c10d._get_split_source
++        ).parameters
++    except (AttributeError, TypeError, ValueError):
++        return False
++
++
++# pytorch#197568 landed inside the 2.15 line: probe the upstream signature
++# instead of trusting the version number.
++_UPSTREAM_SPLIT_SOURCE_REQUIRES_BACKEND = _upstream_split_source_requires_backend()
++
++
+ @compat_impl(key="_new_process_group_helper", judgement=_UPSTREAM_PG_HELPER_OK)
+ def _new_process_group_helper_upstream():
+     """Upstream resolves it natively: alias the upstream helper."""
+@@ -307,7 +331,13 @@ def _new_process_group_helper_local():
+         # split when we *know* the default PG has already started communicator initialization.
+         # We know this if we have bound a device id to the default pg (eager initialized).
+         if is_initialized() and _get_default_group().bound_device_id:
+-            split_from = _get_split_source(_get_default_group())
++            if _UPSTREAM_SPLIT_SOURCE_REQUIRES_BACKEND:
++                # torch >= 2.15 (pytorch/pytorch#197568): the split source is
++                # only selected when the parent group's backend for the bound
++                # device matches the requested backend, so pass it through.
++                split_from = _get_split_source(_get_default_group(), backend)
++            else:
++                split_from = _get_split_source(_get_default_group())
+         else:
+             split_from = None
+ 

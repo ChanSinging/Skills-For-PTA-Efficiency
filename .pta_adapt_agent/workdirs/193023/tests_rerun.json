@@ -1,0 +1,22 @@
+{
+  "tests": [
+    {
+      "name": "test_all_reduce_coalesced_manager_hccl",
+      "class": "test.distributed.test_coalesced_manager.HcomCoalescedManagerTest",
+      "status": "pass",
+      "duration": 14.044,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "pass": 1,
+    "fail": 0,
+    "skip": 0,
+    "error": 0
+  },
+  "timeout": false,
+  "resource_blocked": false,
+  "junit": "/home/cxy/pta/Skills-For-PTA-Efficiency/.pta_adapt_agent/workdirs/193023/junit_rerun/junit_results.xml",
+  "crash": false,
+  "pytest_rc": 0
+}

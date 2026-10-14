@@ -1,0 +1,33 @@
+{
+ "task": "T-001",
+ "pr": 193023,
+ "branch": "adapt/2026-W34/193023_P0",
+ "action": "PTA_ADAPTATION_REQUIRED",
+ "priority": "P0",
+ "status": "done",
+ "build": "ok",
+ "tests": {
+  "tests": [
+   {
+    "name": "test_all_reduce_coalesced_manager_hccl",
+    "class": "test.distributed.test_coalesced_manager.HcomCoalescedManagerTest",
+    "status": "pass",
+    "duration": 14.044,
+    "stderr_tail": ""
+   }
+  ],
+  "summary": {
+   "pass": 1,
+   "fail": 0,
+   "skip": 0,
+   "error": 0
+  },
+  "timeout": false,
+  "resource_blocked": false,
+  "junit": "/home/cxy/pta/Skills-For-PTA-Efficiency/.pta_adapt_agent/workdirs/193023/junit_rerun/junit_results.xml",
+  "crash": false,
+  "pytest_rc": 0
+ },
+ "attempts": 1,
+ "notes": "test phase: initial run died at collection on environment/tooling failures, none PR-caused (PYTHONPATH trailing-colon empty entry aliased CWD -> in-tree torch_npu/ shadowed the installed wheel: 'No module named torch_npu._C', fixed in tools/run_tests.py sanitize + python -P; missing test-infra dep expecttest installed; 2-rank HCCL init EI0020 port 16666 held by co-tenant job -> HCCL_NPU_SOCKET_PORT_RANGE=16667-16766 in build_cmd.sh). Verified rerun passed (tests_rerun.json; original junit kept under junit/). Attempt accounting: environment class, rolled back per failure-and-gate.md 4.2 (state attempts 0; this file keeps the exported 1)."
+}

@@ -1,0 +1,51 @@
+{"task": "T-196460", "pr": 196460, "branch": "adapt/2026-W40/196460_P1", "action": "ADAPT",
+ "priority": "P1", "status": "done", "build": "ok", "tests": {
+  "tests": [
+    {
+      "name": "test_legacy_baseline_binds_param_group_method",
+      "class": "test.distributed.fsdp2.test_fsdp_enhance_patch_dual_compat.TestFsdpEnhancePatchDualCompat",
+      "status": "pass",
+      "duration": 0.009,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_modern_baseline_binds_comm_context_releases",
+      "class": "test.distributed.fsdp2.test_fsdp_enhance_patch_dual_compat.TestFsdpEnhancePatchDualCompat",
+      "status": "pass",
+      "duration": 0.005,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_unsupported_baseline_raises",
+      "class": "test.distributed.fsdp2.test_fsdp_enhance_patch_dual_compat.TestFsdpEnhancePatchDualCompat",
+      "status": "pass",
+      "duration": 0.004,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_npu_fully_shard_mem_cache_two_iterations",
+      "class": "test.distributed.fsdp2.test_fsdp_enhance_patch_dual_compat.TestFsdpEnhancePatchRuntime",
+      "status": "pass",
+      "duration": 30.749,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_share_comm_context",
+      "class": "test.distributed._composable.fsdp.test_fully_shard_training.TestFullyShardShareCommContext",
+      "status": "fail",
+      "duration": 13.721,
+      "stderr_tail": "RuntimeError: Process 0 exited with error code 10 and exception:\nTraceback (most recent call last):\n  File \"/root/miniconda3/envs/torch214/lib/python3.11/site-packages/torch/testing/_internal/common_distributed.py\", line 1082, in run_test\n    getattr(self, test_name)()\n  File \"/root/miniconda3/envs/torch214/lib/python3.11/site-packages/torch/testing/_internal/common_distributed.py\", line 929, in wrapper\n    fn()\n  File \"/root/miniconda3/envs/torch214/lib/python3.11/site-packages/torch/testing/_internal/common_utils.py\", line 3829, in wrapper\n    method(*args, **kwargs)\n  File \"/root/miniconda3/envs/torch214/lib/python3.11/site-packages/torch_npu/testing/common_distributed.py\", line 38, in wrapper\n    return func(self, *args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/cxy/pta/fork/pytorch_cxy/test/distributed/_composable/fsdp/test_fully_shard_training.py\", line 137, in test_share_comm_context\n    loss = model(inp).sum()\n           ^^^^^^^^^^\n  File \"/root/miniconda3/envs/torch214/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/root/miniconda3/envs/torch214/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1794, in _call_impl\n    return forward_call(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/root/miniconda3/envs/torch214/lib/python3.11/site-packages/torch/nn/modules/container.py\", line 259, in forward\n    input = module(input)\n            ^^^^^^^^^^^^^\n  File \"/root/miniconda3/envs/torch214/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1783, in _wrapped_call_impl\n    return self._call_impl(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/root/miniconda3/envs/torch214/lib/python3.11/site-packages/torch/nn/modules/module.py\", line 1889, in _call_impl\n    return inner()\n           ^^^^^^^\n  File \"/root/miniconda3/envs/torch214/lib/python3.1"
+    }
+  ],
+  "summary": {
+    "pass": 4,
+    "fail": 1,
+    "skip": 0,
+    "error": 0
+  },
+  "timeout": false,
+  "resource_blocked": false,
+  "junit": "/home/cxy/pta/Skills-For-PTA-Efficiency/.pta_adapt_agent/workdirs/196460/junit/junit_results.xml",
+  "crash": false,
+  "pytest_rc": 1
+}, "attempts": 1, "notes": ""}

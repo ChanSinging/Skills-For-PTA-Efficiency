@@ -18,9 +18,13 @@ def detect_torch_npu_version(provider):
 
 def detect_npu_cards(provider):
     out = provider(["npu-smi", "info"])
-    # One row per card in `npu-smi info` output; count rows (not HwNpu
-    # occurrences, which appear twice per row).
-    return len(re.findall(r"^\s*\|\s*\d+\s+HwNpu", out, re.MULTILINE))
+    # One row per card in `npu-smi info` output: `| <idx> <name> <health> ...`.
+    # The name is an alphanumeric product name (910B2, 310P3, HwNpu, ...) and
+    # must contain a letter: chip sub-rows carry a bus-id (`0000:C1:00.0`,
+    # contains ':') and the trailing process table carries `| <npu> <chip> |`
+    # rows whose second column is a purely numeric chip index — neither is a
+    # card row.
+    return len(re.findall(r"^\s*\|\s*\d+\s+\d*[A-Za-z][0-9A-Za-z]*\s", out, re.MULTILINE))
 
 def detect_cann_version(provider):
     home = os.environ.get("ASCEND_HOME_PATH", "")
@@ -35,6 +39,13 @@ def detect_hccl_version(provider):
     out = provider([sys.executable, "-c",
                     "import torch_npu; print(torch_npu._C._get_hccl_version())"])
     return out or "UNKNOWN"
+
+def strip_local_segment(version):
+    # PEP 440 local segment ("+cpu" in "2.14.0.dev20260719+cpu") identifies the
+    # wheel's build variant, not a different release: the aarch64 nightly wheel
+    # for tag 2.14.0.dev20260719 reports "2.14.0.dev20260719+cpu". Baseline
+    # comparison uses the public version only.
+    return version.split("+", 1)[0]
 
 def parse_report_baseline(report_path):
     for line in Path(report_path).read_text(encoding="utf-8").splitlines():
@@ -73,7 +84,9 @@ def main(argv=None):
     if args.report:
         tag = parse_report_baseline(args.report)
         result["report_baseline_tag"] = tag
-        result["baseline_matches"] = (tag == result["torch_version"]) if tag else None
+        result["baseline_matches"] = (
+            strip_local_segment(result["torch_version"]) == tag
+        ) if tag else None
     text = json.dumps(result, ensure_ascii=False, indent=2)
     print(text)
     return text
