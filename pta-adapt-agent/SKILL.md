@@ -1,6 +1,6 @@
 ---
 name: pta-adapt-agent
-description: Weekly autonomous NPU adaptation driven by distributed-upstream-watch reports; baseline upgrade, PR backport/adapt, test enablement, build/dependency alignment; outputs local branches + per-PR handover docs for human review
+description: Weekly autonomous NPU adaptation driven by distributed-upstream-watch reports; baseline upgrade, PR backport/adapt, test enablement, build/dependency alignment; outputs local branches + a per-week report folder (weekly summary report + per-PR handover docs) for human review
 ---
 
 # PTA Adaptation Agent
@@ -27,7 +27,7 @@ deterministic steps (build, test, per-PR apply) go through tools/. You never pus
 | S3 | skills/baseline-and-build.md | env_check.py, build.sh | BASELINE_READY / FAILED |
 | S4 | skills/per-pr-iteration.md | adapt_pr.sh, run_tests.py | per-task result.json |
 | S5 | skills/output-and-report.md | — | per-task verification |
-| S6 | skills/output-and-report.md | report_gen.py | per-PR handover docs + branches |
+| S6 | skills/output-and-report.md | report_gen.py | week report folder (weekly report + per-PR handover docs) + branches |
 
 ## 3. Cross-cutting References
 
@@ -43,4 +43,4 @@ First run must be `--dry-run` style: complete S1-S2 and print the task plan only
 ## 5. Safety
 
 Safety hard rules live in skills/failure-and-gate.md §6. Never push. Never overwrite branches.
-Single human approval point: the handover-doc set + branch diff.
+Single human approval point: the week's report folder (weekly report + handover-doc set) + branch diff.

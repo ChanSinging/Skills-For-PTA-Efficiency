@@ -8,6 +8,8 @@ import report_gen
 FIXTURE = Path(__file__).parent / "fixtures" / "state_sample.json"
 WORKDIR = FIXTURE.parent / "workdirs_sample"
 DATE = "2026-10-13"
+WEEK = "2026-08-16"
+WEEK_DOC = f"report_{WEEK}.md"
 
 
 def render():
@@ -15,13 +17,20 @@ def render():
     return report_gen.render_all(state, WORKDIR, gen_date=DATE)
 
 
-def test_one_doc_per_execution_task():
-    docs = render()
-    assert set(docs) == {"report_2026-08-16_189863.md", "report_2026-08-16_190672.md"}
+def task_docs():
+    return {name: text for name, text in render().items() if name != WEEK_DOC}
+
+
+def test_week_folder_contents():
+    assert set(render()) == {
+        WEEK_DOC,
+        "report_2026-08-16_189863.md",
+        "report_2026-08-16_190672.md",
+    }
 
 
 def test_template_sections_present():
-    for text in render().values():
+    for text in task_docs().values():
         for sec in (
             "| 需求链接 |", "| 需求背景 |", "| PR 信息 |", "| 需求负责人 |", "| 转测人 / 自验人 |",
             "| 自验环境 |", "| 测试范围 |", "| 转测时间 |", "| 自验结论 |",
@@ -36,6 +45,48 @@ def test_template_sections_present():
 
 def test_observe_task_has_no_doc():
     assert not any("193115" in name for name in render())
+
+
+def test_week_report_sections():
+    text = render()[WEEK_DOC]
+    for sec in (
+        "# PTA 自主适配周报（agent 生成）",
+        "> 输入周报: .pta_upstream_watch/report_2026-08-16.md",
+        "## 本周任务概览（2026-08-16）",
+        "| 任务 | PR | 优先级 | 类型 | 状态 | 尝试 |",
+        "|------|----|--------|------|------|------|",
+        "## 详细结果",
+        "## 观察与 do-not-sync",
+        "## 分支清单",
+        "> 安全规则: agent 不 push。以上分支与报告审阅通过后，由人工完成推送/合入。",
+    ):
+        assert sec in text
+
+
+def test_week_report_covers_all_tasks():
+    text = render()[WEEK_DOC]
+    for row in (
+        "| T-001 | #189863 | P1 | TEST_ENABLE | done | 0/3 |",
+        "| T-002 | #193115 | P2 | OBSERVE | pending | 0/3 |",
+        "| T-003 | #190672 | P2 | TEST_ENABLE | deferred | 3/3 |",
+    ):
+        assert row in text
+    assert "- #193115 [OBSERVE] MONITOR_UPSTREAM" in text
+
+
+def test_week_report_blocked_and_notes():
+    text = render()[WEEK_DOC]
+    assert text.count("**BLOCKED**") == 1
+    assert "备注: hccl init failed 3x" in text
+    assert "状态: done | build: ok" in text
+    assert "测试: pass=1 fail=1 skip=0 error=0" in text
+
+
+def test_week_report_branch_list():
+    text = render()[WEEK_DOC]
+    assert text.count("— 本地，未推送；审阅后由人工推送") == 2
+    assert "- `adapt/2026-W34/189863_P1` — 本地，未推送；审阅后由人工推送" in text
+    assert "- `adapt/2026-W34/190672_P2` — 本地，未推送；审阅后由人工推送" in text
 
 
 def test_deferred_conclusion_and_notes():
@@ -78,8 +129,11 @@ def test_absent_result_renders_not_executed():
     assert "| — | 本轮未执行 | — |" in text
 
 
-def test_main_writes_out_dir(tmp_path):
+def test_main_writes_week_folder(tmp_path):
     report_gen.main(["--state", str(FIXTURE), "--workdir", str(WORKDIR), "--out-dir", str(tmp_path)])
-    assert (tmp_path / "report_2026-08-16_189863.md").exists()
-    assert (tmp_path / "report_2026-08-16_190672.md").exists()
-    assert not (tmp_path / "report_2026-08-16_193115.md").exists()
+    week_dir = tmp_path / WEEK
+    assert sorted(p.name for p in week_dir.iterdir()) == [
+        WEEK_DOC,
+        "report_2026-08-16_189863.md",
+        "report_2026-08-16_190672.md",
+    ]

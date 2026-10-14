@@ -3,7 +3,7 @@
 每周自主将 PyTorch distributed 上游变更适配到 NPU(Ascend)。本 skill 消费
 [distributed-upstream-watch](../distributed-upstream-watch/SKILL.md) 的周报,把 PTA action 规划成任务,
 升级基线、backport/适配 PR、启用测试、对齐构建与依赖版本——全部在 NPU 机器上执行。每周交付物是一组本地
-`adapt/*` 分支加每个执行任务的转测文档,在唯一的人工审批点交给人(agent 永不 push、永不创建 PR)。
+`adapt/*` 分支加每周一个报告目录(周报 + 每个执行任务的转测文档),在唯一的人工审批点交给人(agent 永不 push、永不创建 PR)。
 
 ## 快速开始
 
@@ -23,7 +23,8 @@
 
 周标签即报告日期戳——agent 消费 `.pta_upstream_watch/report_2026-08-16.md`,状态写入
 `$PTA_AGENT_ROOT/state.json`,产出 `$PTA_AGENT_ROOT/plan_2026-08-16.md` 和
-`$PTA_AGENT_ROOT/reports/report_2026-08-16_<pr>.md`(每个执行任务一份转测文档)。
+`$PTA_AGENT_ROOT/reports/2026-08-16/` 报告目录(周报 `report_2026-08-16.md` + 每个执行任务一份
+转测文档 `report_2026-08-16_<pr>.md`)。
 
 ## 首次运行(Dry Run)
 
@@ -34,7 +35,7 @@
 
 pta-adapt-agent 不是常驻服务——它是 Claude Code skill(规则 + 一组 python/bash 工具),以交互会话运行在
 NPU 机器上。"自主"指 agent 在会话内自主决策与执行;每轮保留两处人工把关:① dry-run 计划评审
-(逐条放行 "Held for human review" 区的 gap PR),② 转测文档集 + `adapt/*` 分支 diff 终审。
+(逐条放行 "Held for human review" 区的 gap PR),② 报告目录(周报 + 转测文档集)+ `adapt/*` 分支 diff 终审。
 agent 永不 push、永不创建 PR,推送与合入由人完成。
 
 ### 1. 前置条件
@@ -86,7 +87,8 @@ python pta-adapt-agent/tools/env_check.py   # 必须通过卡数/版本检查
    pilot 构建**,不要被 tag 相等判断跳过。
 3. **例行周运行**:全量 `"/pta-adapt-agent for week <日期>"`(S3-S6)。S4 逐 PR 适配
    (`adapt_pr.sh` → 构建 → `run_tests.py`,等卡、写 result.json),S6 产出
-   `$PTA_AGENT_ROOT/reports/report_<week>_<pr>.md` 转测文档集(每个执行任务一份)+ `adapt/*` 分支清单。终审后由人推送/建 PR。
+   `$PTA_AGENT_ROOT/reports/<week>/` 报告目录(周报 `report_<week>.md` + 每个执行任务一份
+   转测文档 `report_<week>_<pr>.md`)+ `adapt/*` 分支清单。终审后由人推送/建 PR。
 
 ### 6. 周报与状态同步
 
@@ -104,14 +106,14 @@ python pta-adapt-agent/tools/env_check.py   # 必须通过卡数/版本检查
 | `skills/task-planning.md` | S1-S2:解析周报 → 任务、对 state 去重、排序、产出 `plan_<week>.md` |
 | `skills/baseline-and-build.md` | S3:基线判定(`BASELINE_READY`/`BASELINE_FAILED`)、环境预检、构建、DEP_CHECK |
 | `skills/per-pr-iteration.md` | S4:逐 PR 工作单元循环(adapt_pr.sh)、失败分类、尝试计数、验证分层 |
-| `skills/output-and-report.md` | S5-S6:逐任务收尾、state 合并、转测文档生成(每执行任务一份)、分支清单、人工交接 |
+| `skills/output-and-report.md` | S5-S6:逐任务收尾、state 合并、周报与转测文档生成(每周一份周报 + 每执行任务一份转测文档)、分支清单、人工交接 |
 | `skills/failure-and-gate.md` | 共享失败处理表 + 安全硬规则 + 尝试上限(全阶段) |
 | `reference/action-task-mapping.md` | PTA action → 任务类型映射(S1 权威) |
 | `tools/env_check.py` | 环境自检(CANN/NPU/版本) |
 | `tools/build.sh` | 基线构建入口(分支 checkout、日志、错误摘要;`PTA_BUILD_CMD`) |
 | `tools/adapt_pr.sh` | 单 PR 工作单元:分支 → apply → 构建 → 测试 → result.json |
 | `tools/run_tests.py` | NPU pytest 运行器(JUnit XML + 结果 JSON、等卡) |
-| `tools/report_gen.py` | 转测文档生成器(每执行任务一份:机器字段自动填 + S6 槽位) |
+| `tools/report_gen.py` | 周报 + 转测文档生成器(每周一个报告目录:周报全自动渲染;每执行任务一份转测文档,机器字段自动填 + S6 槽位) |
 | `tools/tests/` | 工具单元测试 + fixture |
 
 ## 与 distributed-upstream-watch 的关系

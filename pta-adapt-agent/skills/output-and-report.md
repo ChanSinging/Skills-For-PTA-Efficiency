@@ -1,11 +1,11 @@
 ---
 name: output-and-report
-description: PTA adapt agent stages S5-S6 — per-task wrap-up validation aligned with the weekly report's Layer 1-4 (what ran per layer, result, classification), merging workdir results back into state.json, generating one test-handover document per execution task with report_gen.py (S6-FILL slots filled by the agent; BLOCKED / RESOURCE_BLOCKED / held markers and human recommendations inserted into the document's transfer-notes section), branch cleanup that lists adapt branches and diff stats but deletes nothing, and the human review handoff with reference push commands that only a human executes
+description: PTA adapt agent stages S5-S6 — per-task wrap-up validation aligned with the weekly report's Layer 1-4 (what ran per layer, result, classification), merging workdir results back into state.json, generating the week's report folder with report_gen.py — the weekly summary report plus one test-handover document per execution task (S6-FILL slots filled by the agent; BLOCKED / RESOURCE_BLOCKED / held markers and human recommendations inserted into the document's transfer-notes section), branch cleanup that lists adapt branches and diff stats but deletes nothing, and the human review handoff with reference push commands that only a human executes
 ---
 
 # Output and Report (S5-S6)
 
-S5-S6 close the weekly run. S5 wraps up every task: per-task validation evidence aligned with the weekly report's module Output validation plans (Layer 1-4), then the workdir results are merged back into `state.json`. S6 generates one test-handover document per execution task, fills the agent slots, inserts the BLOCKED recommendations and any RESOURCE_BLOCKED markers into the documents' transfer-notes sections, lists the local branches with their diff stats (deleting nothing), and hands the week to a human at the single approval point: the document set + the branch diff. If any rule below is ambiguous, stop and ask the orchestrator — never invent a result, a recommendation, or a git action.
+S5-S6 close the weekly run. S5 wraps up every task: per-task validation evidence aligned with the weekly report's module Output validation plans (Layer 1-4), then the workdir results are merged back into `state.json`. S6 generates the week's report folder — the weekly summary report plus one test-handover document per execution task — fills the agent slots in the documents, inserts the BLOCKED recommendations and any RESOURCE_BLOCKED markers into the documents' transfer-notes sections, lists the local branches with their diff stats (deleting nothing), and hands the week to a human at the single approval point: the report folder + the branch diff. If any rule below is ambiguous, stop and ask the orchestrator — never invent a result, a recommendation, or a git action.
 
 ## 1. Input
 
@@ -55,30 +55,31 @@ The task record in state.json is the source of the BLOCKED marker: S6 decides it
 
 Never modify the plan file; never push.
 
-## 3. S6 — Handover-Doc Generation
+## 3. S6 — Week-Folder Generation
 
-Run the generator (from the pta-adapt-agent repo root; create the reports directory first — `report_gen.py` writes into `--out-dir` directly and does not create it):
+Run the generator (from the pta-adapt-agent repo root; the tool creates the week subdirectory under `--out-dir` itself, with parents):
 
 ```bash
 cd "<pta-adapt-agent>"
-mkdir -p "$PTA_AGENT_ROOT/reports"
 python tools/report_gen.py \
   --state "$PTA_AGENT_ROOT/state.json" \
   --workdir "$PTA_AGENT_ROOT/workdirs" \
   --out-dir "$PTA_AGENT_ROOT/reports"
 ```
 
-- The tool renders ONE document per execution task (`task_type` in {ADAPT, TEST_ENABLE, BACKPORT}), named `report_<date>_<pr>.md` — `<date>` is the week key in state.json (the same stamp as the plan file, e.g. `2026-08-16`; the tool renders the max week key). Non-execution tasks (OBSERVE / DEFER / FOLLOW / DEP_CHECK) get no document.
+- The tool writes the week folder `--out-dir/<date>/` (created if absent, including parents). `<date>` is the week key in state.json (the same stamp as the plan file, e.g. `2026-08-16`; the tool renders the max week key).
+- One test-handover document per execution task (`task_type` in {ADAPT, TEST_ENABLE, BACKPORT}), named `report_<date>_<pr>.md`. Non-execution tasks (OBSERVE / DEFER / FOLLOW / DEP_CHECK) get no document.
+- The weekly summary report `report_<date>.md` — the task overview table for ALL tasks of the week (status / attempts), the per-task details (result status, branch, test counts, the BLOCKED line for blocked records, the task notes), the observe / do-not-sync list, the branch list, and the closing safety note. It is fully machine-rendered: S6 never edits it — the `S6-FILL` slots, the human-attention markers, and the layer evidence live in the per-task documents (Sections 3.1-3.3).
 - `--state` and `--out-dir` are required; `--workdir` defaults to `.pta_adapt_agent/workdirs` (tool fallback; S6 always passes the absolute `$PTA_AGENT_ROOT/workdirs`).
 - The tool fills every machine field: the PR link, the baseline environment line, the generation date, the self-verification conclusion from the task-record `status` (done → passed; failed → not passed; deferred → not completed / blocked; pending → not executed this round; in_progress → in progress), the three not-involved comparison rows, the functional-verification table from `result.json` (build status, pass/fail/skip/error counts, failing-test rows), the task notes in the remaining-issues line, and the attachment line (branch, build log, result path).
-- The tool leaves two kinds of explicit gaps, both visible in the rendered document:
+- The tool leaves two kinds of explicit gaps in each per-task document, both visible in the rendered text:
   - **`S6-FILL` slots** — bracketed markers carrying the ASCII token `S6-FILL`; S6 fills every one (Section 3.1) before the handoff. The Section 6 self-check greps for the token — it must be gone from every document.
   - **human placeholders** — the requirement link, the requirement owner, the transfer person / verifier, and the upstream-PR link. These are for the human reviewer; the agent NEVER fills them.
-- The documents are rendered in Chinese; this skill file is English.
+- The rendered reports are in Chinese; this skill file is English.
 
 ### 3.1 Slot filling (S6)
 
-Fill every `S6-FILL` slot from the records only — never invent content. In this table, `Section N` refers to a section of the generated document. Slot → source:
+Fill every `S6-FILL` slot in the per-task documents from the records only — never invent content. (The weekly summary report carries no slots and is never edited.) In this table, `Section N` refers to a section of the generated document. Slot → source:
 
 | Slot (document location) | Source |
 |---|---|
@@ -105,7 +106,7 @@ For every task, insert the following into its document at the stated anchor — 
 
 ### 3.3 Edit boundary
 
-Only slot filling and marker insertion are allowed on the generated documents. Never edit a tool-rendered machine field, a human placeholder, or another task's document; never add a document for a non-execution task; never invent a test path, a count, or a recommendation.
+Only slot filling and marker insertion are allowed on the generated per-task documents. The weekly summary report is machine-rendered only — never edit it. Never edit a tool-rendered machine field, a human placeholder, or another task's document; never add a document for a non-execution task; never invent a test path, a count, or a recommendation.
 
 ## 4. Branch Cleanup
 
@@ -118,9 +119,9 @@ Lists everything, deletes NOTHING. S5-S6 performs no branch deletion, no checkou
 
 ## 5. Human Review Handoff
 
-The ONLY human approval point of the whole weekly run is the document set + the branch diff (`failure-and-gate.md` Section 6 rule 6). The agent never pushes, never merges, never creates a PR (rule 1). S5-S6 ends by presenting to the human:
+The ONLY human approval point of the whole weekly run is the week's report folder + the branch diff (`failure-and-gate.md` Section 6 rule 6). The agent never pushes, never merges, never creates a PR (rule 1). S5-S6 ends by presenting to the human:
 
-1. The handover-doc set: `$PTA_AGENT_ROOT/reports/report_<date>_*.md` — one document per execution task, every `S6-FILL` slot filled, the human placeholders left intact.
+1. The week's report folder: `$PTA_AGENT_ROOT/reports/<date>/` — the weekly summary report `report_<date>.md` plus one handover document per execution task (`report_<date>_<pr>.md`), every `S6-FILL` slot filled, the human placeholders left intact.
 2. The branch list with diff stats (Section 4).
 3. The per-branch diff for review: `git -C "$PTA_TORCH_FORK_DIR" diff <baseline.commit>..adapt/<week>/<pr>_<priority>`.
 
@@ -135,24 +136,24 @@ Merging and PR creation are human steps as well. The agent's deliverable for the
 
 ## 6. Dry-run / Self-check
 
-The dry-run of this stage IS the doc drill: run the generator against the fixture state and fixture workdir — the tool must render exactly one document per execution task and exit 0:
+The dry-run of this stage IS the doc drill: run the generator against the fixture state and fixture workdir — the tool must render the week folder (weekly summary report + one document per execution task) and exit 0:
 
 ```bash
 cd "<pta-adapt-agent>"
 python tools/report_gen.py --state tools/tests/fixtures/state_sample.json --workdir tools/tests/fixtures/workdirs_sample --out-dir <any dir>
 ```
 
-Verify the rendered output: exactly two documents (`189863`, `190672`) and NO document for the OBSERVE task (`193115`); every template section present; the deferred task renders the blocked conclusion with its notes carried; the in-progress task renders its conclusion; the fixture result (189863) renders the build status and the test counts with the failing-test row; the task without a workdir (190672) renders the not-executed functional-verification row; the human placeholders and the `S6-FILL` slots are present (the drill runs the tool only — the slots stay unfilled by design); the baseline tag renders in both environment tables.
+Verify the rendered output: exactly one week folder (`2026-08-16`) holding the weekly summary report `report_2026-08-16.md` plus exactly two documents (`189863`, `190672`) and NO document for the OBSERVE task (`193115`); every template section present; the weekly report carries the overview table with all three tasks, the observe row in the do-not-sync list, the deferred task's BLOCKED line with its notes, and the branch list; the deferred task renders the blocked conclusion with its notes carried; the in-progress task renders its conclusion; the fixture result (189863) renders the build status and the test counts with the failing-test row; the task without a workdir (190672) renders the not-executed functional-verification row; the human placeholders and the `S6-FILL` slots are present (the drill runs the tool only — the slots stay unfilled by design); the baseline tag renders in both environment tables.
 
 Self-check checklist — every item must hold before the weekly run hands the week to a human:
 
 1. S5 ran only after the entry gate passed (baseline READY, no in_progress execution row); on BASELINE_FAILED the Section 3.2 failure branch was used instead (Section 1).
 2. Every execution task's result.json was merged into its task record — status / attempts / result / notes; validation evidence recorded per the module Output validation plan Layer 1-4 with results and classifications (Section 2).
 3. Layer ordering held: no Layer 4 evidence after a Layer 1 verdict; no HCCL result passed as an NCCL reference; skips recorded as gaps (Section 2.1).
-4. The doc set was generated by the exact invocation with `--out-dir "$PTA_AGENT_ROOT/reports"`; exactly one document per execution task; every `S6-FILL` slot filled and no `S6-FILL` token left in any document; the human placeholders left intact; no document for non-execution tasks (Section 3).
+4. The week folder was generated by the exact invocation with `--out-dir "$PTA_AGENT_ROOT/reports"`; it holds the weekly summary report plus exactly one document per execution task; every `S6-FILL` slot filled and no `S6-FILL` token left in any document; the human placeholders left intact; no document for non-execution tasks (Section 3).
 5. Every BLOCKED row carries a recommendation from the records (notes / failure_memory); every resource-blocked result carries the RESOURCE_BLOCKED marker; every never-released held row carries the held marker (Section 3.2).
 6. Branch cleanup listed every `adapt/*` branch with its diff stat and deleted NOTHING; every task branch appears in its task document; the doc set and the local branches are consistent (Section 4).
-7. The human handoff names the doc set, the branch list, and the reference push commands labeled HUMAN-EXECUTED; the only approval point is the doc set + branch diff (Section 5).
+7. The human handoff names the week's report folder, the branch list, and the reference push commands labeled HUMAN-EXECUTED; the only approval point is the week's report folder + branch diff (Section 5).
 8. This file contains no CJK characters (English-only skill text).
 9. No machine field, human placeholder, or other task's document was edited; every slot filled from the records only (Section 3.3).
 
