@@ -27,7 +27,7 @@ deterministic steps (build, test, per-PR apply) go through tools/. You never pus
 | S3 | skills/baseline-and-build.md | env_check.py, build.sh | BASELINE_READY / FAILED |
 | S4 | skills/per-pr-iteration.md | adapt_pr.sh, run_tests.py | per-task result.json |
 | S5 | skills/output-and-report.md | — | per-task verification |
-| S6 | skills/output-and-report.md | report_gen.py | merged report + branches |
+| S6 | skills/output-and-report.md | report_gen.py | per-PR handover docs + branches |
 
 ## 3. Cross-cutting References
 
@@ -43,4 +43,4 @@ First run must be `--dry-run` style: complete S1-S2 and print the task plan only
 ## 5. Safety
 
 Safety hard rules live in skills/failure-and-gate.md §6. Never push. Never overwrite branches.
-Single human approval point: final report + branch diff.
+Single human approval point: the handover-doc set + branch diff.
