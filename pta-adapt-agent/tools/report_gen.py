@@ -74,7 +74,7 @@ def render_task(state, week, task, result, gen_date):
     notes = task.get("notes") or ""
     conclusion = _conclusion(task)
     lines = [
-        f"# PR 转测文档 — #{task['pr']} ({task['id']}, {task['action']}, {task['priority']})",
+        f"# PR 转测文档 — #{task['pr']} ({task['id']}, {task['task_type']}, {task['priority']})",
         "",
         f"> PTA adapt agent 生成 | 周: {week} | 输入周报: {state['weeks'][week].get('input_report', '')}",
         "",
