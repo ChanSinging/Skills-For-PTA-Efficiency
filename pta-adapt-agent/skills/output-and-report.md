@@ -90,7 +90,7 @@ Fill every `S6-FILL` slot from the records only — never invent content. In thi
 | Section 4.4 layer evidence block | this file's Section 2.1 evidence, inserted below the rendered functional-verification table, before the 4.5 heading |
 | Section 4.5 supplementary note | the outcome summary for non-passed conclusions (deferral reason / remaining work from the notes) |
 | Header test-scope slot; Section 5 test scope | the layer test paths actually run this week |
-| Section 5 attachment diff stat | the branch diff stat from Section 4 step 2 |
+| Section 5 attachment diff stat | the branch diff stat from this file's Section 4 step 2 |
 
 ### 3.2 Marker insertion
 
