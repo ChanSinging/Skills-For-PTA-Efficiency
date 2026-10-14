@@ -76,12 +76,12 @@ The terminal task statuses are `done` and `deferred`; `pending`/`in_progress`/`f
 
 From the spec's Global Constraints and section 7 safety hard rules. These bind every stage, every script invocation, every git command. A violation is the safety-boundary failure of Section 3 row 7.
 
-1. **Never push.** No `git push`, no remote modification, no PR creation. Branches stay local; the agent's deliverable is a local branch + verification report.
+1. **Never push.** No `git push`, no remote modification, no PR creation. Branches stay local; the agent's deliverable is a local branch + the handover-doc set.
 2. **Never overwrite an existing branch.** A work unit never reuses a branch that already carries prior work. The only allowed branch deletion is removing a leftover branch of the SAME task (`adapt/<week>/<pr>_<priority>`) before re-running that task's work unit (`per-pr-iteration.md` Section 2 step 5) — never another branch, never a remote branch.
 3. **Never change git config.** No `git config` modifications of any kind.
 4. **Never delete other people's work.** Only the agent's own leftover task branches (rule 2) may be deleted; no other file, branch, or commit.
 5. **All artifacts live in `$PTA_AGENT_ROOT/` and the workspace.** Runtime data (`state.json`, `workdirs/`, `logs/`, `reports/`, `build_cmd.sh`, plan files) goes under `$PTA_AGENT_ROOT` — the absolute runtime root, i.e. this skill's `.pta_adapt_agent/` directory, exported at session start (SKILL.md §1); every stage passes it to the tools as the absolute root, so S3/S4 (inside the fork clone) and S5/S6 (in the repo) touch the same files. Branches and patches stay inside the local repos of the workspace. Nothing is written outside these boundaries.
-6. **The ONLY human approval point is the final report + branch diff.** The weekly run's single gate before any push (which the agent never performs) is human review of the merged report and the branch diff, as the output stage S6 describes.
+6. **The ONLY human approval point is the handover-doc set + branch diff.** The weekly run's single gate before any push (which the agent never performs) is human review of the handover-doc set and the branch diff, as the output stage S6 describes.
 
 ## 7. Human Flag Conditions (escalation classes)
 
@@ -100,7 +100,7 @@ The dry-run of this stage IS the gate drill: take a failure scenario (e.g. `hccl
 1. Section 3 covers every spec-section-7 scenario row verbatim — rows 1-6 identical to the spec, no omission, no altered handling; row 7 is the safety-boundary class the spec names in its row-6 decision text and hard rules.
 2. `max_attempts = 3` everywhere; exactly what burns an attempt and what does not matches `per-pr-iteration.md` Section 5 (script errors, flaky rerun, resource wait, and environment failures consume none).
 3. Only five status values are ever written: `pending` / `in_progress` / `done` / `failed` / `deferred` (Section 5).
-4. All six safety hard rules hold; no push, no branch overwrite, no git config change, no deletion of others' work, no artifacts outside `$PTA_AGENT_ROOT/` + workspace; the only human approval point is the final report + branch diff (Section 6).
+4. All six safety hard rules hold; no push, no branch overwrite, no git config change, no deletion of others' work, no artifacts outside `$PTA_AGENT_ROOT/` + workspace; the only human approval point is the handover-doc set + branch diff (Section 6).
 5. Exactly two named human-flag classes (baseline failure, safety boundary) plus UNKNOWN; no other condition paused the run (Section 7).
 6. Both core semantics hold: a baseline failure halted everything; no single-task failure blocked any other task (Section 2).
 7. This file contains no CJK characters (English-only skill text).
