@@ -1,6 +1,6 @@
 ---
 name: pta-adapt-agent
-description: Weekly autonomous NPU adaptation driven by distributed-upstream-watch reports; baseline upgrade, PR backport/adapt, test enablement, build/dependency alignment; outputs local branches + verification report for human review
+description: Weekly autonomous NPU adaptation driven by distributed-upstream-watch reports; baseline upgrade, PR backport/adapt, test enablement, build/dependency alignment; outputs local branches + per-PR handover docs for human review
 ---
 
 # PTA Adaptation Agent

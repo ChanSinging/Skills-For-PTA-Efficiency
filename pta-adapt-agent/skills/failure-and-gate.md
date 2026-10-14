@@ -9,7 +9,7 @@ This file is the authoritative, shared failure-handling and gating reference for
 
 ## 1. Authority and Scope
 
-1. Applies to all stages: S1-S2 planning (dedup/status), S3 baseline (BASELINE_FAILED), S4 per-PR loop (attempt accounting, deferral), S5-S6 report (BLOCKED / RESOURCE_BLOCKED markers, human-approval output).
+1. Applies to all stages: S1-S2 planning (dedup/status), S3 baseline (BASELINE_FAILED), S4 per-PR loop (attempt accounting, deferral), S5-S6 handover docs (BLOCKED / RESOURCE_BLOCKED markers, human-approval output).
 2. Section 4 is THE definition of the attempt cap; `per-pr-iteration.md` Section 5 implements it against this file.
 3. Every failure observed anywhere in the weekly run is resolved against Section 3 before any other decision. Any failure that cannot be resolved by the table or by the referencing stage skill is UNKNOWN (Section 7.3).
 4. The rules are deterministic: the same failure, at the same point, always takes the same branch of the table. No discretionary pauses.
@@ -19,7 +19,7 @@ This file is the authoritative, shared failure-handling and gating reference for
 Two invariants hold for every row below and override any stage-local reading:
 
 - **Baseline failure halts everything.** A baseline upgrade build failure pauses ALL tasks of the week — adaptation, test enablement, and backport work all depend on the new baseline (Section 3 row 2). Nothing in S4 starts while the baseline is not ready.
-- **A single-task failure never blocks other tasks.** Any task-level failure (row 1, row 3, row 5-timeout, environment escalation) ends in a record, a deferred status, and a report marker — never in stopping the loop. The loop moves to the next plan row.
+- **A single-task failure never blocks other tasks.** Any task-level failure (row 1, row 3, row 5-timeout, environment escalation) ends in a record, a deferred status, and a handover-doc marker — never in stopping the loop. The loop moves to the next plan row.
 
 ## 3. Failure Handling Table
 
@@ -27,21 +27,21 @@ Transcribed from the design spec section 7, row by row, without omission or alte
 
 | # | Scenario | Handling |
 |---|----------|----------|
-| 1 | Single-task fix attempts exceed 3 | status = `deferred`; record the failure reason AND the remaining work; **NEVER blocks other tasks**; the report marks BLOCKED + recommendation |
-| 2 | Baseline upgrade build failure | **ALL tasks of the week pause** (adaptation depends on the new baseline); the report provides a ROOT_CAUSE analysis; human intervention |
-| 3 | P0/P1 task failure | degraded to a report record; P2/P3 continue; one bad screw does not sink the week |
+| 1 | Single-task fix attempts exceed 3 | status = `deferred`; record the failure reason AND the remaining work; **NEVER blocks other tasks**; the handover doc marks BLOCKED + recommendation |
+| 2 | Baseline upgrade build failure | **ALL tasks of the week pause** (adaptation depends on the new baseline); every handover doc carries the ROOT_CAUSE analysis; human intervention |
+| 3 | P0/P1 task failure | degraded to a failure record; P2/P3 continue; one bad screw does not sink the week |
 | 4 | Flaky test failure | single rerun; still failing is treated as a real failure |
-| 5 | NPU card busy / resource lock | `run_tests.py` detects and waits (with timeout); on timeout the report marks RESOURCE_BLOCKED |
+| 5 | NPU card busy / resource lock | `run_tests.py` detects and waits (with timeout); on timeout the handover doc marks RESOURCE_BLOCKED |
 | 6 | A matter that would need human judgement mid-flight | full-auto: decide by the rules, do not pause; only baseline failure / safety boundary leave a human mark |
-| 7 | Safety boundary violation (Section 6) | stop immediately; flag for a human; no further work until resolved; the report records the violation |
+| 7 | Safety boundary violation (Section 6) | stop immediately; flag for a human; no further work until resolved; every handover doc records the violation |
 
 ### 3.1 Operational notes per row (implementation, does not alter the handling)
 
 - **Row 1 — deferral contract.** Deferred write happens when `attempts >= max_attempts` AND the task is not `done` (Section 4). `notes` = the failure reason AND the remaining work (what the next attempt must do). Deferred rows are re-evaluated by S1-S2 next week: re-created with `attempts` reset to 0 when the deferral condition is resolved or the current report re-commands the action (`task-planning.md` Section 3).
 - **Row 2 — no automatic retry.** S3 writes `state.json.baseline.status = "BASELINE_FAILED"`, appends a `failure_memory` entry with the root cause (from the build error summary, first ~50 error lines), and does not retry — the spec requires human intervention (`baseline-and-build.md` Section 6). S4 does not start. After the human resolves the cause, S3 re-runs from the build step; the recipe file is reused.
-- **Row 3 — degraded record.** The failed task keeps its record (status `failed`, Section 5) and the failure is carried into the weekly report; rows of lower priority continue in plan order. The task is not silently dropped.
+- **Row 3 — degraded record.** The failed task keeps its record (status `failed`, Section 5) and the failure is carried into the task's handover doc; rows of lower priority continue in plan order. The task is not silently dropped.
 - **Row 4 — exactly one rerun.** Tests only, no rebuild; the rerun consumes no attempt and is not a retry budget (`per-pr-iteration.md` Section 4). A rerun that still fails is classified as a real failure; if the failure still matches no class, it is UNKNOWN (Section 7.3).
-- **Row 5 — wait, then escalate.** `run_tests.py` waits inside its bounded wait window for a free card; the wait consumes no attempt. Timeout → the report marks RESOURCE_BLOCKED, the task is deferred with the resource reason (`per-pr-iteration.md` Sections 3.2/3.3), and the environment path of Section 7.2 applies.
+- **Row 5 — wait, then escalate.** `run_tests.py` waits inside its bounded wait window for a free card; the wait consumes no attempt. Timeout → the handover doc marks RESOURCE_BLOCKED, the task is deferred with the resource reason (`per-pr-iteration.md` Sections 3.2/3.3), and the environment path of Section 7.2 applies.
 - **Row 6 — no pause.** Mid-flight items a human "would like to see" are resolved by this table and the stage skills, automatically. The ONLY conditions that pause or leave a human mark are the two named classes (baseline failure, safety boundary) plus an agent-detected UNKNOWN (Section 7).
 - **Row 7 — boundary check.** Before every script invocation and every git command, the agent checks the action against Section 6; an action that would violate a hard rule is refused and escalated.
 
@@ -55,7 +55,7 @@ Every task record in `state.json` carries `max_attempts: 3` (spec section 6.1). 
    - The single flaky rerun (tests only, row 4).
    - The resource-lock wait inside `run_tests.py` (row 5).
    - **Environment failures do NOT burn attempts.** When `env_check.py` confirms an environment problem (`npu_cards == 0`, `baseline_matches == false`, non-empty `errors`, versions `UNKNOWN`) the failure is not PR-adaptation work: write the `failure_memory` entry, mark the task `deferred` with note "environment issue, escalated to a human", and escalate — attempts are NOT burned on it (the attempt increment made at invocation time is rolled back in the task record; the classification happens after the result.json read, `per-pr-iteration.md` Section 5). Resource-blocked timeouts follow the same no-burn path.
-3. **Cap firing**: when `attempts >= max_attempts` (3) AND the task is not `done` → write `status: "deferred"`, `notes` = the failure reason AND the remaining work (what the next attempt must do), then move to the next plan row. A deferred task never blocks other tasks (Section 2). The report marks the row BLOCKED + recommendation (row 1).
+3. **Cap firing**: when `attempts >= max_attempts` (3) AND the task is not `done` → write `status: "deferred"`, `notes` = the failure reason AND the remaining work (what the next attempt must do), then move to the next plan row. A deferred task never blocks other tasks (Section 2). The row's handover doc marks BLOCKED + recommendation (row 1).
 4. **Next week**: S1-S2 re-evaluate deferred rows — `attempts` reset to 0 when the deferral condition is resolved or the report re-commands the action (`task-planning.md` Section 3). `max_attempts` is never changed.
 
 ## 5. Status Model
@@ -67,7 +67,7 @@ A task record's `status` is one of exactly five values (spec section 6.1):
 | `pending` | planned, not started (new, or carried, or gated on the baseline upgrade) | S1-S2 |
 | `in_progress` | a work unit is actively running for the task | S4 |
 | `done` | verified pass, evidence recorded in `result` | S4 |
-| `failed` | a task-level failure recorded without deferral — e.g. a P0/P1 failure degraded to a report record (row 3); never blocks other tasks | S4-S5 |
+| `failed` | a task-level failure recorded without deferral — e.g. a P0/P1 failure degraded to a failure record (row 3); never blocks other tasks | S4-S5 |
 | `deferred` | terminal: attempts exhausted (row 1), environment escalation (Section 4.2), resource-blocked timeout (row 5), or a carried deferral condition | S4 / S1-S2 carry |
 
 The terminal task statuses are `done` and `deferred`; `pending`/`in_progress`/`failed` are non-terminal records. The work-unit `result.json.status` (`failed`/`done`) is the unit outcome, distinct from the task record's status.
@@ -87,8 +87,8 @@ From the spec's Global Constraints and section 7 safety hard rules. These bind e
 
 Exactly two named classes of failure leave a human mark; a third residual class covers anything the rules cannot classify. No other condition pauses the run (row 6).
 
-1. **Baseline failure** — the baseline upgrade build fails (S3 `BASELINE_FAILED`): all tasks pause, the report carries the ROOT_CAUSE analysis, a human intervenes; no automatic retry (row 2).
-2. **Safety boundary** — an action would violate (or has violated) a Section 6 hard rule: stop, refuse the action, flag for a human, record the violation in the report; no further work until resolved (row 7).
+1. **Baseline failure** — the baseline upgrade build fails (S3 `BASELINE_FAILED`): all tasks pause, every handover doc carries the ROOT_CAUSE analysis, a human intervenes; no automatic retry (row 2).
+2. **Safety boundary** — an action would violate (or has violated) a Section 6 hard rule: stop, refuse the action, flag for a human, record the violation in every handover doc; no further work until resolved (row 7).
 3. **UNKNOWN** — the agent detects a failure it cannot classify: it matches no row of Section 3 and no stage-skill rule (e.g. a failure that stays in `per-pr-iteration.md`'s classification row 4 after its single rerun, or a plan row `UNRESOLVED` at S1-S2). Escalate through the orchestrator as UNKNOWN and flag for a human — never invent a rule, a fix, or a status.
 
 Everything else is decided by the rules, full-auto, with no pause: mid-flight judgement items are resolved by Section 3 row 6 and the stage skills.
