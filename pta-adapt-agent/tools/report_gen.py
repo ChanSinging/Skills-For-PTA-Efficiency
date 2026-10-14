@@ -1,80 +1,182 @@
 #!/usr/bin/env python3
-"""Merge per-task results into the final weekly adaptation report."""
-import argparse, json
+"""Render one test-handover document per execution task (ADAPT / TEST_ENABLE / BACKPORT)."""
+import argparse
+import json
+from datetime import date
 from pathlib import Path
+
+EXECUTION_TYPES = ("ADAPT", "TEST_ENABLE", "BACKPORT")
+
+CONCLUSION = {
+    "done": "自验通过",
+    "failed": "自验未通过",
+    "deferred": "自验未完成(已阻塞)",
+    "pending": "未执行(本轮未执行)",
+    "in_progress": "未完成(进行中)",
+}
+
+NOT_INVOLVED = {
+    "4.1": "不涉及(适配/测试启用类变更，不产出 loss 数据；功能验证见 4.4)",
+    "4.2": "不涉及(适配/测试启用类变更，不产出吞吐数据；功能验证见 4.4)",
+    "4.3": "不涉及(适配/测试启用类变更，不产出显存数据；功能验证见 4.4)",
+}
+
 
 def load_state(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
-def _task_row(t, result):
-    status = result.get("status", "pending") if result else t.get("status", "pending")
-    return f"| {t['id']} | #{t['pr']} | {t['priority']} | {t['task_type']} | {status} | {t['attempts']}/{t['max_attempts']} |"
 
-def _is_blocked(t):
-    # BLOCKED is decided from the TASK record in state.json (updated by S5),
-    # not from the workdir result file.
-    return t.get("status") == "deferred" or (t["attempts"] >= t["max_attempts"] and t.get("status") != "done")
+def _load_result(workdir, pr):
+    rp = Path(workdir) / str(pr) / "result.json"
+    if rp.exists():
+        return json.loads(rp.read_text(encoding="utf-8"))
+    return None
 
-def render(state, workdir):
-    weeks = state.get("weeks", {})
-    week = max(weeks) if weeks else "UNKNOWN"
-    tasks = weeks[week]["tasks"]
-    wd = Path(workdir)
-    results = {}
-    for t in tasks:
-        rp = wd / str(t["pr"]) / "result.json"
-        if rp.exists():
-            results[t["pr"]] = json.loads(rp.read_text(encoding="utf-8"))
-    lines = ["# PTA 自主适配周报（agent 生成）", ""]
-    lines.append(f"> 输入周报: {weeks[week].get('input_report', '')}")
-    lines.append("")
-    lines.append(f"## 本周任务概览（{week}）")
-    lines.append("| 任务 | PR | 优先级 | 类型 | 状态 | 尝试 |")
-    lines.append("|------|----|--------|------|------|------|")
-    for t in tasks:
-        lines.append(_task_row(t, results.get(t["pr"])))
-    lines.append("")
-    lines.append("## 详细结果")
-    for t in tasks:
-        lines.append(f"### {t['id']} — #{t['pr']} {t['action']}（{t['priority']}）")
-        lines.append("")
-        r = results.get(t["pr"])
-        if not r:
-            lines.append("状态: pending（本轮未执行）")
-        else:
-            lines.append(f"状态: {r.get('status')} | build: {r.get('build')}")
-            lines.append(f"分支: `{r.get('branch', t.get('branch'))}`")
-            tests = r.get("tests") or {}
-            if isinstance(tests, dict) and "summary" in tests:
-                s = tests["summary"]
-                lines.append(f"测试: pass={s.get('pass')} fail={s.get('fail')} skip={s.get('skip')} error={s.get('error')}")
-        if _is_blocked(t):
-            lines.append("**BLOCKED**: 达到迭代上限，建议人工介入。")
-        if t.get("notes"):
-            lines.append(f"备注: {t['notes']}")
-        lines.append("")
-    lines.append("## 观察与 do-not-sync")
-    for t in tasks:
-        if t["task_type"] in ("OBSERVE", "DEFER", "FOLLOW"):
-            lines.append(f"- #{t['pr']} [{t['task_type']}] {t['action']}")
-    lines.append("")
-    lines.append("## 分支清单")
-    for t in tasks:
-        if t.get("branch"):
-            lines.append(f"- `{t['branch']}` — 本地，未推送；审阅后由人工推送")
-    lines.append("")
-    lines.append("> 安全规则: agent 不 push。以上分支与报告审阅通过后，由人工完成推送/合入。")
+
+def _conclusion(task):
+    status = task.get("status", "pending")
+    return CONCLUSION.get(status, status)
+
+
+def _baseline_line(state):
+    b = state.get("baseline", {})
+    return f"PyTorch {b.get('tag', '?')} @ {b.get('commit', '?')}"
+
+
+def _env_slot():
+    return "【S6-FILL: torch_npu/CANN/Ascend 设备(来源: env_check.py)】"
+
+
+def _functional_rows(result):
+    if not result:
+        return ["| — | 本轮未执行 | — |"]
+    rows = [f"| build | {result.get('build', '—')} | — |"]
+    tests = result.get("tests") or {}
+    summary = tests.get("summary")
+    if isinstance(summary, dict):
+        rows.append(
+            f"| 测试套件 | pass={summary.get('pass', 0)} fail={summary.get('fail', 0)} "
+            f"skip={summary.get('skip', 0)} error={summary.get('error', 0)} "
+            f"| junit: {tests.get('junit') or '—'} |"
+        )
+    for t in tests.get("tests") or []:
+        if t.get("status") in ("fail", "error"):
+            rows.append(f"| ↳ {t.get('name')} | {t.get('status')} | {t.get('class') or '—'} |")
+    return rows
+
+
+def _log_path(branch):
+    return f"logs/build_{branch.replace('/', '_')}.log" if branch else "—"
+
+
+def render_task(state, week, task, result, gen_date):
+    branch = task.get("branch") or ""
+    notes = task.get("notes") or ""
+    conclusion = _conclusion(task)
+    lines = [
+        f"# PR 转测文档 — #{task['pr']} ({task['id']}, {task['action']}, {task['priority']})",
+        "",
+        f"> PTA adapt agent 生成 | 周: {week} | 输入周报: {state['weeks'][week].get('input_report', '')}",
+        "",
+        "| 项目 | 内容 |",
+        "| --- | --- |",
+        "| 需求链接 | 【填写：需求总览链接】 |",
+        "| 需求背景 | 【S6-FILL: 一句话概述(来源: 1.1)】 |",
+        f"| PR 信息 | [#{task['pr']}](https://github.com/pytorch/pytorch/pull/{task['pr']}) |",
+        "| 需求负责人 | 【填写】 |",
+        "| 转测人 / 自验人 | 【填写】 |",
+        f"| 自验环境 | {_baseline_line(state)}；{_env_slot()} |",
+        "| 测试范围 | 【S6-FILL: 本 PR 验证套件(来源: 3.3/3.4)】 |",
+        f"| 转测时间 | {gen_date} |",
+        f"| 自验结论 | {conclusion} |",
+        "",
+        "## 一、需求背景",
+        "### 1.1 需求来源与背景",
+        "【S6-FILL: 需求来源与背景(来源: 上游周报模块分析 + pr_notes)】",
+        "### 1.2 需求目标",
+        "①精度目标：持平基线(适配/测试启用类变更不改变数值语义)",
+        "②性能目标：持平基线",
+        "③功能目标：【S6-FILL: 本任务功能目标】",
+        "### 1.3 需求验收方法及标准",
+        "【S6-FILL: 验收标准 = 上游对应测试套件在 NPU 通过(见 3.3/3.4 用例)】",
+        "## 二、代码修改内容及原理",
+        "### 2.1 修改文件清单",
+        "| # | 修改文件/仓库 | 修改内容概述 |",
+        "| --- | --- | --- |",
+        "【S6-FILL: git diff --stat <baseline.commit>..<branch>(来源: 分支 diff)】",
+        "### 2.2 修改原理与设计实现",
+        "【S6-FILL: 修改原理(来源: 上游周报分析 + S4 修复记录/failure_memory)】",
+        "### 2.3 上库代码",
+        "【填写：上库 PR 链接(push 后)】",
+        "## 三、自验用例运行方法",
+        "### 3.1 自验环境",
+        "| 组件 | 版本/commit |",
+        "| --- | --- |",
+        f"| PyTorch 基线 | {_baseline_line(state)} |",
+        "| torch_npu | 【S6-FILL: 版本(来源: env_check.py)】 |",
+        "| CANN | 【S6-FILL: 版本(来源: env_check.py)】 |",
+        "| Ascend 设备 | 【S6-FILL: 设备型号(来源: env_check.py)】 |",
+        "### 3.2 前置步骤",
+        "【S6-FILL: 构建与打补丁步骤(来源: build_cmd.sh / adapt_pr.sh 流程)】",
+        "### 3.3 用例 1：<名称>",
+        "【S6-FILL: 实际执行命令】",
+        "### 3.4 用例 2：<名称>",
+        "【S6-FILL: 实际执行命令(如多层验证；无则删除本节)】",
+        "## 四、自验通过结果和证据",
+        "### 4.1 精度对比",
+        "| 对比项 | 修改前/基线 | 修改后/本次 | 结论 |",
+        "| --- | --- | --- | --- |",
+        f"| — | — | — | {NOT_INVOLVED['4.1']} |",
+        "### 4.2 性能对比",
+        "| 对比项 | 修改前/基线 | 修改后/本次 | 结论 |",
+        "| --- | --- | --- | --- |",
+        f"| — | — | — | {NOT_INVOLVED['4.2']} |",
+        "### 4.3 显存对比",
+        "| 对比项 | 修改前/基线 | 修改后/本次 | 结论 |",
+        "| --- | --- | --- | --- |",
+        f"| — | — | — | {NOT_INVOLVED['4.3']} |",
+        "### 4.4 功能验证",
+        "| 验证项 | 结果 | 说明/证据 |",
+        "| --- | --- | --- |",
+        *_functional_rows(result),
+        "【S6-FILL: Layer 1-4 层证据块(挂在本表下方、4.5 之前)】",
+        "### 4.5 自验结论",
+        f"{conclusion}。【S6-FILL: 补充说明】",
+        "## 五、转测说明",
+        "测试范围：【S6-FILL: 实际验证套件路径】",
+        f"遗留问题/问题单：{notes or '无'}",
+        "【S6-FILL: BLOCKED/RESOURCE_BLOCKED/held/baseline 失败根因/安全边界违规(按需追加)】",
+        f"附件：分支 `{branch or '—'}`(本地，未推送；审阅后由人工推送)；日志 `{_log_path(branch)}`；"
+        f"结果 `workdirs/{task['pr']}/result.json`；diff stat：【S6-FILL: 来源: 分支 diff】",
+    ]
     return "\n".join(lines)
 
+
+def render_all(state, workdir, gen_date=None):
+    date_str = gen_date or date.today().isoformat()
+    weeks = state.get("weeks", {})
+    week = max(weeks)
+    docs = {}
+    for t in weeks[week]["tasks"]:
+        if t.get("task_type") not in EXECUTION_TYPES:
+            continue
+        result = _load_result(workdir, t["pr"])
+        docs[f"report_{week}_{t['pr']}.md"] = render_task(state, week, t, result, date_str)
+    return docs
+
+
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Generate merged weekly adaptation report")
+    ap = argparse.ArgumentParser(description="Render one test-handover document per execution task")
     ap.add_argument("--state", required=True)
     ap.add_argument("--workdir", default=".pta_adapt_agent/workdirs")
-    ap.add_argument("--out", required=True)
+    ap.add_argument("--out-dir", required=True)
     args = ap.parse_args(argv)
-    text = render(load_state(args.state), args.workdir)
-    Path(args.out).write_text(text, encoding="utf-8")
-    print(f"report written: {args.out}")
+    docs = render_all(load_state(args.state), args.workdir)
+    out = Path(args.out_dir)
+    for name, text in docs.items():
+        (out / name).write_text(text, encoding="utf-8")
+    print(f"docs written: {len(docs)} -> {args.out_dir}")
+
 
 if __name__ == "__main__":
     main()
