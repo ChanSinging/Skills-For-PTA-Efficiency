@@ -79,7 +79,7 @@ def test_pytest_invocation_isolated_from_cwd(monkeypatch):
         return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
 
     monkeypatch.setattr(subprocess, "run", fake_run)
-    monkeypatch.setenv("PYTHONPATH", "/cann/a:")
+    monkeypatch.setenv("PYTHONPATH", "/cann/a" + os.pathsep)
     run_tests.main(["--tests", "x", "--junit-dir", "should_not_exist"])
     assert seen["cmd"][1] == "-P" and seen["cmd"][2:4] == ["-m", "pytest"]
     assert seen["env"]["PYTHONPATH"] == "/cann/a"
