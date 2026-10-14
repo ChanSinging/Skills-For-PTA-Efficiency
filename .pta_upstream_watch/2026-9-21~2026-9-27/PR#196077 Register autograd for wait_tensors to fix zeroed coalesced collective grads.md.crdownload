@@ -1,0 +1,209 @@
+# PR\#196077 Register autograd for wait\_tensors to fix zeroed coalesced collective grads
+
+# PR\#196077 Register autograd for wait\_tensors to fix zeroed coalesced collective grads
+
+PR 链接：https://github\.com/pytorch/pytorch/pull/196077
+
+功能模块：分布式·Pipeline/Checkpoint/通信库
+
+PyTorch 版本：2\.15\.0
+
+合入时间：未记录
+
+影响标签：Test
+
+**优先级：🔴 高（high）**
+
+是否需要适配：否
+
+是否需要验证：是
+
+改动行数：74
+
+## PR 摘要
+
+为 \_c10d\_functional::wait\_tensors 注册恒等 autograd，修复 coalesced 集合通信梯度全零。
+
+## 影响分析
+
+真实 diff 显示 torch/distributed/\_functional\_collectives\.py \+20 \-9：新增 wait\_tensors\_backward 恒等反向并经 torch\.library\.register\_autograd 注册到 \_c10d\_functional::wait\_tensors（wait\_tensor 原有注册去掉多余的 setup\_context），test/distributed/test\_functional\_differentials\.py 删除 expectedFailure 并新增 all\_reduce\_coalesced\_compile 的 sum/avg 用例。该 op 是 all\_reduce\_coalesced 在 compile 下的反向关键节点：torch\.distributed\.all\_reduce\_coalesced 在 torch\_npu 私有 API 支持表中标注支持（docs/zh/api/native\_api/private\_apis\.md:49），NPU 上集合通信经 torch\_npu/csrc/distributed/ProcessGroupHCCL\.cpp:4661 的 collectiveCoalesced 与 :5161 的 allreduce 落到 HCCL，hccl 后端由 torch\_npu/distributed/distributed\_c10d\.py:308 的 is\_hccl\_available 判定可用。此前 wait\_tensors 未注册 autograd，NPU 上经 torch\.compile 的 coalesced 集合通信反向梯度静默为零；本 PR 使梯度经 wait\_tensors 恒等回传，属运行时正确性修复，落点为设备无关的 Python autograd 注册，torch\_npu 侧不需改 CANN/HCCL，适配动作为插件层验证与支持矩阵确认。验证动作：2 卡 NPU（HCCL 后端）跑 torch\-npu 仓 test/distributed 下 funcol/AsyncCollectiveTensor 相关用例，并复现上游 test\_all\_reduce\_coalesced\_compile 的 sum/avg/min/max 场景，确认反向梯度等于 world\_size 倍期望值。潜在风险：上游注释指出 coalesced min/max 反向还依赖 Inductor 对多输出 re\-wait 的 lowering，NPU 后端 lowering 链路若复现同类 bug 会表现为梯度掩码全 False，属静默数值错误。
+
+## 改动文件
+
+1\. test/distributed/test\_functional\_differentials\.py
+
+2\. torch/distributed/\_functional\_collectives\.py
+
+## 改动统计
+
+test/distributed/test\_functional\_differentials\.py \+30 \-15
+torch/distributed/\_functional\_collectives\.py \+20 \-9
+
+## 分布式深度分析
+
+pr\_number：
+
+196077
+
+pr\_title：
+
+Register autograd for wait\_tensors to fix zeroed coalesced collective grads
+
+**优先级：🔴 高（high）**
+
+priority\_emoji：
+
+🔴
+
+version：
+
+2\.15\.0
+
+commit\_time：
+
+2026\-09\-21T17:17:36Z
+
+impact\_tag：
+
+Test
+
+lines\_changed：
+
+74
+
+npu\_adaptation：
+
+✅需要
+
+files：
+
+1\.
+
+path：
+
+torch/distributed/\_functional\_collectives\.py
+
+desc：
+
+为 \_c10d\_functional::wait\_tensors 注册恒等 backward（wait\_tensors\_backward），并移除 wait\_tensor 注册中多余的 no\-op setup\_context，修复 compile 下 coalesced 集合通信反向梯度全零
+
+2\.
+
+path：
+
+test/distributed/test\_functional\_differentials\.py
+
+desc：
+
+新增 test\_all\_reduce\_coalesced\_compile（sum/avg 两个子用例，fullgraph=True 编译验证反向梯度），并将 test\_all\_reduce\_coalesced\_min\_max\_ties\_compile 从 @unittest\.expectedFailure 恢复为正常测试（随移除 unittest import 与大段已知缺陷注释）
+
+改动目的：
+
+背景：
+
+all\_reduce\_coalesced 的 coalesced 路径依赖 \_c10d\_functional::wait\_tensors 算子，但该算子此前未注册 autograd。op 无 autograd 时 autograd\_not\_implemented\_fallback 会无条件产生全零梯度，导致 torch\.compile 下 coalesced 集合通信反向传播梯度全零（eager 正常、compile 静默出错，此前 min/max ties 测试只能标 expectedFailure）。
+
+方案：
+
+在 \_functional\_collectives\.py 中用 torch\.library\.register\_autograd 为 \_c10d\_functional::wait\_tensors 注册恒等 backward（梯度原样透传，与单张量 wait\_tensor 一致）；同时清理 wait\_tensor 注册中不再需要的 no\-op setup\_context，并新增 sum/avg 的 coalesced compile 反向测试、恢复 min/max ties 测试为正常用例。
+
+收益：
+
+消除 torch\.compile 下 coalesced 集合通信反向梯度全零的正确性 bug，避免静默训练错误；sum/avg/min/max 的 coalesced 反向在 compile 下均有测试覆盖，min/max ties 测试由已知失败转为通过。
+
+范围：
+
+影响所有使用 torch\.distributed functional collectives（all\_reduce\_coalesced 等）且经 torch\.compile 编译的训练场景；不改变 eager 模式行为。改动落在 c10d functional 算子的 autograd 注册层，NPU 上对应 HCCL 集合通信路径（LCCL 小规模通信同样经由该层）。
+
+实现方式：
+
+1\. torch/distributed/\_functional\_collectives\.py：新增 wait\_tensors\_backward\(ctx, grad\_outputs\)，将梯度列表原样返回并包装为 1\-tuple（wait 是同步原语、梯度恒等透传）；通过 torch\.library\.register\_autograd\("\_c10d\_functional::wait\_tensors", wait\_tensors\_backward\) 完成注册，消除 op 无 autograd 时 fallback 无条件返回全零梯度的未定义行为。
+
+2\. torch/distributed/\_functional\_collectives\.py：删除 wait\_tensor\_setup\_context（函数体为空）及 register\_autograd 中的 setup\_context= 参数，wait\_tensor 仅保留 wait\_tensor\_backward 注册，简化注册面。
+
+3\. test/distributed/test\_functional\_differentials\.py：新增 test\_all\_reduce\_coalesced\_compile，用 torch\.compile\(fullgraph=True\) 对 all\_reduce\_coalesced 的 sum/avg 分别验证反向梯度（sum 时 expected\_grad=world\_size 填充值，avg 时为 1），subTest 覆盖两个 reduce\_op。
+
+4\. test/distributed/test\_functional\_differentials\.py：移除 test\_all\_reduce\_coalesced\_min\_max\_ties\_compile 上的 @unittest\.expectedFailure、其上方大段 Inductor lowering 已知缺陷注释，并删除文件顶部不再使用的 import unittest；修复后该 compile 用例应直接通过。
+
+NPU 影响：
+
+hardware\_relevance：
+
+高。wait\_tensor/wait\_tensors 是 c10d functional 集合通信的同步算子，在 NPU 上包装由 HCCL 执行的 all\_reduce\_coalesced（LCCL 小规模通信场景同样经由 c10d functional 层派发）。本修复是设备无关的 Python 层 autograd 注册，不触碰 HCCL/LCCL 后端代码，但 compile 下 coalesced 反向梯度的正确性直接依赖该注册在 NPU 环境同样生效。
+
+npu\_support：
+
+torch\-npu 的 functional collectives 走 HCCL 后端；本 bug（op 未注册 autograd 导致 compile 下全零梯度）源自设备无关的 autograd fallback 机制，NPU 上同样存在，随 PyTorch 版本升级自动获得修复，无需 NPU 专属代码改动。
+
+code\_sharing：
+
+纯 Python 改动（\_functional\_collectives\.py 与测试文件），torch\-npu 可直接共享；不涉及 C\+\+ c10d 或 HCCL/LCCL 后端实现，无后端接口变更需要同步。
+
+adaptation\_difficulty：
+
+低。无需代码适配，随版本合入自动生效；仅需在 NPU 上以 HCCL 后端做一次验证：coalesced 反向（sum/avg/min/max）经 torch\.compile 后梯度正确，确认 wait\_tensors autograd 注册在 NPU 生效。
+
+行动建议：
+
+1\. 在 torch\-npu 目标版本上以 HCCL 后端验证 all\_reduce\_coalesced 经 torch\.compile 的反向梯度正确性（对照 test/distributed/test\_functional\_differentials\.py 的 test\_all\_reduce\_coalesced\_compile / test\_all\_reduce\_coalesced\_min\_max\_ties\_compile），确认 \_c10d\_functional::wait\_tensors 的 autograd 注册在 NPU 生效、无全零梯度
+
+## CANN 依赖分析
+
+是否依赖 CANN：
+
+否
+
+CANN API：
+
+源码证据：
+
+KB: torch\_npu\_native\_apis\.json 与 pytorch\_stable\_apis\.json 中 wait\_tensor/wait\_tensors/all\_reduce\_coalesced 均 0 命中（仅 DeviceMesh 族条目，无关）。git \-C C:/Users/ad/\.claude/skills/pytorch\-pr\-analysis/data/cache/torch\-npu grep \-n \-\-recurse\-submodules 'wait\_tensor' HEAD → test/distributed/test\_c10d\_functional\_native\.py:81 等测试调用；third\_party/torchair/\.\.\./ge\_converter/c10d\_functional\.py:86,98 将 wait\_tensor 转 ge\.Identity（forward 未被本 PR 改动，另 30 余处命中均为 test/docs）。PR 实质为 torch\.library\.register\_autograd 对 \_c10d\_functional::wait\_tensors 的纯 Python 恒等反向注册，设备无关、无需任何 NPU kernel 或 CANN/ACL 接口改动，映射 NPU 仅需插件层跑测试验证，判否
+
+## 适配层
+
+TORCH\_NPU
+
+## 受影响符号
+
+1\. wait\_tensors\_backward
+
+2\. \_c10d\_functional::wait\_tensors
+
+3\. torch\.library\.register\_autograd
+
+## 已有分布式复核文档
+
+https://my\.feishu\.cn/docx/YZjwdUUf3oMmYaxEaH1ciAnDnWd
+
+## PR 标签
+
+1\. triaged
+
+2\. open source
+
+3\. Merged
+
+4\. ciflow/trunk
+
+5\. release notes: distributed \(c10d\)
+
+6\. ciflow/torchtitan
+
+## 上游模块标签
+
+module: distributed
+
+## 判断依据
+
+all\_reduce\_coalesced 为 NPU 支持表 API，HCCL 路径受 wait\_tensors autograd 修复影响
+
+## torch\-npu 依赖
+
+YES
+
+## 测试状态
+
+**未获取结果**
+
+源数据没有可用测试结果，无法确认测试是否执行。
+

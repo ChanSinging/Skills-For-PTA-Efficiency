@@ -1,0 +1,237 @@
+# PR\#196460 \[FSDP\] Clear deferred all\-gather state after backward
+
+# PR\#196460 \[FSDP\] Clear deferred all\-gather state after backward
+
+PR 链接：https://github\.com/pytorch/pytorch/pull/196460
+
+功能模块：分布式·FSDP/Shard/DTensor
+
+PyTorch 版本：2\.15\.0
+
+合入时间：未记录
+
+影响标签：Test
+
+**优先级：🔴 高（high）**
+
+是否需要适配：是
+
+是否需要验证：是
+
+改动行数：166
+
+## PR 摘要
+
+FSDP2 在 post\-backward 与 reset 时清理延迟 all\-gather 状态：区分通信流与当前流两种释放边界，修复状态泄漏。
+
+## 影响分析
+
+触及 torch/distributed/fsdp/\_fully\_shard/\_fsdp\_param\_group\.py 与 \_fsdp\_state\.py（共 166 行）：FSDPCommContext 新增 wait\_all\_gather\_streams\_on\_event/release\_all\_gather\_state\_for\_comm\_reuse/release\_all\_gather\_state\_on\_current\_stream，root post\-backward 回调与 reset\_iter\_state 改按当前流边界释放 all\_gather\_state，wait\_for\_unshard 保持通信流复用语义，all\_gather\_state 上移为类属性。对 release\_all\_gather\_state/wait\_for\_unshard 执行 git grep，torch\_npu 无直接引用，但 torch\_npu/distributed/fsdp/\_add\_fsdp\_patch\.py:201 patch FSDPParamGroup\.\_\_init\_\_ 并在 :218 替换 DefaultAllGather\.allocate，NPU FSDP2（fully\_shard）训练全程挂在被改的 FSDPParamGroup/FSDPCommContext 生命周期上。耦合链路：all\-gather 流事件等待 → torch\_npu/npu/streams\.py:28 的 Stream\.wait\_event（NPU Stream/Event 实现）→ HCCL 通信流与计算流同步。影响类型：运行时流序变化——NPU 上 post\-backward 将在当前流插入对 copy\-out 事件的等待，梯度累积与异常恢复路径的缓冲释放时点改变。验证：在 NPU 双卡环境执行 test/distributed/\_composable/fsdp/test\_fully\_shard\_training\.py 的 test\_multi\_forward\_module 与 reset\_iter\_state 对应场景。隐患：NPU 事件等待插入位置若与 HCCL 流复用假设冲突，会以训练 hang 而非报错呈现。
+
+## 改动文件
+
+1\. test/distributed/\_composable/fsdp/test\_fully\_shard\_comm\.py
+
+2\. test/distributed/\_composable/fsdp/test\_fully\_shard\_training\.py
+
+3\. torch/distributed/fsdp/\_fully\_shard/\_fsdp\_param\_group\.py
+
+4\. torch/distributed/fsdp/\_fully\_shard/\_fsdp\_state\.py
+
+## 改动统计
+
+test/distributed/\_composable/fsdp/test\_fully\_shard\_comm\.py \+57 \-1
+test/distributed/\_composable/fsdp/test\_fully\_shard\_training\.py \+26 \-0
+torch/distributed/fsdp/\_fully\_shard/\_fsdp\_param\_group\.py \+46 \-14
+torch/distributed/fsdp/\_fully\_shard/\_fsdp\_state\.py \+10 \-12
+
+## 分布式深度分析
+
+pr\_number：
+
+196460
+
+pr\_title：
+
+\[FSDP\] Clear deferred all\-gather state after backward
+
+**优先级：🔴 高（high）**
+
+priority\_emoji：
+
+🔴
+
+version：
+
+2\.15\.0
+
+commit\_time：
+
+2026\-09\-22T22:32:39Z
+
+impact\_tag：
+
+Test
+
+lines\_changed：
+
+166
+
+npu\_adaptation：
+
+✅需要
+
+files：
+
+1\.
+
+path：
+
+torch/distributed/fsdp/\_fully\_shard/\_fsdp\_param\_group\.py
+
+desc：
+
+FSDPCommContext 的 all\_gather\_state 提升为类级属性；新增 wait\_all\_gather\_streams\_on\_event（两条 AG 流等事件，未懒初始化直接返回）、release\_all\_gather\_state\_for\_comm\_reuse（通信流复用边界：两 AG 流等 copy\-out 事件后释放）、release\_all\_gather\_state\_on\_current\_stream（当前流边界：current\_stream 等事件后释放）三个方法；unshard/wait\_for\_unshard/\_reset\_iter\_state 改调 comm\_ctx 方法，删除实例方法 \_wait\_all\_gather\_streams\_on\_event（\+46 \-14）
+
+2\.
+
+path：
+
+torch/distributed/fsdp/\_fully\_shard/\_fsdp\_state\.py
+
+desc：
+
+根 \_post\_forward 改调 release\_all\_gather\_state\_for\_comm\_reuse；\_root\_post\_backward\_final\_callback 在 is\_last\_backward 判定之外无条件 release\_all\_gather\_state\_on\_current\_stream（修复 partial forward 遗留 all\_gather\_state 存活到 backward 之后的泄漏，且梯度累积不在 backward 间滞留旧 AG buffer）；\_reset\_iter\_state 改调新方法（\+10 \-12）
+
+3\.
+
+path：
+
+test/distributed/\_composable/fsdp/test\_fully\_shard\_comm\.py
+
+desc：
+
+新增 TestFSDPCommContext 单测：懒初始化前两个 release 均安全、comm\_reuse 边界两 AG 流各 wait\_event 一次、current\_stream 边界仅 current\_stream 等待而 AG 流不被等待（\+57 \-1）
+
+4\.
+
+path：
+
+test/distributed/\_composable/fsdp/test\_fully\_shard\_training\.py
+
+desc：
+
+新增 test\_partial\_group\_releases\_deferred\_all\_gather\_after\_backward（chunked\-head 部分前向后 root backward 释放 deferred state，含 set\_is\_last\_backward\(False\) 的非最终 backward）；test\_multi\_forward\_module 补 reset\_iter\_state 前后 all\_gather\_state 断言（\+26）
+
+改动目的：
+
+背景：
+
+FSDP2 隐式前向 prefetch 将下一次 all\-gather copy\-in 与当前 all\-gather 重叠，输入是 AG 输出的视图，故须保留当前 AllGatherState 直至 copy\-out 完成并让可能复用 buffer 的流排在该事件之后。部分分组前向（chunked\-head 模式：组前向跳过 head、head 之后单独执行）会错过 root post\-forward flush，最终 deferred result 存活到 backward 之后造成缓冲滞留；初版修复在 root post\-backward 复用前向 prefetch 的释放操作，但该操作让两条高优先级 AG 流等待 copy\-out 事件，在 post\-backward 边界引入反向流依赖，导致 ROCm MI350 上 test\_multi\_forward\_module 两 rank 在最终 loss 同步时挂死（合并基线通过、三次重试均复现）。
+
+方案：
+
+以两个内部操作显式区分清理边界的流序策略——release\_all\_gather\_state\_for\_comm\_reuse（前向替换/root post\-forward/wait\_for\_unshard 隐式 prefetch：两条 AG 流等待 copy\-out 事件，因紧接的 AG 可能立刻复用 buffer）与 release\_all\_gather\_state\_on\_current\_stream（root post\-backward/reset\_iter\_state：当前计算流等待事件即可，下一轮 root forward 本就会让 AG 流等当前流，无需反向依赖）；root post\-backward 清理独立于 is\_last\_backward，梯度累积不在 backward 调用间滞留旧 AG buffer。
+
+收益：
+
+修复部分分组前向/梯度累积场景 AllGatherResult 缓冲滞留（显存泄漏）；消除 post\-backward 边界对通信流的反向等待（ROCm 挂死根因，任何 lazy 后端同样受益）；两操作仅入队 GPU event wait，无 host 同步、无后端专属分支、懒初始化前调用安全。
+
+范围：
+
+FSDP2 \(fully\_shard\) 全部用户；行为变化集中在 root post\-backward 与 reset 边界的流序；不影响 reduce\-scatter 状态与 backward finalization 逻辑；对 ROCm/CUDA/NPU 各后端行为一致化。
+
+实现方式：
+
+1\. \_fsdp\_param\_group\.py FSDPCommContext：all\_gather\_state: AllGatherState \| None = None 提升为类级注解属性（lazy\_init 中原实例初始化删除，避免懒初始化前访问报错）；wait\_all\_gather\_streams\_on\_event\(event\) 对 all\_gather\_copy\_in\_stream/all\_gather\_stream 各 wait\_event（无 all\_gather\_copy\_in\_stream 属性即未懒初始化时直接返回）；release\_all\_gather\_state\_for\_comm\_reuse 取 state 后调上述方法再置 None；release\_all\_gather\_state\_on\_current\_stream 在 event 非 None 且有 device\_handle 时 self\.device\_handle\.current\_stream\(\)\.wait\_event\(event\) 后置 None。
+
+2\. FSDPParamGroup：unshard 中 \_reshard\_after\_forward\_event 处理、wait\_for\_unshard 隐式 prefetch 分支（原内联的两 AG 流等待\+置 None 改为 comm\_ctx\.release\_all\_gather\_state\_for\_comm\_reuse\(\)）、copy\-out 等待、\_reset\_iter\_state 中的 AG 释放全部改经 comm\_ctx 新方法；删除实例方法 \_wait\_all\_gather\_streams\_on\_event。
+
+3\. \_fsdp\_state\.py：\_post\_forward 根分支（iter\_forward\_root）改调 release\_all\_gather\_state\_for\_comm\_reuse（保留 \[Note: Overlapping all\-gather copy\-in and all\-gather\] 引用）；\_root\_post\_backward\_final\_callback 在 finalize\_backward 之后、is\_last\_backward 判定之前无条件调 release\_all\_gather\_state\_on\_current\_stream，注释说明 partial grouped forward 场景与 is\_last\_backward 无关的设计意图（梯度累积不得跨 backward 滞留旧 AG buffer，但必须用正确的流边界释放）；\_reset\_iter\_state 原内联的 AG 等待/置 None 逻辑替换为新方法调用。
+
+4\. 测试：TestFSDPCommContext 用 MagicMock 断言 comm\_reuse 边界两条 AG 流各 wait\_event 一次、current\_stream 边界仅 current\_stream\.wait\_event 一次而 AG 流未被等待、懒初始化前两 release 均把 state 置 None；训练用例构造 chunked\-head 部分前向 \+ set\_is\_last\_backward\(False\) 的非最终 backward，断言 comm\_ctx\.all\_gather\_state 由 root post\-backward 释放为 None；multi\_forward 用例补 reset 前 非 None / reset 后 None 断言证明 reset 真实生效。
+
+NPU 影响：
+
+hardware\_relevance：
+
+与 HCCL 相关——all\-gather 是 FSDP2 的核心集合通信，在 NPU 上经 HCCL 执行；本 PR 调整的正是 AG buffer 释放边界的流同步策略（copy\-out event 与计算流/通信流的 wait\_event 依赖方向），直接影响 HCCL AG 通信流与 NPU 计算流之间的依赖关系。LCCL 不涉及（all\-gather 不走 LCCL 聚合路径）。
+
+npu\_support：
+
+torch\.npu 提供 current\_stream/Event/wait\_event 等价接口（device\_handle 抽象已覆盖设备差异），无新增算子；需验证 NPU 上两类释放边界的 event wait 行为与 CUDA/ROCm 一致（尤其 post\-backward 边界不再等待 AG 流后，下一轮 root forward 的 AG 流等当前流依赖链在 HCCL 上成立）。
+
+code\_sharing：
+
+改动在 FSDP2 后端无关 Python（经 device\_handle 抽象设备差异），随 PyTorch 版本升级继承，torch\-npu 无需分叉。
+
+adaptation\_difficulty：
+
+低——零代码改动；NPU 上 FSDP2 回归覆盖部分前向与梯度累积场景即可。
+
+行动建议：
+
+1\. 在 NPU 上回归 torch/distributed/fsdp/\_fully\_shard 的两个释放边界：chunked\-head 部分前向 \+ set\_is\_last\_backward\(False\) 场景 all\_gather\_state 释放、无挂死、显存回落（对照升级前滞留现象）。
+
+2\. 验证 torch\.npu stream/Event（device\_handle 抽象）下 release\_all\_gather\_state\_on\_current\_stream（\_fsdp\_param\_group\.py）的 wait\_event 语义正确：post\-backward 边界不引入对 HCCL AG 流的反向等待，下一轮 forward 的流依赖链完整。
+
+3\. 排查 torch\-npu 现网 FSDP2（fully\_shard）\+ 梯度累积/部分前向训练中是否存在 AG buffer 滞留导致的显存异常，版本对齐后复测确认修复生效。
+
+## CANN 依赖分析
+
+是否依赖 CANN：
+
+否
+
+CANN API：
+
+源码证据：
+
+KB: FSDP 系符号表内 0 命中。git grep \-n \-\-recurse\-submodules \-E 'FSDPCommContext\|wait\_all\_gather\_streams\_on\_event\|release\_all\_gather\_state\|wait\_for\_unshard' HEAD \-\- 'torch\_npu/' → 仅 fsdp/\_add\_fsdp\_patch\.py:89,202\-204（绑定该 FSDPParamGroup 方法，本 PR 已删除移入 FSDPCommContext），合入即 AttributeError。判否：纯 Python 重绑适配，不触 CANN/ACL 接口。
+
+## 适配层
+
+TORCH\_NPU
+
+## 受影响符号
+
+1\. FSDPCommContext\.wait\_all\_gather\_streams\_on\_event
+
+2\. release\_all\_gather\_state\_for\_comm\_reuse
+
+3\. release\_all\_gather\_state\_on\_current\_stream
+
+## 已有分布式复核文档
+
+https://my\.feishu\.cn/docx/JZLBdM81uo269bxl5abcTd4OnqU
+
+## PR 标签
+
+1\. Merged
+
+2\. ciflow/trunk
+
+3\. release notes: distributed \(fsdp\)
+
+4\. ciflow/inductor
+
+5\. ciflow/torchtitan
+
+## 上游模块标签
+
+release notes: distributed \(fsdp\)
+
+## 判断依据
+
+torch\_npu patch FSDPParamGroup，流序释放变化需多卡验证
+
+## torch\-npu 依赖
+
+YES
+
+## 测试状态
+
+**未获取结果**
+
+源数据没有可用测试结果，无法确认测试是否执行。
+
