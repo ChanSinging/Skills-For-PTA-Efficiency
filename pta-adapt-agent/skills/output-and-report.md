@@ -78,27 +78,27 @@ python tools/report_gen.py \
 
 ### 3.1 Slot filling (S6)
 
-Fill every `S6-FILL` slot from the records only — never invent content. Slot → source:
+Fill every `S6-FILL` slot from the records only — never invent content. In this table, `Section N` refers to a section of the generated document. Slot → source:
 
 | Slot (document location) | Source |
 |---|---|
 | Header background line; Section 1.1 background; Section 1.2 functional goal; Section 1.3 acceptance | the PR's module Input/Output rows of the weekly report, plus the watch-side per-PR note `.pta_upstream_watch/pr_notes/<pr>.md` when present; the acceptance standard is the upstream test suite passing on NPU, pointing at the Section 3 use cases |
 | Section 2.1 file list | `git -C "$PTA_TORCH_FORK_DIR" diff --stat <baseline.commit>..<branch>` — one row per changed file |
 | Section 2.2 implementation principle | the weekly report's analysis of the PR + the task record's notes / the failure_memory fix record |
-| Section 3.1 env rows (torch_npu / CANN / device) | the `env_check.py` output of this week's run; when a value is unavailable, replace the slot with a human-visible placeholder instead of guessing |
+| Header self-verification-environment slot; Section 3.1 env rows (torch_npu / CANN / device) | the `env_check.py` output of this week's run; when a value is unavailable, replace the slot with a human-visible placeholder instead of guessing |
 | Section 3.2 prerequisites; Sections 3.3/3.4 use cases | the commands actually executed this week (the `adapt_pr.sh` invocation with its `--tests` path; the `run_tests.py` rerun command); delete the 3.4 section when only one use case ran |
-| Section 4.4 layer evidence block | the Section 2.1 evidence, inserted below the rendered functional-verification table, before the 4.5 heading |
+| Section 4.4 layer evidence block | this file's Section 2.1 evidence, inserted below the rendered functional-verification table, before the 4.5 heading |
 | Section 4.5 supplementary note | the outcome summary for non-passed conclusions (deferral reason / remaining work from the notes) |
-| Section 5 test scope | the layer test paths actually run this week |
+| Header test-scope slot; Section 5 test scope | the layer test paths actually run this week |
 | Section 5 attachment diff stat | the branch diff stat from Section 4 step 2 |
 
 ### 3.2 Marker insertion
 
-For every task, insert the following into its document at the stated anchor — content from the records only:
+For every task, insert the following into its document at the stated anchor — content from the records only. `Section N` here refers to the generated document unless a stage file is named.
 
 - **BLOCKED recommendation** (task record `status == "deferred"`, or `attempts >= max_attempts` with `status != "done"`): below the remaining-issues line of Section 5, append the human-intervention point — the remaining-work text from the task's `notes`, extended by a matching `failure_memory` solution when one exists (`failure-and-gate.md` Section 6). When the notes are empty and no memory entry matches, append the generic report-language marker stating that manual confirmation is required — never invent technical content beyond the records.
 - **RESOURCE_BLOCKED marker** (`result.json` `tests.resource_blocked == true`, `failure-and-gate.md` Section 3 row 5): append the marker with the resource reason S4 recorded (`per-pr-iteration.md` Sections 3.2/3.3) below the remaining-issues line.
-- **Layer evidence** (Section 2.1): insert the evidence block below the Section 4.4 table, before the Section 4.5 heading — anchor by the headings the tool rendered.
+- **Layer evidence** (this file's Section 2.1): insert the evidence block below the Section 4.4 table, before the Section 4.5 heading — anchor by the headings the tool rendered.
 - **Held-row marker** (never released at the plan review): append the held marker below the remaining-issues line — the missing-file list and the report-language phrase stating that human confirmation is still required before the task can execute; content from the task record's `notes` only. Released rows render normally.
 - **Baseline failure** (`baseline.status == "BASELINE_FAILED"`, never recovered in S3 — no S5 merge happened): append the baseline-failure paragraph to Section 5 of EVERY document generated this week — the ROOT_CAUSE from the `failure_memory` baseline entry (`root_cause` + `log` path) and the human-intervention note (`baseline-and-build.md` Section 6). No automatic retry.
 - **Safety-boundary violation** (flagged during the run): append the safety-boundary paragraph (`failure-and-gate.md` Sections 3 row 7 / 7.2) to Section 5 of every document generated this week AND to the handoff message. No further work until a human resolves it.
