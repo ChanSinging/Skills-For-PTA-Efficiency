@@ -1,0 +1,713 @@
+diff --git a/test/distributed/pipelining/model_registry.py b/test/distributed/pipelining/model_registry.py
+index c2a1f3d41c..edc572eca5 100644
+--- a/test/distributed/pipelining/model_registry.py
++++ b/test/distributed/pipelining/model_registry.py
+@@ -4,6 +4,16 @@
+ import torch
+ from torch.autograd import Function
+ from torch.distributed.pipelining import pipe_split, SplitPoint
++from torch.nn.attention.flex_attention import BlockMask, flex_attention
++
++
++_compiled_flex_attention = torch.compile(flex_attention)
++_flex_attention_kernel_options = {
++    "BACKEND": "TRITON",
++    "PRESCALE_QK": False,
++    "ROWS_GUARANTEED_SAFE": True,
++    "BLOCKS_ARE_CONTIGUOUS": True,
++}
+ 
+ 
+ class ExampleCode(torch.nn.Module):
+@@ -228,3 +238,68 @@ class MultiMLPWithDw(torch.nn.Module):
+ 
+         for i in reversed(range(len(self.layers))):
+             self.layers[i].compute_dW()
++
++
++class FlexAttentionTransformerBlock(torch.nn.Module):
++    def __init__(self, model_dim: int, num_heads: int, ffn_dim: int):
++        super().__init__()
++        if model_dim % num_heads != 0:
++            raise ValueError(
++                f"model_dim ({model_dim}) must be divisible by num_heads ({num_heads})"
++            )
++        self.num_heads = num_heads
++        self.head_dim = model_dim // num_heads
++        self.attention_norm = torch.nn.LayerNorm(model_dim)
++        self.q_proj = torch.nn.Linear(model_dim, model_dim, bias=False)
++        self.k_proj = torch.nn.Linear(model_dim, model_dim, bias=False)
++        self.v_proj = torch.nn.Linear(model_dim, model_dim, bias=False)
++        self.output_proj = torch.nn.Linear(model_dim, model_dim, bias=False)
++        self.ffn_norm = torch.nn.LayerNorm(model_dim)
++        self.feed_forward = torch.nn.Sequential(
++            torch.nn.Linear(model_dim, ffn_dim, bias=False),
++            torch.nn.GELU(),
++            torch.nn.Linear(ffn_dim, model_dim, bias=False),
++        )
++
++    def forward(self, x: torch.Tensor, *, block_mask: BlockMask) -> torch.Tensor:
++        batch_size, seq_len, model_dim = x.shape
++        normalized = self.attention_norm(x)
++
++        def project(projection: torch.nn.Linear) -> torch.Tensor:
++            return (
++                projection(normalized)
++                .view(batch_size, seq_len, self.num_heads, self.head_dim)
++                .transpose(1, 2)
++            )
++
++        attention = _compiled_flex_attention(
++            project(self.q_proj),
++            project(self.k_proj),
++            project(self.v_proj),
++            block_mask=block_mask,
++            kernel_options=_flex_attention_kernel_options,
++        )
++        attention = (
++            attention.transpose(1, 2).contiguous().view(batch_size, seq_len, model_dim)
++        )
++        x = x + self.output_proj(attention)
++        return x + self.feed_forward(self.ffn_norm(x))
++
++
++class FlexAttentionTransformer(torch.nn.Module):
++    def __init__(self, model_dim: int, num_heads: int, ffn_dim: int, n_layers: int):
++        super().__init__()
++        self.layers = torch.nn.ModuleList(
++            [
++                FlexAttentionTransformerBlock(model_dim, num_heads, ffn_dim)
++                for _ in range(n_layers)
++            ]
++        )
++        self.split_spec = {
++            f"layers.{i}": SplitPoint.BEGINNING for i in range(1, n_layers)
++        }
++
++    def forward(self, x: torch.Tensor, *, block_mask: BlockMask) -> torch.Tensor:
++        for layer in self.layers:
++            x = layer(x, block_mask=block_mask)
++        return x
+diff --git a/test/distributed/pipelining/test_schedule.py b/test/distributed/pipelining/test_schedule.py
+index d3d3bf0d01..843f19005a 100644
+--- a/test/distributed/pipelining/test_schedule.py
++++ b/test/distributed/pipelining/test_schedule.py
+@@ -229,6 +229,230 @@ class ScheduleTest(TestCase):
+         finally:
+             torch.distributed.destroy_process_group()
+ 
++    @parametrize(
++        "ScheduleClass",
++        [
++            Schedule1F1B,
++            ScheduleGPipe,
++            ScheduleInterleaved1F1B,
++            ScheduleInterleavedZeroBubble,
++            ScheduleLoopedBFS,
++        ],
++    )
++    def test_schedule_with_pre_split_inputs(self, ScheduleClass):
++        """
++        Test that schedules can consume pre-split microbatch args, kwargs, and target.
++        """
++        store = FakeStore()
++        torch.distributed.init_process_group(
++            backend="fake", rank=0, world_size=1, store=store
++        )
++        try:
++            d_hid, batch_size = 16, 8
++            n_stages = 1
++            num_microbatches = 2
++            device = "cpu"
++
++            class KwargModule(torch.nn.Module):
++                def __init__(self):
++                    super().__init__()
++                    self.linear = torch.nn.Linear(d_hid, d_hid)
++
++                def forward(self, x, y):
++                    return self.linear(torch.relu(x + y))
++
++            auto_mod = KwargModule().to(device)
++            pre_split_mod = copy.deepcopy(auto_mod)
++
++            x = torch.randn(batch_size, d_hid, device=device)
++            y = torch.randn(batch_size, d_hid, device=device)
++            target = torch.randn(batch_size, d_hid, device=device)
++            loss_fn = torch.nn.MSELoss(reduction="sum")
++
++            def make_schedule(mod):
++                stage = PipelineStage(mod, 0, n_stages, device)
++                if issubclass(ScheduleClass, PipelineScheduleSingle):
++                    stages = stage
++                else:
++                    stages = [stage]
++                return ScheduleClass(
++                    stages,
++                    num_microbatches,
++                    loss_fn=loss_fn,
++                    scale_grads=False,
++                )
++
++            auto_schedule = make_schedule(auto_mod)
++            pre_split_schedule = make_schedule(pre_split_mod)
++
++            auto_losses = []
++            auto_out = auto_schedule.step(x, y=y, target=target, losses=auto_losses)
++
++            arg_mbs = [(x_mb,) for x_mb in torch.tensor_split(x, num_microbatches)]
++            kwarg_mbs = [
++                {"y": y_mb} for y_mb in torch.tensor_split(y, num_microbatches)
++            ]
++            target_mbs = list(torch.tensor_split(target, num_microbatches))
++            pre_split_losses = []
++            pre_split_out = pre_split_schedule.step(
++                arg_mbs=arg_mbs,
++                kwarg_mbs=kwarg_mbs,
++                target_mbs=target_mbs,
++                losses=pre_split_losses,
++            )
++
++            self.assertEqual(pre_split_out, auto_out)
++            self.assertEqual(torch.stack(pre_split_losses), torch.stack(auto_losses))
++
++            for (name, pre_split_param), (auto_name, auto_param) in zip(
++                pre_split_mod.named_parameters(),
++                auto_mod.named_parameters(),
++                strict=True,
++            ):
++                self.assertEqual(name, auto_name)
++                self.assertEqual(
++                    pre_split_param.grad,
++                    auto_param.grad,
++                    msg=f"Gradient mismatch for {name}",
++                )
++        finally:
++            torch.distributed.destroy_process_group()
++
++    def test_schedule_pre_split_validation(self):
++        store = FakeStore()
++        torch.distributed.init_process_group(
++            backend="fake", rank=0, world_size=1, store=store
++        )
++        try:
++            d_hid = 4
++            device = "cpu"
++            x0 = torch.randn(2, d_hid, device=device)
++            x1 = torch.randn(2, d_hid, device=device)
++            stage = PipelineStage(torch.nn.Identity(), 0, 1, device)
++            schedule = ScheduleGPipe(stage, 2)
++
++            with self.assertRaisesRegex(
++                ValueError,
++                "pass pre-split positional inputs through arg_mbs",
++            ):
++                schedule.step(x0, arg_mbs=[(x0,), (x1,)])
++
++            with self.assertRaisesRegex(
++                ValueError,
++                "Unexpected keyword arguments with pre-split inputs: y",
++            ):
++                schedule.step(y=x0, kwarg_mbs=[{}, {}])
++
++            with self.assertRaisesRegex(
++                ValueError,
++                "pass pre-split targets through target_mbs",
++            ):
++                schedule.step(target=x0, target_mbs=[x0, x1])
++
++            with self.assertRaisesRegex(TypeError, "arg_mbs must be a list"):
++                schedule.step(arg_mbs=(x0,))
++
++            with self.assertRaisesRegex(ValueError, "Expecting 2 arg_mbs"):
++                schedule.step(arg_mbs=[])
++
++            with self.assertRaisesRegex(TypeError, "kwarg_mbs must be a list"):
++                schedule.step(
++                    arg_mbs=[(x0,), (x1,)],
++                    kwarg_mbs={"y": x0},
++                )
++
++            with self.assertRaisesRegex(TypeError, "arg_mbs must be a list of tuples"):
++                schedule.step(arg_mbs=[x0, x1])
++
++            with self.assertRaisesRegex(TypeError, "kwarg_mbs must be a list of dicts"):
++                schedule.step(kwarg_mbs=[x0, x1])
++
++            with self.assertRaisesRegex(ValueError, "Expecting 2 target_mbs"):
++                schedule.step(
++                    arg_mbs=[(x0,), (x1,)],
++                    target_mbs=[x0],
++                )
++        finally:
++            torch.distributed.destroy_process_group()
++
++    @parametrize(
++        "ScheduleClass",
++        [
++            Schedule1F1B,
++            ScheduleGPipe,
++            ScheduleInterleaved1F1B,
++            ScheduleInterleavedZeroBubble,
++            ScheduleLoopedBFS,
++        ],
++    )
++    def test_schedule_eval_then_train(self, ScheduleClass):
++        """Test full-batch and pre-split evaluation followed by training."""
++        store = FakeStore()
++        torch.distributed.init_process_group(
++            backend="fake", rank=0, world_size=1, store=store
++        )
++        d_hid, batch_size = 512, 256
++        n_stages = 1
++        device = "cpu"
++        full_mod = MultiMLP(d_hid, n_layers=n_stages)
++        full_mod.to(device)
++
++        x = torch.randn(batch_size, d_hid, device=device)
++        target = torch.randn(batch_size, d_hid, device=device)
++
++        def loss_fn(y, target):
++            return torch.nn.functional.cross_entropy(y, target)
++
++        submod_name = "layers.0"
++        stage_module = full_mod.get_submodule(submod_name)
++
++        # Create a pipeline stage to wrap that submodule
++        num_microbatches = 2
++        stages = [PipelineStage(stage_module, 0, n_stages, device)]
++
++        if issubclass(ScheduleClass, PipelineScheduleSingle):
++            stages = stages[0]
++
++        # Attach to a schedule
++        schedule = ScheduleClass(stages, num_microbatches, loss_fn=loss_fn)
++        arg_mbs = [(x_mb,) for x_mb in torch.tensor_split(x, num_microbatches)]
++        target_mbs = list(torch.tensor_split(target, num_microbatches))
++
++        try:
++            stage_module.zero_grad()
++            full_losses = []
++            full_out = schedule.eval(x, target=target, losses=full_losses)
++            pre_split_losses = []
++            pre_split_out = schedule.eval(
++                arg_mbs=arg_mbs,
++                target_mbs=target_mbs,
++                losses=pre_split_losses,
++            )
++
++            self.assertEqual(pre_split_out, full_out)
++            self.assertEqual(torch.stack(pre_split_losses), torch.stack(full_losses))
++            for name, parameter in stage_module.named_parameters():
++                self.assertIsNone(
++                    parameter.grad,
++                    msg=f"eval unexpectedly produced a gradient for {name}",
++                )
++
++            train_losses = []
++            train_out = schedule.step(
++                arg_mbs=arg_mbs,
++                target_mbs=target_mbs,
++                losses=train_losses,
++            )
++            self.assertEqual(train_out, full_out)
++            self.assertEqual(torch.stack(train_losses), torch.stack(full_losses))
++            for name, parameter in stage_module.named_parameters():
++                self.assertIsNotNone(
++                    parameter.grad,
++                    msg=f"training did not produce a gradient for {name}",
++                )
++        finally:
++            torch.distributed.destroy_process_group()
++
+ 
+ instantiate_parametrized_tests(ScheduleTest)
+ 
+diff --git a/test/distributed/pipelining/test_schedule_multiproc.py b/test/distributed/pipelining/test_schedule_multiproc.py
+index 8f80433966..5d7b087795 100644
+--- a/test/distributed/pipelining/test_schedule_multiproc.py
++++ b/test/distributed/pipelining/test_schedule_multiproc.py
+@@ -6,7 +6,12 @@ import os
+ import sys
+ import tempfile
+ 
+-from model_registry import ModelWithKwargs, MultiMLP, MultiMLPWithDw
++from model_registry import (
++    FlexAttentionTransformer,
++    ModelWithKwargs,
++    MultiMLP,
++    MultiMLPWithDw,
++)
+ from schedule_registry import (
+     ScheduleUnbalanced,
+     ScheduleVShaped,
+@@ -27,15 +32,22 @@ from torch.distributed.pipelining import (
+     ScheduleLoopedBFS,
+     ScheduleZBVZeroBubble,
+ )
++from torch.distributed.pipelining.microbatch import split_args_kwargs_into_chunks
+ from torch.distributed.pipelining.schedules import _PipelineScheduleRuntime
++from torch.nn.attention.flex_attention import BlockMask, create_block_mask
+ from torch.testing._internal.common_distributed import (
+     MultiProcContinuousTest,
++    requires_accelerator_dist_backend,
++    skip_if_lt_x_gpu,
+ )
+ from torch.testing._internal.common_utils import (
+     check_leaked_tensors,
++    DeterministicGuard,
+     instantiate_parametrized_tests,
+     parametrize,
+     run_tests,
++    skip_but_pass_in_sandcastle_if,
++    TEST_MULTIACCELERATOR,
+ )
+ 
+ # Single-node multi-process HCCL tests create multiple HCCL communicators
+@@ -55,6 +67,68 @@ device_type = "npu"
+ 
+ torch.manual_seed(0)
+ 
++
++def step_with_optional_pre_split(
++    schedule,
++    num_microbatches,
++    args=(),
++    kwargs=None,
++    target=None,
++    losses=None,
++    return_outputs=True,
++    pre_split=False,
++):
++    kwargs = kwargs or {}
++    if not pre_split:
++        return schedule.step(
++            *args,
++            target=target,
++            losses=losses,
++            return_outputs=return_outputs,
++            **kwargs,
++        )
++
++    step_kwargs = {
++        "losses": losses,
++        "return_outputs": return_outputs,
++    }
++    if args or kwargs:
++        arg_mbs, kwarg_mbs = split_args_kwargs_into_chunks(
++            args,
++            kwargs,
++            num_microbatches,
++        )
++        if args:
++            step_kwargs["arg_mbs"] = arg_mbs
++        if kwargs:
++            step_kwargs["kwarg_mbs"] = kwarg_mbs
++    if target is not None:
++        step_kwargs["target_mbs"] = list(torch.tensor_split(target, num_microbatches))
++
++    return schedule.step(**step_kwargs)
++
++
++def create_packed_document_block_mask(
++    positions: torch.Tensor, num_heads: int
++) -> BlockMask:
++    doc_ids = torch.cumsum((positions == 0).int(), dim=1) - 1
++
++    def document_causal_mask(b, h, q_idx, kv_idx):
++        return (q_idx >= kv_idx) & (doc_ids[b, q_idx] == doc_ids[b, kv_idx])
++
++    batch_size, seq_len = positions.shape
++    return create_block_mask(
++        document_causal_mask,
++        B=batch_size,
++        H=num_heads,
++        Q_LEN=seq_len,
++        KV_LEN=seq_len,
++        device=positions.device,
++        compute_dq_write_order=True,
++        dq_kv_order=True,
++    )
++
++
+ # @unittest.skip("Skip: test not adapted")
+ class ScheduleTest(MultiProcContinuousTest):
+     world_size = int(os.getenv("WORLD_SIZE", 2))
+@@ -165,7 +239,8 @@ class ScheduleTest(MultiProcContinuousTest):
+                 schedule.step()
+ 
+     @parametrize("ScheduleClass", [ScheduleGPipe, Schedule1F1B])
+-    def test_kwargs_with_tracer(self, ScheduleClass):
++    @parametrize("pre_split", [False, True])
++    def test_kwargs_with_tracer(self, ScheduleClass, pre_split):
+         mod = ModelWithKwargs(d_hid)
+         mod.to(self.device)
+ 
+@@ -194,12 +269,28 @@ class ScheduleTest(MultiProcContinuousTest):
+ 
+         # Run
+         if self.rank == 0:
+-            schedule.step(x, y=y)
++            step_with_optional_pre_split(
++                schedule,
++                chunks,
++                args=(x,),
++                kwargs={"y": y},
++                pre_split=pre_split,
++            )
+         elif self.rank == self.world_size - 1:
+             losses = []
+-            out = schedule.step(target=target, losses=losses)
++            out = step_with_optional_pre_split(
++                schedule,
++                chunks,
++                target=target,
++                losses=losses,
++                pre_split=pre_split,
++            )
+         else:
+-            schedule.step()
++            step_with_optional_pre_split(
++                schedule,
++                chunks,
++                pre_split=pre_split,
++            )
+ 
+         dist.barrier()
+ 
+@@ -213,7 +304,8 @@ class ScheduleTest(MultiProcContinuousTest):
+ 
+     @parametrize("ScheduleClass", [ScheduleGPipe, Schedule1F1B])
+     @parametrize("ModelClass", [MultiMLP])
+-    def test_grad_with_tracer(self, ScheduleClass, ModelClass):
++    @parametrize("pre_split", [False, True])
++    def test_grad_with_tracer(self, ScheduleClass, ModelClass, pre_split):
+         mod = ModelClass(d_hid)
+         mod.to(self.device)
+ 
+@@ -257,12 +349,27 @@ class ScheduleTest(MultiProcContinuousTest):
+             # Zero gradients
+             stage_module.zero_grad()
+             if self.rank == 0:
+-                schedule.step(x)
++                step_with_optional_pre_split(
++                    schedule,
++                    chunks,
++                    args=(x,),
++                    pre_split=pre_split,
++                )
+             elif self.rank == self.world_size - 1:
+                 losses = []
+-                out = schedule.step(target=target, losses=losses)
++                out = step_with_optional_pre_split(
++                    schedule,
++                    chunks,
++                    target=target,
++                    losses=losses,
++                    pre_split=pre_split,
++                )
+             else:
+-                schedule.step()
++                step_with_optional_pre_split(
++                    schedule,
++                    chunks,
++                    pre_split=pre_split,
++                )
+ 
+         dist.barrier()
+ 
+@@ -385,7 +492,8 @@ class ScheduleTest(MultiProcContinuousTest):
+         ],
+     )
+     @parametrize("use_new_runtime", [False, True])
+-    def test_grad_with_manual_interleaved(self, ScheduleClass, use_new_runtime):
++    @parametrize("pre_split", [False, True])
++    def test_grad_with_manual_interleaved(self, ScheduleClass, use_new_runtime, pre_split):
+         stages_per_rank = 2
+         n_stages = stages_per_rank * self.world_size
+         full_mod = MultiMLP(d_hid, n_layers=n_stages)
+@@ -493,12 +601,27 @@ class ScheduleTest(MultiProcContinuousTest):
+                 for stage_module in stage_modules:
+                     stage_module.zero_grad()
+                 if self.rank == 0:
+-                    schedule.step(x)
++                    step_with_optional_pre_split(
++                        schedule,
++                        num_microbatches,
++                        args=(x,),
++                        pre_split=pre_split,
++                    )
+                 elif self.rank == self.world_size - 1:
+                     losses = []
+-                    out = schedule.step(target=target, losses=losses)
++                    out = step_with_optional_pre_split(
++                        schedule,
++                        num_microbatches,
++                        target=target,
++                        losses=losses,
++                        pre_split=pre_split,
++                    )
+                 else:
+-                    schedule.step()
++                    step_with_optional_pre_split(
++                        schedule,
++                        num_microbatches,
++                        pre_split=pre_split,
++                    )
+         self.assertEqual(
+             len(garbage_tensors),
+             0,
+@@ -529,6 +652,153 @@ class ScheduleTest(MultiProcContinuousTest):
+                     print(f"Gradient test failed for {name}: {p.grad} vs {ref_p.grad}")
+                     raise
+ 
++    @requires_accelerator_dist_backend(["nccl"])
++    @skip_but_pass_in_sandcastle_if(
++        device_type != "cuda" or not TEST_MULTIACCELERATOR,
++        "CUDA/NCCL flex attention test requires 4+ GPUs",
++    )
++    @skip_if_lt_x_gpu(4)
++    def test_interleaved_1f1b_pre_split_flex_attention(self):
++        stages_per_rank = 2
++        n_stages = stages_per_rank * self.world_size
++        num_microbatches = 8
++        batch = 8
++        seq_len = 64
++        model_dim = 32
++        num_heads = 2
++        ffn_dim = 64
++
++        auto_mod = FlexAttentionTransformer(model_dim, num_heads, ffn_dim, n_stages).to(
++            self.device
++        )
++        pre_split_mod = copy.deepcopy(auto_mod)
++        ref_mod = copy.deepcopy(auto_mod)
++        x = torch.randn(batch, seq_len, model_dim, device=self.device)
++        target = torch.randn_like(x)
++        positions = torch.stack(
++            [
++                torch.arange(seq_len, device=self.device) % (8 * (i % 4 + 1))
++                for i in range(batch)
++            ]
++        )
++        block_mask = create_packed_document_block_mask(positions, num_heads)
++        loss_fn = torch.nn.MSELoss(reduction="sum")
++
++        stage_indices = [self.rank + i * self.world_size for i in range(stages_per_rank)]
++        submod_names = [f"layers.{i}" for i in stage_indices]
++
++        def make_stages(mod):
++            stage_modules = [
++                mod.get_submodule(submod_name) for submod_name in submod_names
++            ]
++            stages = [
++                PipelineStage(stage_module, stage_idx, n_stages, self.device)
++                for stage_module, stage_idx in zip(stage_modules, stage_indices)
++            ]
++            return stages, stage_modules
++
++        auto_stages, auto_stage_modules = make_stages(auto_mod)
++        pre_split_stages, pre_split_stage_modules = make_stages(pre_split_mod)
++
++        has_first_stage = any(stage.is_first for stage in auto_stages)
++        has_last_stage = any(stage.is_last for stage in auto_stages)
++        self.assertEqual(
++            has_first_stage,
++            any(stage.is_first for stage in pre_split_stages),
++        )
++        self.assertEqual(
++            has_last_stage,
++            any(stage.is_last for stage in pre_split_stages),
++        )
++
++        arg_mbs = [(x_mb,) for x_mb in torch.tensor_split(x, num_microbatches)]
++        target_mbs = list(torch.tensor_split(target, num_microbatches))
++        position_mbs = torch.tensor_split(positions, num_microbatches)
++        kwarg_mbs = [
++            {"block_mask": create_packed_document_block_mask(positions_mb, num_heads)}
++            for positions_mb in position_mbs
++        ]
++
++        auto_schedule = ScheduleInterleaved1F1B(
++            auto_stages,
++            num_microbatches,
++            loss_fn=loss_fn,
++            scale_grads=False,
++        )
++        pre_split_schedule = ScheduleInterleaved1F1B(
++            pre_split_stages,
++            num_microbatches,
++            loss_fn=loss_fn,
++            scale_grads=False,
++        )
++
++        auto_out = None
++        auto_losses = []
++        pre_split_out = None
++        pre_split_losses = []
++        with DeterministicGuard(True):
++            # Run reference
++            ref_mod.zero_grad()
++            ref_out = ref_mod(x, block_mask=block_mask)
++            ref_loss = loss_fn(ref_out, target)
++            ref_loss.backward()
++
++            for stage_module in auto_stage_modules:
++                stage_module.zero_grad()
++            auto_out = auto_schedule.step(
++                *((x,) if has_first_stage else ()),
++                block_mask=block_mask,
++                target=target if has_last_stage else None,
++                losses=auto_losses if has_last_stage else None,
++            )
++
++            dist.barrier()
++
++            for stage_module in pre_split_stage_modules:
++                stage_module.zero_grad()
++            pre_split_out = pre_split_schedule.step(
++                arg_mbs=arg_mbs if has_first_stage else None,
++                kwarg_mbs=kwarg_mbs,
++                target_mbs=target_mbs if has_last_stage else None,
++                losses=pre_split_losses if has_last_stage else None,
++            )
++
++            dist.barrier()
++
++        if has_last_stage:
++            self.assertEqual(pre_split_out, auto_out)
++            self.assertEqual(
++                torch.stack(pre_split_losses),
++                torch.stack(auto_losses),
++            )
++            self.assertEqual(auto_out, ref_out)
++            self.assertEqual(sum(auto_losses), ref_loss)
++
++        for auto_stage_module, pre_split_stage_module in zip(
++            auto_stage_modules,
++            pre_split_stage_modules,
++            strict=True,
++        ):
++            for (auto_name, auto_param), (pre_split_name, pre_split_param) in zip(
++                auto_stage_module.named_parameters(),
++                pre_split_stage_module.named_parameters(),
++                strict=True,
++            ):
++                self.assertEqual(auto_name, pre_split_name)
++                self.assertEqual(pre_split_param.grad, auto_param.grad)
++
++        # Every rank checks gradients
++        for stage_module, submod_name in zip(auto_stage_modules, submod_names):
++            ref_submod = ref_mod.get_submodule(submod_name)
++            for name, p in stage_module.named_parameters():
++                ref_p = ref_submod.get_parameter(name)
++                torch.testing.assert_close(p.grad, ref_p.grad, rtol=1e-5, atol=4e-5)
++        for stage_module, submod_name in zip(pre_split_stage_modules, submod_names):
++            ref_submod = ref_mod.get_submodule(submod_name)
++            for name, p in stage_module.named_parameters():
++                ref_p = ref_submod.get_parameter(name)
++                torch.testing.assert_close(p.grad, ref_p.grad, rtol=1e-5, atol=4e-5)
++
+     @parametrize("ScheduleClass", [ScheduleWithW, ScheduleInterleavedZeroBubble])
+     def test_schedule_with_native_zero_bubble(self, ScheduleClass):
+         print(ScheduleClass)

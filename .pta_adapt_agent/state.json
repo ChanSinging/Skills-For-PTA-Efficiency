@@ -1154,6 +1154,490 @@
      "notes": "逐 PR 深度分析（#198250）：无需 NPU 代码适配（上游为设备无关的 BLOCK_SIZE 透传；torch_npu 重新导出该模块）。\n\n门控中：修复不在已安装基线中（已验证 2.14.1 的 _DEFAULT_SPARSE_BLOCK_SIZE 仍为硬编码）——待 2.15 基线升级后运行 NPU HCCL CP attention 测试（test/distributed/tensor/test_context_parallel_attention.py）+ 复刻上游 test_cp_flex_attention_preserves_block_size（BLOCK_SIZE=(256,128)）；\n\n另评估 torch_npu flex_attention 的自定义 BLOCK_SIZE 支持情况。\n\n等待基线升级"
     }
    ]
+  },
+  "2026-10-15": {
+   "input_report": "human-named scope: .pta_adapt_agent/plan_2026-10-15.md（无周报；计划评审 2026-10-15 放行）",
+   "tasks": [
+    {
+     "id": "T-056",
+     "pr": 186173,
+     "action": "TEST_ENABLEMENT_REQUIRED",
+     "task_type": "TEST_ENABLE",
+     "priority": "P1",
+     "branch": "",
+     "status": "done",
+     "attempts": 1,
+     "max_attempts": 3,
+     "result": {
+      "task": "T-186173",
+      "pr": 186173,
+      "branch": "",
+      "action": "TEST_ENABLEMENT_REQUIRED",
+      "priority": "P1",
+      "status": "done",
+      "build": "n/a",
+      "tests": {
+       "tests": [
+        {
+         "name": "test_all_irecv_dispatched_individually",
+         "class": "test.distributed.pipelining.test_schedule.TestBatchP2P",
+         "status": "pass",
+         "duration": 0.031,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_all_isend_dispatched_individually",
+         "class": "test.distributed.pipelining.test_schedule.TestBatchP2P",
+         "status": "pass",
+         "duration": 0.007,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_empty_ops",
+         "class": "test.distributed.pipelining.test_schedule.TestBatchP2P",
+         "status": "pass",
+         "duration": 0.004,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_mixed_ops_split_per_group",
+         "class": "test.distributed.pipelining.test_schedule.TestBatchP2P",
+         "status": "pass",
+         "duration": 0.009,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_mixed_ops_use_batch",
+         "class": "test.distributed.pipelining.test_schedule.TestBatchP2P",
+         "status": "pass",
+         "duration": 0.008,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_creates_distinct_direction_groups",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.PerDirectionScheduleTest",
+         "status": "skip",
+         "duration": 0.002,
+         "stderr_tail": "No accelerator communication backend available among ['nccl', 'xccl']"
+        },
+        {
+         "name": "test_grad_with_manual_per_direction_ScheduleClass0",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.PerDirectionScheduleTest",
+         "status": "skip",
+         "duration": 0.002,
+         "stderr_tail": "No accelerator communication backend available among ['nccl', 'xccl']"
+        },
+        {
+         "name": "test_grad_with_manual_per_direction_ScheduleClass1",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.PerDirectionScheduleTest",
+         "status": "skip",
+         "duration": 0.002,
+         "stderr_tail": "No accelerator communication backend available among ['nccl', 'xccl']"
+        }
+       ],
+       "summary": {
+        "pass": 5,
+        "fail": 0,
+        "skip": 3,
+        "error": 0
+       },
+       "timeout": false,
+       "resource_blocked": false,
+       "junit": "/home/cxy/pta/Skills-For-PTA-Efficiency/.pta_adapt_agent/workdirs/186173/junit/junit_results.xml",
+       "crash": false,
+       "pytest_rc": 0
+      },
+      "attempts": 1,
+      "notes": "",
+      "validation": [
+       "Layer 1 (Python/Mock): test/distributed/pipelining/test_schedule.py(TestBatchP2P 批 P2P 分组用例)",
+       "Result: pass 5 / fail 0 / skip 0 / error 0",
+       "Classification: N/A(通过)",
+       "Layer 4 (NPU/HCCL): test/distributed/pipelining/test_schedule_multiproc.py(PerDirectionScheduleTest,2 卡)",
+       "Result: skip 3(上游 requires_accelerator_dist_backend(['nccl','xccl']) 门;本机无 nccl/xccl 且 HCCL 不支持 split_group)",
+       "Classification: 层缺口——按设计跳过,非失败(原因已记录)"
+      ]
+     },
+     "notes": "处理方式 verify（与计划一致；PR 的 PTA 相关 diff 全为测试文件，命中 §2 表 case 1，未升 adapt）。移植用例：test_schedule.py::TestBatchP2P::test_mixed_ops_split_per_group（单进程 mock，逐字移植）+ test_schedule_multiproc.py::PerDirectionScheduleTest（world_size=4；test_creates_distinct_direction_groups、test_grad_with_manual_per_direction 两例——上游 helper 栈在 fork 文件不存在，body 按 fork 既有写法重写，断言/门与上游一致）。结果：pass=5 fail=0 skip=3 error=0，crash=false，pytest_rc=0，attempts=1，junit=workdirs/186173/junit。skip 理由（§3.2 要求记录）：3 个多进程条目均 skip \"No accelerator communication backend available among ['nccl', 'xccl']\"——上游 @requires_accelerator_dist_backend(['nccl','xccl']) 门在本机（无 nccl/xccl）的既定语义，与 W40 实测 ProcessGroupHCCL.supports_splitting=False（installed split_group 源码门 6647-6654）一致；门在 unittest 层于 setUp 之前触发，未 spawn worker、未占用 NPU 卡。环境适配：pytest 收集需 PYTHONPATH=<fork>/test/distributed/pipelining（该目录空 __init__.py 使 pytest basedir 上移到 test/distributed，兄弟模块 model_registry/schedule_registry 不可见；fork 原生跑法为直接执行脚本文件）。_init_pg 的 NPU 适配：在 device_id 绑定前补 torch.npu.set_device(rank)（实测 HCCL 建链按当前 NPU 设备选卡，仅 LOCAL_RANK/device_id 会两 rank 同落 device0 报 EI0015；补后 device_id=npu:rank 绑定成功）。patch：workdirs/186173/ported_tests.patch（223 行插入，仅测试文件）。注：首次运行时 PTA_AGENT_ROOT 未导出，产物一度落在 /workdirs/186173，已迁回并修正 result.json 的 junit 路径字段。"
+    },
+    {
+     "id": "T-057",
+     "pr": 188500,
+     "action": "TEST_ENABLEMENT_REQUIRED",
+     "task_type": "TEST_ENABLE",
+     "priority": "P1",
+     "branch": "",
+     "status": "done",
+     "attempts": 1,
+     "max_attempts": 3,
+     "result": {
+      "task": "T-188500",
+      "pr": 188500,
+      "branch": "",
+      "action": "TEST_ENABLEMENT_REQUIRED",
+      "priority": "P1",
+      "status": "done",
+      "build": "n/a",
+      "tests": {
+       "tests": [
+        {
+         "name": "test_schedule_eval_then_train_ScheduleClass0",
+         "class": "test.distributed.pipelining.test_schedule.ScheduleTest",
+         "status": "pass",
+         "duration": 0.762,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_schedule_eval_then_train_ScheduleClass1",
+         "class": "test.distributed.pipelining.test_schedule.ScheduleTest",
+         "status": "pass",
+         "duration": 0.793,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_schedule_eval_then_train_ScheduleClass2",
+         "class": "test.distributed.pipelining.test_schedule.ScheduleTest",
+         "status": "pass",
+         "duration": 0.868,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_schedule_eval_then_train_ScheduleClass3",
+         "class": "test.distributed.pipelining.test_schedule.ScheduleTest",
+         "status": "pass",
+         "duration": 0.808,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_schedule_eval_then_train_ScheduleClass4",
+         "class": "test.distributed.pipelining.test_schedule.ScheduleTest",
+         "status": "pass",
+         "duration": 0.789,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_schedule_pre_split_validation",
+         "class": "test.distributed.pipelining.test_schedule.ScheduleTest",
+         "status": "pass",
+         "duration": 0.019,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_schedule_with_pre_split_inputs_ScheduleClass0",
+         "class": "test.distributed.pipelining.test_schedule.ScheduleTest",
+         "status": "pass",
+         "duration": 0.016,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_schedule_with_pre_split_inputs_ScheduleClass1",
+         "class": "test.distributed.pipelining.test_schedule.ScheduleTest",
+         "status": "pass",
+         "duration": 0.011,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_schedule_with_pre_split_inputs_ScheduleClass2",
+         "class": "test.distributed.pipelining.test_schedule.ScheduleTest",
+         "status": "pass",
+         "duration": 0.012,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_schedule_with_pre_split_inputs_ScheduleClass3",
+         "class": "test.distributed.pipelining.test_schedule.ScheduleTest",
+         "status": "pass",
+         "duration": 0.012,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_schedule_with_pre_split_inputs_ScheduleClass4",
+         "class": "test.distributed.pipelining.test_schedule.ScheduleTest",
+         "status": "pass",
+         "duration": 0.011,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_grad_with_manual_interleaved_ScheduleClass0_use_new_runtime_False_pre_split_False",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "pass",
+         "duration": 11.799,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_grad_with_manual_interleaved_ScheduleClass0_use_new_runtime_False_pre_split_True",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "pass",
+         "duration": 0.498,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_grad_with_manual_interleaved_ScheduleClass0_use_new_runtime_True_pre_split_False",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "pass",
+         "duration": 0.53,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_grad_with_manual_interleaved_ScheduleClass0_use_new_runtime_True_pre_split_True",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "pass",
+         "duration": 0.529,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_grad_with_manual_interleaved_ScheduleClass1_use_new_runtime_False_pre_split_False",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "pass",
+         "duration": 0.506,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_grad_with_manual_interleaved_ScheduleClass1_use_new_runtime_False_pre_split_True",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "pass",
+         "duration": 0.504,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_grad_with_manual_interleaved_ScheduleClass1_use_new_runtime_True_pre_split_False",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "pass",
+         "duration": 0.531,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_grad_with_manual_interleaved_ScheduleClass1_use_new_runtime_True_pre_split_True",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "pass",
+         "duration": 0.53,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_grad_with_manual_interleaved_ScheduleClass2_use_new_runtime_False_pre_split_False",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "pass",
+         "duration": 0.524,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_grad_with_manual_interleaved_ScheduleClass2_use_new_runtime_False_pre_split_True",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "pass",
+         "duration": 0.536,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_grad_with_manual_interleaved_ScheduleClass2_use_new_runtime_True_pre_split_False",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "pass",
+         "duration": 0.565,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_grad_with_manual_interleaved_ScheduleClass2_use_new_runtime_True_pre_split_True",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "pass",
+         "duration": 0.578,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_grad_with_tracer_ScheduleClass0_ModelClass0_pre_split_False",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "pass",
+         "duration": 0.388,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_grad_with_tracer_ScheduleClass0_ModelClass0_pre_split_True",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "pass",
+         "duration": 0.145,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_grad_with_tracer_ScheduleClass1_ModelClass0_pre_split_False",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "pass",
+         "duration": 0.143,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_grad_with_tracer_ScheduleClass1_ModelClass0_pre_split_True",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "pass",
+         "duration": 0.142,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_interleaved_1f1b_pre_split_flex_attention",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "skip",
+         "duration": 0.002,
+         "stderr_tail": "No accelerator communication backend available among ['nccl']"
+        },
+        {
+         "name": "test_kwargs_with_tracer_ScheduleClass0_pre_split_False",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "pass",
+         "duration": 0.132,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_kwargs_with_tracer_ScheduleClass0_pre_split_True",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "pass",
+         "duration": 0.121,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_kwargs_with_tracer_ScheduleClass1_pre_split_False",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "pass",
+         "duration": 0.122,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_kwargs_with_tracer_ScheduleClass1_pre_split_True",
+         "class": "test.distributed.pipelining.test_schedule_multiproc.ScheduleTest",
+         "status": "pass",
+         "duration": 5.763,
+         "stderr_tail": ""
+        }
+       ],
+       "summary": {
+        "pass": 31,
+        "fail": 0,
+        "skip": 1,
+        "error": 0
+       },
+       "timeout": false,
+       "resource_blocked": false,
+       "junit": "/home/cxy/pta/Skills-For-PTA-Efficiency/.pta_adapt_agent/workdirs/188500/junit/junit_results.xml",
+       "crash": false,
+       "pytest_rc": 0
+      },
+      "attempts": 1,
+      "notes": "",
+      "validation": [
+       "Layer 1 (Python/Mock): test/distributed/pipelining/test_schedule.py(pre-split 输入/校验/eval-then-train 单进程用例)",
+       "Result: pass 11 / fail 0 / skip 0 / error 0",
+       "Classification: N/A(通过)",
+       "Layer 4 (NPU/HCCL): test/distributed/pipelining/test_schedule_multiproc.py(kwargs/grad tracer + manual_interleaved,2 卡 HCCL)",
+       "Result: pass 20 / fail 0 / skip 1 / error 0",
+       "Classification: 层缺口 1 条——test_interleaved_1f1b_pre_split_flex_attention 被上游 nccl 门跳过(原因 'No accelerator communication backend available among ['nccl']'),非失败"
+      ]
+     },
+     "notes": "verify 处理(单跑用例出结论,不建分支不提交)。移植 #188500 测试面: model_registry.py(+75:flex_attention 导入/_compiled_flex_attention/_flex_attention_kernel_options + FlexAttentionTransformerBlock/FlexAttentionTransformer,逐字上游); test_schedule.py(+224:test_schedule_with_pre_split_inputs[5 调度器参数化]/test_schedule_pre_split_validation[9 条报错校验]/test_schedule_eval_then_train[5 调度器参数化],逐字上游——fork 原本没有 eval_then_train 旧用例,故为整体新增); test_schedule_multiproc.py(+283/-13:新增 step_with_optional_pre_split/create_packed_document_block_mask 两个辅助函数;test_kwargs_with_tracer/test_grad_with_tracer/test_grad_with_manual_interleaved 加 @parametrize('pre_split',[False,True]) 并把 step 调用改写为 step_with_optional_pre_split(按 diff 改动,套 fork 内联风格;fork 的 grad_with_tracer 额外带 ModelClass 参数、manual_interleaved 额外带 use_new_runtime 参数,均已保留);新增 test_interleaved_1f1b_pre_split_flex_attention[fork 风格内联版:用本文件既有内联建 stage 模式替代上游 create_multi_stage_pipeline/run_reference_model/check_gradients 辅助函数]); 未加 _init_pg 覆盖:先用未修改基线跑 test_kwargs_with_tracer 2/2 通过,证明安装版 MultiProcContinuousTest._init_pg 已能正确绑定 HCCL 设备(T-056 探针里裸 init_process_group 需要 set_device 的结论不适用于该 harness 路径),故不做非忠实改动。 运行:adapt_pr.sh --verify,基线 ref 5973106ffc90abb20d62c0538540ce60743a9435,PYTHONPATH=<fork>/test/distributed/pipelining(该目录有 __init__.py 而父目录没有,pytest 收集需助跑);结果 pass=31 fail=0 skip=1 error=0 crash=false pytest_rc=0(junit: workdirs/188500/junit/junit_results.xml)。 20 条多卡用例(2 卡 HCCL)全部实际执行并通过:kwargs_with_tracer 4 条、grad_with_tracer 4 条、grad_with_manual_interleaved 12 条,pre_split=True/False 输出与梯度逐位一致;11 条单进程用例通过(pre-split 与 auto-split 输出/损失/梯度相等、9 条 ValueError/TypeError 校验、eval 不产生梯度+train 产生梯度)。 skip 1 条=test_interleaved_1f1b_pre_split_flex_attention,原因 'No accelerator communication backend available among ['nccl']'(上游 requires_accelerator_dist_backend(['nccl']) 门,本机无 nccl/xccl)——按设计边界跳过,非失败;NPU 侧 flex_attention 运行时是否可用本基线未触及(仅模块级导入+torch.compile(flex_attention) 生效,该路径已验证可导入),该边界结论已记入报告。 结论:基线 2.14.1+cpu(installed 2026-07-19 nightly)已含 pre-split API 且 NPU 侧行为与上游一致,无需适配。"
+    },
+    {
+     "id": "T-058",
+     "pr": 188558,
+     "action": "TEST_ENABLEMENT_REQUIRED",
+     "task_type": "TEST_ENABLE",
+     "priority": "P1",
+     "branch": "",
+     "status": "done",
+     "attempts": 1,
+     "max_attempts": 3,
+     "result": {
+      "task": "T-188558",
+      "pr": 188558,
+      "branch": "",
+      "action": "TEST_ENABLEMENT_REQUIRED",
+      "priority": "P1",
+      "status": "done",
+      "build": "n/a",
+      "tests": {
+       "tests": [
+        {
+         "name": "test_dynamic_metadata_inference_restores_module_buffers",
+         "class": "test.distributed.pipelining.test_stage.PipelineStageMetadataInferenceTest",
+         "status": "pass",
+         "duration": 9.728,
+         "stderr_tail": ""
+        }
+       ],
+       "summary": {
+        "pass": 1,
+        "fail": 0,
+        "skip": 0,
+        "error": 0
+       },
+       "timeout": false,
+       "resource_blocked": false,
+       "junit": "/home/cxy/pta/Skills-For-PTA-Efficiency/.pta_adapt_agent/workdirs/188558/junit/junit_results.xml",
+       "crash": false,
+       "pytest_rc": 0
+      },
+      "attempts": 1,
+      "notes": "",
+      "validation": [
+       "Layer 4 (NPU/HCCL): test/distributed/pipelining/test_stage.py(test_dynamic_metadata_inference_restores_module_buffers,单进程 npu:0,无 HCCL 集合通信)",
+       "Result: pass 1 / fail 0 / skip 0 / error 0",
+       "Classification: N/A(通过)"
+      ]
+     },
+     "notes": "verify 处理(单跑用例出结论,不建分支不提交)。移植 #188558 测试面: test_stage.py(+67:新增 PipelineStageMetadataInferenceTest::test_dynamic_metadata_inference_restores_module_buffers,逐字上游,唯一改动是把 device 从 cpu 换成 npu——fork 该文件已有模块级 device_type=\"npu\",按计划用 NPU 设备验证 buffer 恢复语义;PG 仍为上游的单进程 gloo file-init,1 stage 无 P2P,设备无关)。 先跑探针(非 adapt_pr 调用,不消耗尝试)确认 npu:0 + gloo 单进程下该用例逻辑成立,再进 verify。 被测逻辑已在基线: schedules.py _initialize_pp_stages 在动态元数据推断前调 stage._pre_metadata_inference_backup()、finally 里调 _post_metadata_inference_cleanup()(stage.py:1986/2235,恢复延迟到 forward+backward 两次推断之后,避免 bump autograd version counter——与本用例断言点一致)。 运行:adapt_pr.sh --verify,基线 ref 5973106ffc90abb20d62c0538540ce60743a9435;结果 pass=1 fail=0 skip=0 error=0 crash=false pytest_rc=0,耗时 9.7s(junit: workdirs/188558/junit/junit_results.xml)。 断言含义:counter(buffer 被 forward/hook 原地自增)与 scale(被 autograd 保存)在 _initialize_stage 全程后均恢复初值,且无异常——NPU 张量路径上与上游 CPU 语义一致。 结论:基线 2.14.1+cpu 已含 buffer save/restore 且 NPU 侧行为一致,无需适配。"
+    },
+    {
+     "id": "T-059",
+     "pr": 191538,
+     "action": "TEST_ENABLEMENT_REQUIRED",
+     "task_type": "TEST_ENABLE",
+     "priority": "P1",
+     "branch": "",
+     "status": "done",
+     "attempts": 1,
+     "max_attempts": 3,
+     "result": {
+      "task": "T-191538",
+      "pr": 191538,
+      "branch": "",
+      "action": "TEST_ENABLEMENT_REQUIRED",
+      "priority": "P1",
+      "status": "done",
+      "build": "n/a",
+      "tests": {
+       "tests": [
+        {
+         "name": "test_fake_pg_cross_rank_uses_static_metadata_rank_0",
+         "class": "test.distributed.pipelining.test_schedule.ScheduleTest",
+         "status": "pass",
+         "duration": 0.036,
+         "stderr_tail": ""
+        },
+        {
+         "name": "test_fake_pg_cross_rank_uses_static_metadata_rank_1",
+         "class": "test.distributed.pipelining.test_schedule.ScheduleTest",
+         "status": "pass",
+         "duration": 0.007,
+         "stderr_tail": ""
+        }
+       ],
+       "summary": {
+        "pass": 2,
+        "fail": 0,
+        "skip": 0,
+        "error": 0
+       },
+       "timeout": false,
+       "resource_blocked": false,
+       "junit": "/home/cxy/pta/Skills-For-PTA-Efficiency/.pta_adapt_agent/workdirs/191538/junit/junit_results.xml",
+       "crash": false,
+       "pytest_rc": 0
+      },
+      "attempts": 1,
+      "notes": "",
+      "validation": [
+       "Layer 2 (CPU/Gloo): test/distributed/pipelining/test_schedule.py(test_fake_pg_cross_rank_uses_static_metadata,单进程 CPU + torch fake PG)",
+       "Result: pass 2 / fail 0 / skip 0 / error 0",
+       "Classification: N/A(通过);fake PG 与设备无关,无 NPU 代码路径"
+      ]
+     },
+     "notes": "verify 处理(单跑用例出结论,不建分支不提交)。移植 #191538 测试面: test_schedule.py(+40/-1:导入 InferenceMode;_utils 导入行改为多行;新增 test_fake_pg_cross_rank_uses_static_metadata,rank=[0,1] 参数化,逐字上游)。 被测逻辑已在基线: schedules.py _warmup_p2p 中,跨 rank 且 backend=='fake' 时本地决策——若 InferenceMode.needs_dynamic 则 RuntimeError('...not supported with a fake process group...'),否则各 stage._inference_mode=STATIC;同 rank 单机流水线不走该分支(DYNAMIC 仍可用)。 运行:adapt_pr.sh --verify,基线 ref 5973106ffc90abb20d62c0538540ce60743a9435;结果 pass=2 fail=0 skip=0 error=0 crash=false pytest_rc=0(junit: workdirs/191538/junit/junit_results.xml)。 断言含义:rank0/rank1 各跑一次——带完整 input_args/output_args 时 _inference_mode==STATIC 且 step 正常返回;不带静态元数据时 step 抛 RuntimeError 且信息含 'fake process group'。 NPU 说明:fake PG 与设备无关(TorchTitan 式 rank 模拟),本用例为 CPU 路径回归确认,无 NPU 代码路径(与计划一致)。 结论:基线 2.14.1+cpu 已含该本地决策逻辑,行为与上游一致,无需适配。"
+    }
+   ]
   }
  },
  "baseline": {
@@ -1161,7 +1645,7 @@
   "tag": "2.14.1",
   "commit": "5973106ffc90",
   "last_built_at": "2026-10-12T06:49:48Z",
-  "provenance": "human-provisioned 2026-10-12 (baseline changes are human-provisioned on this machine; agent build not applicable - build_cmd.sh PTA_TORCH_FORK_DIR=\"\"): torch 2.14.1+cpu wheel in conda env torch214 + torch_npu 2.14.1+git5973106 built from torch_npu repo commit 5973106ffc90 (= /home/cxy/pta/master HEAD 2026-10-12T14:49:48+08:00). S3 verified env_check 2026-10-14: 8 NPU cards, imports clean, no tag row in the per-PR-deep-dive input (report_baseline_tag null; deviation approved at plan review)."
+  "provenance": "human-provisioned 2026-10-12 (baseline changes are human-provisioned on this machine; agent build not applicable - build_cmd.sh PTA_TORCH_FORK_DIR=\"\"): torch 2.14.1+cpu wheel in conda env torch214 + torch_npu 2.14.1+git5973106 built from torch_npu repo commit 5973106ffc90 (= /home/cxy/pta/master HEAD 2026-10-12T14:49:48+08:00). S3 verified env_check 2026-10-14: 8 NPU cards, imports clean, no tag row in the per-PR-deep-dive input (report_baseline_tag null; deviation approved at plan review). S3 re-verified 2026-10-15 (human-named-scope run, plan_2026-10-15): env_check 8 NPU cards, imports clean, errors [], torch 2.14.1+cpu, torch_npu 2.14.1+git5973106; report_baseline_tag null (no report; deviation approved at plan review 2026-10-15); no DEP_CHECK rows in plan; log logs/env_check_2026-10-15.json."
  },
  "known_issues": {},
  "failure_memory": [

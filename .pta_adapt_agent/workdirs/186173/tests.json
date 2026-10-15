@@ -1,0 +1,71 @@
+{
+  "tests": [
+    {
+      "name": "test_all_irecv_dispatched_individually",
+      "class": "test.distributed.pipelining.test_schedule.TestBatchP2P",
+      "status": "pass",
+      "duration": 0.031,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_all_isend_dispatched_individually",
+      "class": "test.distributed.pipelining.test_schedule.TestBatchP2P",
+      "status": "pass",
+      "duration": 0.007,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_empty_ops",
+      "class": "test.distributed.pipelining.test_schedule.TestBatchP2P",
+      "status": "pass",
+      "duration": 0.004,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_mixed_ops_split_per_group",
+      "class": "test.distributed.pipelining.test_schedule.TestBatchP2P",
+      "status": "pass",
+      "duration": 0.009,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_mixed_ops_use_batch",
+      "class": "test.distributed.pipelining.test_schedule.TestBatchP2P",
+      "status": "pass",
+      "duration": 0.008,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_creates_distinct_direction_groups",
+      "class": "test.distributed.pipelining.test_schedule_multiproc.PerDirectionScheduleTest",
+      "status": "skip",
+      "duration": 0.002,
+      "stderr_tail": "No accelerator communication backend available among ['nccl', 'xccl']"
+    },
+    {
+      "name": "test_grad_with_manual_per_direction_ScheduleClass0",
+      "class": "test.distributed.pipelining.test_schedule_multiproc.PerDirectionScheduleTest",
+      "status": "skip",
+      "duration": 0.002,
+      "stderr_tail": "No accelerator communication backend available among ['nccl', 'xccl']"
+    },
+    {
+      "name": "test_grad_with_manual_per_direction_ScheduleClass1",
+      "class": "test.distributed.pipelining.test_schedule_multiproc.PerDirectionScheduleTest",
+      "status": "skip",
+      "duration": 0.002,
+      "stderr_tail": "No accelerator communication backend available among ['nccl', 'xccl']"
+    }
+  ],
+  "summary": {
+    "pass": 5,
+    "fail": 0,
+    "skip": 3,
+    "error": 0
+  },
+  "timeout": false,
+  "resource_blocked": false,
+  "junit": "/workdirs/186173/junit/junit_results.xml",
+  "crash": false,
+  "pytest_rc": 0
+}

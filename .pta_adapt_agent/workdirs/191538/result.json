@@ -1,0 +1,30 @@
+{"task": "T-191538", "pr": 191538, "branch": "", "action": "TEST_ENABLEMENT_REQUIRED",
+ "priority": "P1", "status": "done", "build": "n/a", "tests": {
+  "tests": [
+    {
+      "name": "test_fake_pg_cross_rank_uses_static_metadata_rank_0",
+      "class": "test.distributed.pipelining.test_schedule.ScheduleTest",
+      "status": "pass",
+      "duration": 0.036,
+      "stderr_tail": ""
+    },
+    {
+      "name": "test_fake_pg_cross_rank_uses_static_metadata_rank_1",
+      "class": "test.distributed.pipelining.test_schedule.ScheduleTest",
+      "status": "pass",
+      "duration": 0.007,
+      "stderr_tail": ""
+    }
+  ],
+  "summary": {
+    "pass": 2,
+    "fail": 0,
+    "skip": 0,
+    "error": 0
+  },
+  "timeout": false,
+  "resource_blocked": false,
+  "junit": "/home/cxy/pta/Skills-For-PTA-Efficiency/.pta_adapt_agent/workdirs/191538/junit/junit_results.xml",
+  "crash": false,
+  "pytest_rc": 0
+}, "attempts": 1, "notes": ""}
