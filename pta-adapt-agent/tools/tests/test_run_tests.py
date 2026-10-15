@@ -66,7 +66,7 @@ def test_sanitize_pythonpath_strips_empty_entries():
     assert run_tests.sanitize_pythonpath(dirty) == "/cann/a" + os.pathsep + "/cann/b"
     assert run_tests.sanitize_pythonpath("") == ""
 
-def test_pytest_invocation_isolated_from_cwd(monkeypatch):
+def test_pytest_invocation_isolated_from_cwd(monkeypatch, tmp_path):
     # The child pytest must run with -P (no CWD prepend from `python -m`) and
     # a PYTHONPATH stripped of empty entries, so running from a repo root that
     # carries an in-tree torch_npu/ can never shadow the installed wheel.
@@ -80,7 +80,7 @@ def test_pytest_invocation_isolated_from_cwd(monkeypatch):
 
     monkeypatch.setattr(subprocess, "run", fake_run)
     monkeypatch.setenv("PYTHONPATH", "/cann/a" + os.pathsep)
-    run_tests.main(["--tests", "x", "--junit-dir", "should_not_exist"])
+    run_tests.main(["--tests", "x", "--junit-dir", str(tmp_path / "logs")])
     assert seen["cmd"][1] == "-P" and seen["cmd"][2:4] == ["-m", "pytest"]
     assert seen["env"]["PYTHONPATH"] == "/cann/a"
 
@@ -89,11 +89,11 @@ def test_wait_for_cards_respects_timeout():
     ok = run_tests.wait_for_cards(lambda cmd, timeout=30: "", min_cards=1, timeout=0.2)
     assert ok is False and run_tests.time.time() - t0 >= 0.15
 
-def test_dry_run_no_subprocess(monkeypatch):
+def test_dry_run_no_subprocess(monkeypatch, tmp_path):
     import subprocess
     calls = []
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: calls.append(a) or subprocess.CompletedProcess(a[0], 0, stdout="", stderr=""))
-    r = run_tests.main(["--dry-run", "--tests", "x", "--junit-dir", "should_not_exist"])
+    r = run_tests.main(["--dry-run", "--tests", "x", "--junit-dir", str(tmp_path / "logs")])
     assert calls == []
     assert r["junit"].endswith("junit_sample.xml")
 
