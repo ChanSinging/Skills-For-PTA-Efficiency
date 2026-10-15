@@ -25,7 +25,7 @@ deterministic steps (build, test, per-PR apply) go through tools/. You never pus
 | S1 | skills/task-planning.md | — | task plan |
 | S2 | skills/task-planning.md | — | sorted task plan |
 | S3 | skills/baseline-and-build.md | env_check.py, build.sh | BASELINE_READY / FAILED |
-| S4 | skills/per-pr-iteration.md | adapt_pr.sh, run_tests.py | per-task result.json |
+| S4 | skills/per-pr-iteration.md | adapt_pr.sh, run_tests.py | per-task result.json (verify handling: single test run, no branch/commit; adapt handling: branch + code + patch + tests) |
 | S5 | skills/output-and-report.md | — | per-task verification |
 | S6 | skills/output-and-report.md | report_gen.py | week report folder (weekly report + per-PR handover docs) + branches |
 
@@ -43,4 +43,4 @@ First run must be `--dry-run` style: complete S1-S2 and print the task plan only
 ## 5. Safety
 
 Safety hard rules live in skills/failure-and-gate.md §6. Never push. Never overwrite branches.
-Single human approval point: the week's report folder (weekly report + handover-doc set) + branch diff.
+Single human approval point: the week's report folder (weekly report + handover-doc set) + branch diff (adapt branches only; verify-only tasks produce no branch).

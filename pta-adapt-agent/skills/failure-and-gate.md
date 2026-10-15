@@ -49,7 +49,7 @@ Transcribed from the design spec section 7, row by row, without omission or alte
 
 Every task record in `state.json` carries `max_attempts: 3` (spec section 6.1). This section is the single definition of how attempts are consumed and when the cap fires; `per-pr-iteration.md` Section 5 implements it.
 
-1. **What consumes one attempt**: exactly one attempt per `adapt_pr.sh` work-unit invocation that runs the build and/or the tests for a task (`per-pr-iteration.md` Section 2 step 6). The consumed attempt is written both to the exported `ATTEMPTS` (so `result.json.attempts` records it) and to the task record's `attempts` in `state.json`.
+1. **What consumes one attempt**: exactly one attempt per `adapt_pr.sh` work-unit invocation that runs the build and/or the tests for a task (`per-pr-iteration.md` Section 2 steps 5/6.3; either handling mode — a verify run is a work unit like an adapt run). The consumed attempt is written both to the exported `ATTEMPTS` (so `result.json.attempts` records it) and to the task record's `attempts` in `state.json`.
 2. **What consumes NO attempt**:
    - Script errors — `adapt_pr.sh` exit 1/2 with no `result.json` (usage error, leftover branch, missing baseline ref): fix the invocation or the git state and re-run; not a PR failure.
    - The single flaky rerun (tests only, row 4).
@@ -76,12 +76,12 @@ The terminal task statuses are `done` and `deferred`; `pending`/`in_progress`/`f
 
 From the spec's Global Constraints and section 7 safety hard rules. These bind every stage, every script invocation, every git command. A violation is the safety-boundary failure of Section 3 row 7.
 
-1. **Never push.** No `git push`, no remote modification, no PR creation. Branches stay local; the agent's deliverable is a local branch + the week's report folder (weekly summary report + handover-doc set).
-2. **Never overwrite an existing branch.** A work unit never reuses a branch that already carries prior work. The only allowed branch deletion is removing a leftover branch of the SAME task (`adapt/<week>/<pr>_<priority>`) before re-running that task's work unit (`per-pr-iteration.md` Section 2 step 5) — never another branch, never a remote branch.
+1. **Never push.** No `git push`, no remote modification, no PR creation. Branches stay local; the agent's deliverable is the local adapt branches (only adaptation-handling tasks create one — verification-handling tasks produce a test-run conclusion, no branch, no commit) + the week's report folder (weekly summary report + handover-doc set).
+2. **Never overwrite an existing branch.** A work unit never reuses a branch that already carries prior work. The only allowed branch deletion is removing a leftover branch of the SAME task (`adapt/<week>/<pr>_<priority>`) before re-running that task's work unit (`per-pr-iteration.md` Section 2 step 6.2) — never another branch, never a remote branch.
 3. **Never change git config.** No `git config` modifications of any kind.
 4. **Never delete other people's work.** Only the agent's own leftover task branches (rule 2) may be deleted; no other file, branch, or commit.
 5. **All artifacts live in `$PTA_AGENT_ROOT/` and the workspace.** Runtime data (`state.json`, `workdirs/`, `logs/`, `reports/`, `build_cmd.sh`, plan files) goes under `$PTA_AGENT_ROOT` — the absolute runtime root, i.e. this skill's `.pta_adapt_agent/` directory, exported at session start (SKILL.md §1); every stage passes it to the tools as the absolute root, so S3/S4 (inside the fork clone) and S5/S6 (in the repo) touch the same files. Branches and patches stay inside the local repos of the workspace. Nothing is written outside these boundaries.
-6. **The ONLY human approval point is the week's report folder + branch diff.** The weekly run's single gate before any push (which the agent never performs) is human review of the week's report folder (weekly summary report + handover-doc set) and the branch diff, as the output stage S6 describes.
+6. **The ONLY human approval point is the week's report folder + branch diff (adapt branches).** The weekly run's single gate before any push (which the agent never performs) is human review of the week's report folder (weekly summary report + handover-doc set) and the branch diff, as the output stage S6 describes.
 
 ## 7. Human Flag Conditions (escalation classes)
 

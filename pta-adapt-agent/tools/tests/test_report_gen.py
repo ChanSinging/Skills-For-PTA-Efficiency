@@ -26,6 +26,7 @@ def test_week_folder_contents():
         WEEK_DOC,
         "report_2026-08-16_189863.md",
         "report_2026-08-16_190672.md",
+        "report_2026-08-16_191111.md",
     }
 
 
@@ -69,6 +70,7 @@ def test_week_report_covers_all_tasks():
         "| T-001 | #189863 | P1 | TEST_ENABLE | done | 0/3 |",
         "| T-002 | #193115 | P2 | OBSERVE | pending | 0/3 |",
         "| T-003 | #190672 | P2 | TEST_ENABLE | deferred | 3/3 |",
+        "| T-004 | #191111 | P2 | TEST_ENABLE | done | 1/3 |",
     ):
         assert row in text
     assert "- #193115 [OBSERVE] MONITOR_UPSTREAM" in text
@@ -93,6 +95,18 @@ def test_deferred_conclusion_and_notes():
     text = render()["report_2026-08-16_190672.md"]
     assert "自验未完成(已阻塞)" in text
     assert "hccl init failed 3x" in text
+
+
+def test_verify_task_renders_no_branch():
+    docs = render()
+    text = docs["report_2026-08-16_191111.md"]
+    assert "附件：无代码变更（验证类任务，无需提交代码）" in text
+    assert "【S6-FILL: 无代码变更(验证类任务)" in text
+    assert "【S6-FILL: 来源: 分支 diff】" not in text
+    assert "自验通过" in text
+    week = docs[WEEK_DOC]
+    assert "分支: —（验证类任务，无需提交代码）" in week
+    assert "191111" not in week.split("## 分支清单")[1]
 
 
 def test_in_progress_conclusion():
@@ -136,4 +150,5 @@ def test_main_writes_week_folder(tmp_path):
         WEEK_DOC,
         "report_2026-08-16_189863.md",
         "report_2026-08-16_190672.md",
+        "report_2026-08-16_191111.md",
     ]

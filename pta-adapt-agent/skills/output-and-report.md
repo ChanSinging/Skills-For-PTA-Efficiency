@@ -12,9 +12,9 @@ S5-S6 close the weekly run. S5 wraps up every task: per-task validation evidence
 Resolve all inputs before acting. Missing input = stop, do not close the week.
 
 1. **Adapt-agent state**: `$PTA_AGENT_ROOT/state.json` — the task records of the week (`weeks[<week>].tasks`; schema sample: `tools/tests/fixtures/state_sample.json`), the `baseline` object, `known_issues`, and `failure_memory`.
-2. **Workdir results**: `$PTA_AGENT_ROOT/workdirs/<pr>/result.json` per task — written by S4 (`per-pr-iteration.md` Section 2 step 9). All runtime paths use the absolute `$PTA_AGENT_ROOT` (SKILL.md §1) — S4 wrote these files with the same root while running inside the fork clone, so S5-S6 must read them with the same absolute root, never a relative `.pta_adapt_agent`.
+2. **Workdir results**: `$PTA_AGENT_ROOT/workdirs/<pr>/result.json` per task — written by S4 (`per-pr-iteration.md` Section 2 step 8). All runtime paths use the absolute `$PTA_AGENT_ROOT` (SKILL.md §1) — S4 wrote these files with the same root while running inside the fork clone, so S5-S6 must read them with the same absolute root, never a relative `.pta_adapt_agent`.
 3. **Weekly report**: `.pta_upstream_watch/report_<date>.md` — module Output validation plans (Layer 1-4 test lists), the Baseline Status table (tag + commit; the commit is the `<baseline.commit>` diff base), and the per-PR module Input/Output rows that the Section 3.1 slot filling reads.
-4. **Task plan**: `$PTA_AGENT_ROOT/plan_<week>.md` — the branch names per row (S5-S6 never modify the plan; it is consumed read-only).
+4. **Task plan**: `$PTA_AGENT_ROOT/plan_<week>.md` — the branch names per row (verify-handling rows carry `—`; S5-S6 never modify the plan; it is consumed read-only).
 5. **Tools and machine state**: `tools/report_gen.py` in the pta-adapt-agent repo; the fork clone at `$PTA_TORCH_FORK_DIR` (from `$PTA_AGENT_ROOT/build_cmd.sh`) for the branch queries of Section 4 and the file-list slots of Section 3.1.
 
 **Entry gate**: S5 starts only when S4 handed control — `baseline.status == "BASELINE_READY"` AND no execution task record (task_type ∈ {ADAPT, TEST_ENABLE, BACKPORT}) has `status: "in_progress"` (an in_progress execution row means S4 did not finish its loop; stop and ask the orchestrator, UNKNOWN per `failure-and-gate.md` Section 7.3). The single exception: `baseline.status == "BASELINE_FAILED"` — then no S5 merge happens and S6 appends the baseline-failure paragraph per Section 3.2.
@@ -71,7 +71,7 @@ python tools/report_gen.py \
 - One test-handover document per execution task (`task_type` in {ADAPT, TEST_ENABLE, BACKPORT}), named `report_<date>_<pr>.md`. Non-execution tasks (OBSERVE / DEFER / FOLLOW / DEP_CHECK) get no document.
 - The weekly summary report `report_<date>.md` — the task overview table for ALL tasks of the week (status / attempts), the per-task details (result status, branch, test counts, the BLOCKED line for blocked records, the task notes), the observe / do-not-sync list, the branch list, and the closing safety note. It is fully machine-rendered: S6 never edits it — the `S6-FILL` slots, the human-attention markers, and the layer evidence live in the per-task documents (Sections 3.1-3.3).
 - `--state` and `--out-dir` are required; `--workdir` defaults to `.pta_adapt_agent/workdirs` (tool fallback; S6 always passes the absolute `$PTA_AGENT_ROOT/workdirs`).
-- The tool fills every machine field: the PR link, the baseline environment line, the generation date, the self-verification conclusion from the task-record `status` (done → passed; failed → not passed; deferred → not completed / blocked; pending → not executed this round; in_progress → in progress), the three not-involved comparison rows, the functional-verification table from `result.json` (build status, pass/fail/skip/error counts, failing-test rows), the task notes in the remaining-issues line, and the attachment line (branch, build log, result path).
+- The tool fills every machine field: the PR link, the baseline environment line, the generation date, the self-verification conclusion from the task-record `status` (done → passed; failed → not passed; deferred → not completed / blocked; pending → not executed this round; in_progress → in progress), the three not-involved comparison rows, the functional-verification table from `result.json` (build status, pass/fail/skip/error counts, failing-test rows), the task notes in the remaining-issues line, and the attachment line (branch, build log, result path). A verify-handling task (`branch` empty — single test run, no code committed, `build: "n/a"`) renders the no-code-change attachment and the no-code-change file-list slot instead of the branch diff.
 - The tool leaves two kinds of explicit gaps in each per-task document, both visible in the rendered text:
   - **`S6-FILL` slots** — bracketed markers carrying the ASCII token `S6-FILL`; S6 fills every one (Section 3.1) before the handoff. The Section 6 self-check greps for the token — it must be gone from every document.
   - **human placeholders** — the requirement link, the requirement owner, the transfer person / verifier, and the upstream-PR link. These are for the human reviewer; the agent NEVER fills them.
@@ -84,14 +84,14 @@ Fill every `S6-FILL` slot in the per-task documents from the records only — ne
 | Slot (document location) | Source |
 |---|---|
 | Header background line; Section 1.1 background; Section 1.2 functional goal; Section 1.3 acceptance | the PR's module Input/Output rows of the weekly report, plus the watch-side per-PR note `.pta_upstream_watch/pr_notes/<pr>.md` when present; the acceptance standard is the upstream test suite passing on NPU, pointing at the Section 3 use cases |
-| Section 2.1 file list | `git -C "$PTA_TORCH_FORK_DIR" diff --stat <baseline.commit>..<branch>` — one row per changed file |
+| Section 2.1 file list | `git -C "$PTA_TORCH_FORK_DIR" diff --stat <baseline.commit>..<branch>` — one row per changed file (adapt-handling documents; a verify-handling document renders the no-code-change slot instead) |
 | Section 2.2 implementation principle | the weekly report's analysis of the PR + the task record's notes / the failure_memory fix record |
 | Header self-verification-environment slot; Section 3.1 env rows (torch_npu / CANN / device) | the `env_check.py` output of this week's run; when a value is unavailable, replace the slot with a human-visible placeholder instead of guessing |
 | Section 3.2 prerequisites; Sections 3.3/3.4 use cases | the commands actually executed this week (the `adapt_pr.sh` invocation with its `--tests` path; the `run_tests.py` rerun command); delete the 3.4 section when only one use case ran |
 | Section 4.4 layer evidence block | this file's Section 2.1 evidence, inserted below the rendered functional-verification table, before the 4.5 heading |
-| Section 4.5 supplementary note | the outcome summary for non-passed conclusions (deferral reason / remaining work from the notes) |
+| Section 4.5 supplementary note | the outcome summary for non-passed conclusions (deferral reason / remaining work from the notes); for a verify-handling task, the statement that no NPU adaptation was needed and no code is submitted (from the task notes / the handling triage) |
 | Header test-scope slot; Section 5 test scope | the layer test paths actually run this week |
-| Section 5 attachment diff stat | the branch diff stat from this file's Section 4 step 2 |
+| Section 5 attachment diff stat | the branch diff stat from this file's Section 4 step 2 (adapt-handling documents only; verify-handling documents render the no-code-change attachment with no diff-stat slot) |
 
 ### 3.2 Marker insertion
 
@@ -114,7 +114,7 @@ Lists everything, deletes NOTHING. S5-S6 performs no branch deletion, no checkou
 
 1. **List**: `git -C "$PTA_TORCH_FORK_DIR" branch --list 'adapt/*'` — every local adapt branch.
 2. **Diff stat**: for each branch, record the summary against the baseline — `git -C "$PTA_TORCH_FORK_DIR" diff --stat <baseline.commit>..<branch>` — the summary line (files changed / insertions / deletions).
-3. **Cross-check**: every `adapt/*` task branch appears in its task's document attachment line; every branch listed in a document exists locally; non-task branches (e.g. `adapt/<week>/baseline_upgrade`, which has no task record) appear only in the handoff branch list. A task branch missing from its document, a document missing its branch, or a local task branch without a document is an inconsistency — stop and ask the orchestrator.
+3. **Cross-check**: every `adapt/*` task branch appears in its task's document attachment line; every branch listed in a document exists locally; non-task branches (e.g. `adapt/<week>/baseline_upgrade`, which has no task record) appear only in the handoff branch list. A verify-handling task has no branch: its document renders the no-code-change attachment and it appears in no branch list. A task branch missing from its document, a document missing its branch, or a local task branch without a document is an inconsistency — stop and ask the orchestrator.
 4. **Delete nothing. Push nothing.**
 
 ## 5. Human Review Handoff
@@ -132,7 +132,7 @@ After approval, the HUMAN executes the pushes. Reference commands — one per br
 git -C "$PTA_TORCH_FORK_DIR" push <remote> adapt/<week>/<pr>_<priority>
 ```
 
-Merging and PR creation are human steps as well. The agent's deliverable for the week is the local branches plus the handover-doc set — nothing more.
+Merging and PR creation are human steps as well. The agent's deliverable for the week is the local adapt branches (verify-handling tasks produce none — their result is the test-run conclusion in the report folder) plus the handover-doc set — nothing more.
 
 ## 6. Dry-run / Self-check
 
@@ -143,7 +143,7 @@ cd "<pta-adapt-agent>"
 python tools/report_gen.py --state tools/tests/fixtures/state_sample.json --workdir tools/tests/fixtures/workdirs_sample --out-dir <any dir>
 ```
 
-Verify the rendered output: exactly one week folder (`2026-08-16`) holding the weekly summary report `report_2026-08-16.md` plus exactly two documents (`189863`, `190672`) and NO document for the OBSERVE task (`193115`); every template section present; the weekly report carries the overview table with all three tasks, the observe row in the do-not-sync list, the deferred task's BLOCKED line with its notes, and the branch list; the deferred task renders the blocked conclusion with its notes carried; the in-progress task renders its conclusion; the fixture result (189863) renders the build status and the test counts with the failing-test row; the task without a workdir (190672) renders the not-executed functional-verification row; the human placeholders and the `S6-FILL` slots are present (the drill runs the tool only — the slots stay unfilled by design); the baseline tag renders in both environment tables.
+Verify the rendered output: exactly one week folder (`2026-08-16`) holding the weekly summary report `report_2026-08-16.md` plus exactly three documents (`189863`, `190672`, `191111`) and NO document for the OBSERVE task (`193115`); every template section present; the weekly report carries the overview table with all four tasks, the observe row in the do-not-sync list, the deferred task's BLOCKED line with its notes, and the branch list (the two branch-carrying tasks only); the deferred task renders the blocked conclusion with its notes carried; the in-progress task renders its conclusion; the fixture result (189863) renders the build status and the test counts with the failing-test row; the task without a workdir (190672) renders the not-executed functional-verification row; the verify-handling task (191111, `branch` empty) renders the no-code-change attachment and file-list slot, its weekly detail line carries the tool's no-branch verify marker (no `adapt/...` branch shown), and it appears in no branch list; the human placeholders and the `S6-FILL` slots are present (the drill runs the tool only — the slots stay unfilled by design); the baseline tag renders in both environment tables.
 
 Self-check checklist — every item must hold before the weekly run hands the week to a human:
 
@@ -152,7 +152,7 @@ Self-check checklist — every item must hold before the weekly run hands the we
 3. Layer ordering held: no Layer 4 evidence after a Layer 1 verdict; no HCCL result passed as an NCCL reference; skips recorded as gaps (Section 2.1).
 4. The week folder was generated by the exact invocation with `--out-dir "$PTA_AGENT_ROOT/reports"`; it holds the weekly summary report plus exactly one document per execution task; every `S6-FILL` slot filled and no `S6-FILL` token left in any document; the human placeholders left intact; no document for non-execution tasks (Section 3).
 5. Every BLOCKED row carries a recommendation from the records (notes / failure_memory); every resource-blocked result carries the RESOURCE_BLOCKED marker; every never-released held row carries the held marker (Section 3.2).
-6. Branch cleanup listed every `adapt/*` branch with its diff stat and deleted NOTHING; every task branch appears in its task document; the doc set and the local branches are consistent (Section 4).
+6. Branch cleanup listed every `adapt/*` branch with its diff stat and deleted NOTHING; every task branch appears in its task document; verify-handling tasks have no branch and no branch-list entry; the doc set and the local branches are consistent (Section 4).
 7. The human handoff names the week's report folder, the branch list, and the reference push commands labeled HUMAN-EXECUTED; the only approval point is the week's report folder + branch diff (Section 5).
 8. This file contains no CJK characters (English-only skill text).
 9. No machine field, human placeholder, or other task's document was edited; every slot filled from the records only (Section 3.3).

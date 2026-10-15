@@ -64,6 +64,13 @@ The item's own wording is a tiebreaker for the action when `seen_prs` is missing
 
 The complete candidate list: every row has `(pr, action, task_type, priority)`. Rows may additionally carry `source` (`actions` / `module-output` / `do-not-sync` / `classification` / `legacy-actions`) for traceability in notes.
 
+**Handling assignment (verify vs adapt)** — every execution row (ADAPT / TEST_ENABLE / BACKPORT) additionally carries a provisional handling, rendered in the plan's branch column (Section 5) and re-confirmed by S4 at execution time (`per-pr-iteration.md` Section 2 step 2, the triage authority):
+
+- `verify` — the task needs no NPU-side code work: a single test run + conclusion, NO branch, NO code commit. Case 1: the PR updates only test material (its PTA-relevant diff is test files). Case 2: the PR adds non-test code and the NPU-side check finds nothing to add or change — no functionality to add in `torch_npu/csrc/distributed`, no test cases to add or modify in `torch_npu/distributed` (the upstream semantics reach NPU unchanged through the existing adapter).
+- `adapt` — the PR genuinely needs NPU adaptation (new functionality in `torch_npu/csrc/distributed`, an adapter source fix, and/or new or modified test cases in `torch_npu/distributed`): the task creates a branch, adds code, adds the patch, adds the test cases.
+
+Evidence: the report's per-PR deep-dive verdict fields (adaptation-needed / verification-needed), the module Output conclusion and analysis, and `.pta_upstream_watch/pr_notes/<pr>.md`; planning decides provisionally from the report. Defaults when the report leaves it open: TEST_ENABLE → verify; ADAPT / BACKPORT → adapt.
+
 ### 2.6 PTA master test-file gap hold
 
 A candidate row whose PR carries a PTA master test-file gap is HELD: it must not enter the S4 execution queue until a human releases it at the plan review (the dry-run approval point, SKILL.md §4).
@@ -96,7 +103,7 @@ Fields that always come from the report/this week, never from history: `action` 
 
 First split the rows into two sets:
 
-- **Execution queue**: task_type ∈ {ADAPT, TEST_ENABLE, BACKPORT, DEP_CHECK} — these run in S4 (and S3 for DEP_CHECK) and get a branch.
+- **Execution queue**: task_type ∈ {ADAPT, TEST_ENABLE, BACKPORT, DEP_CHECK} — these run in S4 (and S3 for DEP_CHECK); adapt-handling rows get a branch, verify-handling rows run without one (Section 2.5).
 - **Non-execution**: task_type ∈ {OBSERVE, DEFER, FOLLOW} — these NEVER enter the execution queue and NEVER get a branch (per `../reference/action-task-mapping.md` non-goals). They are listed after the execution queue for the orchestrator's watchlist only.
 
 Held rows (Section 2.6) are excluded from the execution-queue ordering entirely — they are listed in their own section after the execution queue and before the non-execution watchlist.
@@ -146,10 +153,10 @@ Then the task-plan table with EXACTLY these columns:
 - `action` — the PTA action enum value (e.g. `TEST_ENABLEMENT_REQUIRED`).
 - `task_type` — the mapped type (`TEST_ENABLE` / `ADAPT` / `BACKPORT` / `DEP_CHECK` / `OBSERVE` / `DEFER` / `FOLLOW`; baseline row: `BASELINE_UPGRADE`).
 - `priority` — P0/P1/P2/P3.
-- `branch` — `adapt/<week-label>/<pr>_<priority>` for execution rows (e.g. `adapt/2026-W34/189863_P1`), matching the branch the S4 tooling creates; `—` only for OBSERVE/DEFER/FOLLOW rows (Section 4). Execution rows blocked on the baseline upgrade keep their planned branch — they sit in the execution queue as `pending` with the note "await baseline upgrade" (Section 4), so S4 can pick them up once S3 confirms the new baseline.
+- `branch` — `adapt/<week-label>/<pr>_<priority>` for adapt-handling execution rows (e.g. `adapt/2026-W34/189863_P1`), matching the branch the S4 tooling creates; `—` for verify-handling execution rows (single test run, no branch, no commit — Section 2.5) and for OBSERVE/DEFER/FOLLOW rows (Section 4). Execution rows blocked on the baseline upgrade keep their planned branch (or `—`) — they sit in the execution queue as `pending` with the note "await baseline upgrade" (Section 4), so S4 can pick them up once S3 confirms the new baseline.
 - `status` — `pending` (new), `in_progress` (carried), `deferred` (carried). `done` rows never appear in the plan (Section 3).
 
-Row order: the execution queue in Section 4 order, then a separator, then the non-execution (OBSERVE/DEFER/FOLLOW) rows marked `(not in S4)`. Optionally append a short "Notes" column — but never change the mandated seven-column schema; put traceability (source §16/§17, gating notes) in the row's status-adjacent note or in a legend below the table.
+Row order: the execution queue in Section 4 order, then a separator, then the non-execution (OBSERVE/DEFER/FOLLOW) rows marked `(not in S4)`. Optionally append a short "Notes" column — but never change the mandated seven-column schema; put traceability (source §16/§17, gating notes) in the row's status-adjacent note or in a legend below the table. The branch column carries the provisional handling (Section 2.5): a named branch = adapt (branch + code + patch + tests), `—` = verify (single test run, no commit). Record the per-row handling rationale (the deep-dive verdict fields, the NPU-side check) in the legend below the table, one bullet per execution row.
 
 Then the "Held for human review" section (between the execution queue and the non-execution watchlist): the same seven-column table, one row per held row (Section 2.6), status rendered as `pending (held)`, branch as planned, notes carrying the missing-file list. The section ends with a one-line legend: "held rows enter the execution queue only after human release at the plan review".
 
@@ -166,9 +173,10 @@ Self-check checklist — every item must hold before the plan is accepted:
 3. Dedup applied: no row for a (pr, action) pair that was `done` last week; `deferred` pairs re-created with attempts reset only when (a) the deferral condition is resolved, or (b) the current report re-commands the action (Section 3).
 4. Every row has a task_type from the mapping file — no `UNRESOLVED` rows remain.
 5. Sort order matches Section 4 exactly; no OBSERVE/DEFER/FOLLOW row sits inside the execution queue or has a branch.
-6. Baseline row present iff the baseline changed; gated rows carry the "await baseline upgrade" note otherwise.
-7. Table has exactly the seven columns: id / pr / action / task_type / priority / branch / status.
-8. Every held row (Section 2.6) carries gap evidence (the Final Weekly Actions `PTA_MASTER_TEST_GAP` token or `seen_prs.test_file_gap`); no gap-marked execution row sits in the execution queue; no held row was released without recorded human approval.
-9. No scope-excluded PR (test-only / non-CUDA-backend-only / docs-only, watch §3.0.1) has a task row — including legacy carry-overs referenced by Final Weekly Actions; each skip is recorded as a skip note in the plan header.
+6. Every execution row carries a provisional handling (Section 2.5): verify rows show `—` in the branch column, adapt rows show the planned branch, and the legend carries the per-row handling rationale.
+7. Baseline row present iff the baseline changed; gated rows carry the "await baseline upgrade" note otherwise.
+8. Table has exactly the seven columns: id / pr / action / task_type / priority / branch / status.
+9. Every held row (Section 2.6) carries gap evidence (the Final Weekly Actions `PTA_MASTER_TEST_GAP` token or `seen_prs.test_file_gap`); no gap-marked execution row sits in the execution queue; no held row was released without recorded human approval.
+10. No scope-excluded PR (test-only / non-CUDA-backend-only / docs-only, watch §3.0.1) has a task row — including legacy carry-overs referenced by Final Weekly Actions; each skip is recorded as a skip note in the plan header.
 
 If any check fails, fix the plan (or escalate per Section 1). Only a passing plan proceeds to S3.

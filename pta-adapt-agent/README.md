@@ -2,8 +2,11 @@
 
 每周自主将 PyTorch distributed 上游变更适配到 NPU(Ascend)。本 skill 消费
 [distributed-upstream-watch](../distributed-upstream-watch/SKILL.md) 的周报,把 PTA action 规划成任务,
-升级基线、backport/适配 PR、启用测试、对齐构建与依赖版本——全部在 NPU 机器上执行。每周交付物是一组本地
-`adapt/*` 分支加每周一个报告目录(周报 + 每个执行任务的转测文档),在唯一的人工审批点交给人(agent 永不 push、永不创建 PR)。
+升级基线、backport/适配 PR、启用测试、对齐构建与依赖版本——全部在 NPU 机器上执行。PR 按处理方案分流:
+只更新测试用例、或新增非测试代码但 NPU 原生适配(无需在 `torch_npu/csrc/distributed` 新增功能、无需在
+`torch_npu/distributed` 新增/修改用例)的,只运行一遍对应用例并输出结论,不建分支、不提交代码;确实
+需要 NPU 适配(打 patch、新增代码/用例)的才建分支。每周交付物是一组本地 `adapt/*` 分支(适配类任务)
+加每周一个报告目录(周报 + 每个执行任务的转测文档),在唯一的人工审批点交给人(agent 永不 push、永不创建 PR)。
 
 ## 快速开始
 
@@ -73,20 +76,24 @@ source <CANN 环境脚本>              # 如 /usr/local/Ascend/ascend-toolkit/s
 export PTA_AGENT_ROOT="$(pwd)/.pta_adapt_agent"   # 绝对路径,必须(见 SKILL.md §1)
 npu-smi info
 python pta-adapt-agent/tools/env_check.py   # 必须通过卡数/版本检查
+git -C "$PTA_TORCH_FORK_DIR" config user.email   # 必须非空:adapt 分支的提交依赖 git 身份
 ```
 
 ### 5. 首次运行:dry-run → S3 构建 pilot → 例行周运行
 
 1. **dry-run**:`"/pta-adapt-agent for week <日期>"`——agent 只走 S1-S2,打印任务计划,不构建不测试。
-   人工评审 `plan_<week>.md`:Execution queue 区确认顺序,"Held for human review" 区的
+   人工评审 `plan_<week>.md`:Execution queue 区确认顺序与每条的处理方式(branch 列 `—` = 仅验证,
+   分支名 = 需适配;表下方 legend 给出逐条判据),"Held for human review" 区的
    PTA master 测试文件缺失 PR 逐条放行或搁置(agent 不会自行放行)。
 2. **S3 首次构建是 pilot**(人工协助步骤):与 agent 协作把可用构建命令写入
    `$PTA_AGENT_ROOT/build_cmd.sh`(`PTA_TORCH_FORK_DIR` / `PTA_TORCH_NPU_DIR` /
    `PTA_BUILD_CMD_TORCH_FORK` / `PTA_BUILD_CMD_TORCH_NPU`)并本地 commit;之后每周
    `source` 该文件,不再重探。注意 state.json 的 `baseline.tag` 是引导值,首次部署**必须强制跑
    pilot 构建**,不要被 tag 相等判断跳过。
-3. **例行周运行**:全量 `"/pta-adapt-agent for week <日期>"`(S3-S6)。S4 逐 PR 适配
-   (`adapt_pr.sh` → 构建 → `run_tests.py`,等卡、写 result.json),S6 产出
+3. **例行周运行**:全量 `"/pta-adapt-agent for week <日期>"`(S3-S6)。S4 先做处理分流:PR 只更新
+   测试用例、或新增非测试代码但 NPU 原生适配时走 **verify**——只运行一遍对应用例、输出结论,
+   不建分支、不提交代码;确实需要 NPU 适配时走 **adapt**——`adapt_pr.sh` 建分支、打 patch、
+   提交代码 → 构建 → `run_tests.py`(等卡、写 result.json)。S6 产出
    `$PTA_AGENT_ROOT/reports/<week>/` 报告目录(周报 `report_<week>.md` + 每个执行任务一份
    转测文档 `report_<week>_<pr>.md`)+ `adapt/*` 分支清单。终审后由人推送/建 PR。
 
@@ -111,7 +118,7 @@ python pta-adapt-agent/tools/env_check.py   # 必须通过卡数/版本检查
 | `reference/action-task-mapping.md` | PTA action → 任务类型映射(S1 权威) |
 | `tools/env_check.py` | 环境自检(CANN/NPU/版本) |
 | `tools/build.sh` | 基线构建入口(分支 checkout、日志、错误摘要;`PTA_BUILD_CMD`) |
-| `tools/adapt_pr.sh` | 单 PR 工作单元:分支 → apply → 构建 → 测试 → result.json |
+| `tools/adapt_pr.sh` | 单 PR 工作单元:adapt(分支 → apply+提交 → 构建 → 测试)/ verify(临时套用测试补丁 → 跑一遍 → 还原;无分支、无提交)→ result.json |
 | `tools/run_tests.py` | NPU pytest 运行器(JUnit XML + 结果 JSON、等卡) |
 | `tools/report_gen.py` | 周报 + 转测文档生成器(每周一个报告目录:周报全自动渲染;每执行任务一份转测文档,机器字段自动填 + S6 槽位) |
 | `tools/tests/` | 工具单元测试 + fixture |

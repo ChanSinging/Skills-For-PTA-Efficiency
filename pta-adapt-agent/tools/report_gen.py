@@ -107,7 +107,11 @@ def render_week(week, input_report, tasks, results):
             lines.append("状态: pending（本轮未执行）")
         else:
             lines.append(f"状态: {r.get('status')} | build: {r.get('build')}")
-            lines.append(f"分支: `{r.get('branch', t.get('branch'))}`")
+            branch = r.get("branch", t.get("branch")) or ""
+            if branch:
+                lines.append(f"分支: `{branch}`")
+            else:
+                lines.append("分支: —（验证类任务，无需提交代码）")
             tests = r.get("tests") or {}
             if isinstance(tests, dict) and "summary" in tests:
                 s = tests["summary"]
@@ -134,9 +138,24 @@ def render_week(week, input_report, tasks, results):
 # --- per-task test-handover document (report_<week>_<pr>.md) ---
 
 def render_task(state, week, task, result, gen_date):
-    branch = task.get("branch") or ""
+    # The result is the unit's own record of what ran; the task record is the
+    # fallback for tasks without a result. Empty branch = verify-handling task
+    # (single test run, no code committed).
+    branch = ((result.get("branch") if result is not None else task.get("branch")) or "")
     notes = task.get("notes") or ""
     conclusion = _conclusion(task)
+    if branch:
+        file_list_slot = "【S6-FILL: git diff --stat <baseline.commit>..<branch>(来源: 分支 diff)】"
+        attachment = (
+            f"附件：分支 `{branch}`(本地，未推送；审阅后由人工推送)；日志 `{_log_path(branch)}`；"
+            f"结果 `workdirs/{task['pr']}/result.json`；diff stat：【S6-FILL: 来源: 分支 diff】"
+        )
+    else:
+        file_list_slot = "【S6-FILL: 无代码变更(验证类任务)；如临时套用了上游测试补丁，列出来源 PR 的测试文件(来源: PR diff)】"
+        attachment = (
+            f"附件：无代码变更（验证类任务，无需提交代码）；日志 `—`；"
+            f"结果 `workdirs/{task['pr']}/result.json`"
+        )
     lines = [
         f"# PR 转测文档 — #{task['pr']} ({task['id']}, {task['task_type']}, {task['priority']})",
         "",
@@ -167,7 +186,7 @@ def render_task(state, week, task, result, gen_date):
         "### 2.1 修改文件清单",
         "| # | 修改文件/仓库 | 修改内容概述 |",
         "| --- | --- | --- |",
-        "【S6-FILL: git diff --stat <baseline.commit>..<branch>(来源: 分支 diff)】",
+        file_list_slot,
         "### 2.2 修改原理与设计实现",
         "【S6-FILL: 修改原理(来源: 上游周报分析 + S4 修复记录/failure_memory)】",
         "### 2.3 上库代码",
@@ -210,8 +229,7 @@ def render_task(state, week, task, result, gen_date):
         "测试范围：【S6-FILL: 实际验证套件路径】",
         f"遗留问题/问题单：{notes or '无'}",
         "【S6-FILL: BLOCKED/RESOURCE_BLOCKED/held/baseline 失败根因/安全边界违规(按需追加)】",
-        f"附件：分支 `{branch or '—'}`(本地，未推送；审阅后由人工推送)；日志 `{_log_path(branch)}`；"
-        f"结果 `workdirs/{task['pr']}/result.json`；diff stat：【S6-FILL: 来源: 分支 diff】",
+        attachment,
     ]
     return "\n".join(lines)
 

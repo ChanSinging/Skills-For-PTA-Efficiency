@@ -20,12 +20,14 @@ git checkout -q "$BASE"
 test -f "$TMP/agent/workdirs/189863/plan.json" || { echo "FAIL: plan.json missing"; exit 1; }
 git branch --list "adapt/2026-W34/189863_P1" | grep -q . && { echo "FAIL: branch created in dry-run"; exit 1; }
 
-# 2. 真实执行（skip build/test）：建分支、apply patch、写 result.json
+# 2. 真实执行（skip build/test）：建分支、apply patch、提交、写 result.json
 "$ROOT/adapt_pr.sh" --week 2026-W34 --pr 189863 --priority P1 \
   --action TEST_ENABLEMENT_REQUIRED --baseline-ref "$BASE" \
   --patch "$TMP/upstream.patch" --skip-build --skip-test --root "$TMP/agent"
 git branch --list "adapt/2026-W34/189863_P1" | grep -q . || { echo "FAIL: branch not created"; exit 1; }
 grep -q "feature" demo.txt || { echo "FAIL: patch not applied"; exit 1; }
+# 分支必须携带提交（交付物是分支 diff，可审阅、可推送）
+git diff --stat "$BASE".."adapt/2026-W34/189863_P1" | grep -q "demo.txt" || { echo "FAIL: branch carries no commit"; exit 1; }
 python - "$TMP/agent/workdirs/189863/result.json" <<'PY'
 import json, sys
 r = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -61,8 +63,8 @@ if "$ROOT/adapt_pr.sh" --week W --pr 1 --priority P1 --baseline-ref "$BASE" \
 fi
 
 # 5. --tests passthrough: the custom test path must reach run_tests.py and run.
-# Test 2 applied the patch without committing, and checkout -b carries that dirty
-# tree forward — reset to a clean tree at the baseline first (throwaway repo).
+# Work units commit their change, but reset to a known-clean baseline anyway
+# (throwaway repo; every work unit starts from the baseline ref).
 git reset --hard -q "$BASE"
 # A fake npu-smi on PATH makes run_tests.py's card wait succeed instantly.
 mkdir -p "$TMP/bin"
@@ -99,4 +101,45 @@ PY
 # (a CWD-relative default would create .pta_adapt_agent/ inside the clone).
 test -f "$TMP/agent/workdirs/189865/junit/junit_results.xml" || { echo "FAIL: junit not in per-PR workdir"; exit 1; }
 test ! -e .pta_adapt_agent || { echo "FAIL: junit leaked into repo CWD"; exit 1; }
+
+# 6. --verify：不建分支、不提交；临时套用测试补丁、跑一遍、还原、写 result.json(branch="")
+git reset --hard -q "$BASE"
+cat > test_verify_cases.py <<'PY'
+def test_verify_case():
+    assert True
+PY
+git add test_verify_cases.py
+git diff --cached > "$TMP/verify_cases.patch"
+git reset --hard -q "$BASE"
+"$ROOT/adapt_pr.sh" --week 2026-W34 --pr 189866 --priority P2 \
+  --action TEST_ENABLEMENT_REQUIRED --baseline-ref "$BASE" \
+  --verify --patch "$TMP/verify_cases.patch" --root "$TMP/agent" --tests "test_verify_cases.py"
+git branch --list "adapt/2026-W34/189866_P2" | grep -q . && { echo "FAIL: verify created a branch"; exit 1; }
+test ! -e test_verify_cases.py || { echo "FAIL: verify patch not reverted"; exit 1; }
+python - "$TMP/agent/workdirs/189866/result.json" <<'PY'
+import json, sys
+r = json.load(open(sys.argv[1], encoding="utf-8"))
+assert r["branch"] == "", r
+assert r["build"] == "n/a", r
+assert r["status"] == "done", r
+assert r["tests"]["summary"]["pass"] == 1, r
+print("verify result.json ok")
+PY
+
+# 6b. --verify + 无法应用的补丁 → exit 0、status failed/apply、branch 为空
+"$ROOT/adapt_pr.sh" --week 2026-W34 --pr 189867 --priority P2 \
+  --action TEST_ENABLEMENT_REQUIRED --baseline-ref "$BASE" \
+  --verify --patch "$TMP/bad.patch" --root "$TMP/agent" --tests "test_passthrough.py" >/dev/null 2>&1
+grep -q '"status": "failed"' "$TMP/agent/workdirs/189867/result.json" || { echo "FAIL: verify apply-fail status"; exit 1; }
+grep -q '"branch": ""' "$TMP/agent/workdirs/189867/result.json" || { echo "FAIL: verify branch not empty"; exit 1; }
+
+# 6c. --verify 与 --commits/--skip-test 互斥 → 用法错误
+if "$ROOT/adapt_pr.sh" --week W --pr 1 --priority P1 --baseline-ref "$BASE" \
+   --verify --commits abc --root "$TMP/agent" >/dev/null 2>&1; then
+  echo "FAIL: --verify + --commits should error"; exit 1
+fi
+if "$ROOT/adapt_pr.sh" --week W --pr 1 --priority P1 --baseline-ref "$BASE" \
+   --verify --skip-test --root "$TMP/agent" >/dev/null 2>&1; then
+  echo "FAIL: --verify + --skip-test should error"; exit 1
+fi
 echo "PASS: adapt_pr.sh tests"

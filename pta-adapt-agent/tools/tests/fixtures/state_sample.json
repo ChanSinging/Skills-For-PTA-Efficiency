@@ -5,7 +5,8 @@
       "tasks": [
         {"id": "T-001", "pr": 189863, "action": "TEST_ENABLEMENT_REQUIRED", "task_type": "TEST_ENABLE", "priority": "P1", "branch": "adapt/2026-W34/189863_P1", "status": "in_progress", "attempts": 0, "max_attempts": 3, "result": {}, "notes": ""},
         {"id": "T-002", "pr": 193115, "action": "MONITOR_UPSTREAM", "task_type": "OBSERVE", "priority": "P2", "branch": "", "status": "pending", "attempts": 0, "max_attempts": 3, "result": {}, "notes": ""},
-        {"id": "T-003", "pr": 190672, "action": "TEST_ENABLEMENT_REQUIRED", "task_type": "TEST_ENABLE", "priority": "P2", "branch": "adapt/2026-W34/190672_P2", "status": "deferred", "attempts": 3, "max_attempts": 3, "result": {}, "notes": "hccl init failed 3x"}
+        {"id": "T-003", "pr": 190672, "action": "TEST_ENABLEMENT_REQUIRED", "task_type": "TEST_ENABLE", "priority": "P2", "branch": "adapt/2026-W34/190672_P2", "status": "deferred", "attempts": 3, "max_attempts": 3, "result": {}, "notes": "hccl init failed 3x"},
+        {"id": "T-004", "pr": 191111, "action": "TEST_ENABLEMENT_REQUIRED", "task_type": "TEST_ENABLE", "priority": "P2", "branch": "", "status": "done", "attempts": 1, "max_attempts": 3, "result": {}, "notes": "verify-only: no NPU adaptation needed; test run passed"}
       ]
     }
   },
