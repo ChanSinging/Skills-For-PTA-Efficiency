@@ -79,7 +79,11 @@ def test_week_report_covers_all_tasks():
 def test_week_report_blocked_and_notes():
     text = render()[WEEK_DOC]
     assert text.count("**BLOCKED**") == 1
-    assert "备注: hccl init failed 3x" in text
+    # execution tasks render the structured summary block; watch tasks a one-line 备注
+    assert text.count("**PR 测试移植与验证小结**") == 2
+    assert "【处理结论】" in text
+    assert "hccl init failed 3x" in text
+    assert "备注: 分类补漏（MONITOR_UPSTREAM）" in text
     assert "状态: done | build: ok" in text
     assert "测试: pass=1 fail=1 skip=0 error=0" in text
 
@@ -95,6 +99,28 @@ def test_deferred_conclusion_and_notes():
     text = render()["report_2026-08-16_190672.md"]
     assert "自验未完成(已阻塞)" in text
     assert "hccl init failed 3x" in text
+
+
+def test_task_doc_renders_summary_block():
+    text = render()["report_2026-08-16_191111.md"]
+    assert "**PR 测试移植与验证小结**" in text
+    assert "【处理结论】" in text
+    assert "【产物路径与补充说明】" in text
+    # the summary block replaces the old inline remaining-issues line
+    assert "遗留问题/问题单：" not in text
+
+
+def test_task_doc_without_notes_renders_placeholder():
+    # an execution task with empty notes (state inconsistency) still renders the
+    # summary heading with a visible placeholder — never the legacy label
+    state = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    task = {"id": "T-099", "pr": 999999, "action": "PTA_ADAPTATION_REQUIRED",
+            "task_type": "ADAPT", "priority": "P1", "branch": "", "status": "pending",
+            "attempts": 0, "max_attempts": 3, "result": {}, "notes": ""}
+    text = report_gen.render_task(state, WEEK, task, None, DATE)
+    assert "**PR 测试移植与验证小结**" in text
+    assert "未记录小结" in text
+    assert "遗留问题/问题单：" not in text
 
 
 def test_verify_task_renders_no_branch():

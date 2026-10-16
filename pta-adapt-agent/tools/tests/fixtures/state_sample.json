@@ -4,9 +4,9 @@
       "input_report": ".pta_upstream_watch/report_2026-08-16.md",
       "tasks": [
         {"id": "T-001", "pr": 189863, "action": "TEST_ENABLEMENT_REQUIRED", "task_type": "TEST_ENABLE", "priority": "P1", "branch": "adapt/2026-W34/189863_P1", "status": "in_progress", "attempts": 0, "max_attempts": 3, "result": {}, "notes": ""},
-        {"id": "T-002", "pr": 193115, "action": "MONITOR_UPSTREAM", "task_type": "OBSERVE", "priority": "P2", "branch": "", "status": "pending", "attempts": 0, "max_attempts": 3, "result": {}, "notes": ""},
-        {"id": "T-003", "pr": 190672, "action": "TEST_ENABLEMENT_REQUIRED", "task_type": "TEST_ENABLE", "priority": "P2", "branch": "adapt/2026-W34/190672_P2", "status": "deferred", "attempts": 3, "max_attempts": 3, "result": {}, "notes": "hccl init failed 3x"},
-        {"id": "T-004", "pr": 191111, "action": "TEST_ENABLEMENT_REQUIRED", "task_type": "TEST_ENABLE", "priority": "P2", "branch": "", "status": "done", "attempts": 1, "max_attempts": 3, "result": {}, "notes": "verify-only: no NPU adaptation needed; test run passed"}
+        {"id": "T-002", "pr": 193115, "action": "MONITOR_UPSTREAM", "task_type": "OBSERVE", "priority": "P2", "branch": "", "status": "pending", "attempts": 0, "max_attempts": 3, "result": {}, "notes": "分类补漏（MONITOR_UPSTREAM）：示例观察项，不改变 ProcessGroupHCCL 契约；不进入 S4。"},
+        {"id": "T-003", "pr": 190672, "action": "TEST_ENABLEMENT_REQUIRED", "task_type": "TEST_ENABLE", "priority": "P2", "branch": "adapt/2026-W34/190672_P2", "status": "deferred", "attempts": 3, "max_attempts": 3, "result": {}, "notes": "【处理结论】\n- 上游更新：示例 PR —— 新增 DCP save/load API（fixture 样例）\n- 处理方式：adapt —— 需 NPU 侧用例（示例）\n- 结论：自验未完成（已阻塞）：HCCL 初始化连续失败 3 次（hccl init failed 3x）\n\n【用例移植与结果】\n- test/distributed/checkpoint/test_save_load_api.py —— 本轮未跑通（阻塞于环境）\n\n【关键适配与踩坑排查】\n- HCCL init failed → 根因：环境/资源类（示例）→ 处理：记录 failure_memory 并升级人工\n\n【产物路径与补充说明】\n- 分支：adapt/2026-W34/190672_P2（本地，未推送）\n- 结果：workdirs/190672/result.json"},
+        {"id": "T-004", "pr": 191111, "action": "TEST_ENABLEMENT_REQUIRED", "task_type": "TEST_ENABLE", "priority": "P2", "branch": "", "status": "done", "attempts": 1, "max_attempts": 3, "result": {}, "notes": "【处理结论】\n- 上游更新：示例 PR —— 测试面更新（fixture 样例）\n- 处理方式：verify —— 仅测试面变更，不建分支、不提交\n- 结论：自验通过：无需 NPU 适配，用例通过\n\n【用例移植与结果】\n- test/distributed/example_test.py::TestExample —— 逐字移植 → pass\n\n【关键适配与踩坑排查】\n- 无 —— 基线已含被测语义（示例）\n\n【产物路径与补充说明】\n- 结果：workdirs/191111/result.json\n- 分支：无（verify 处理）"}
       ]
     }
   },

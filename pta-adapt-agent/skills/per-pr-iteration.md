@@ -186,7 +186,7 @@ For rows whose module Output validation plan prescribes layers, verify in the fi
 
 ## 8. State Write-back
 
-After every work unit and every classification decision, update the task record in `state.json` (same `id`): `status` (in_progress at start; done/deferred per Section 5), `attempts`, `branch` (cleared to `""` when the triage lands on verify — Section 2 step 2), `result` (the result.json object, with the rerun `tests` replacing the original when a flaky rerun passed), `notes` (including the handling and any deviation from the plan). Never modify the plan file; never push. The report stage (S5-S6) reads state.json plus the workdir result files.
+After every work unit and every classification decision, update the task record in `state.json` (same `id`): `status` (in_progress at start; done/deferred per Section 5), `attempts`, `branch` (cleared to `""` when the triage lands on verify — Section 2 step 2), `result` (the result.json object, with the rerun `tests` replacing the original when a flaky rerun passed), `notes` (including the handling and any deviation from the plan). Author `notes` in the canonical 《PR 测试移植与验证小结》 format (four sections: 【处理结论】【用例移植与结果】【关键适配与踩坑排查】【产物路径与补充说明】) for execution tasks — the full template and rules live in `output-and-report.md` Section 2.2; non-execution tasks keep the one-line Chinese 备注. Record per-issue causality in 【关键适配与踩坑排查】 as it is root-caused (symptom → 根因 → 处理), while the evidence is still fresh. Never modify the plan file; never push. The report stage (S5-S6) reads state.json plus the workdir result files.
 
 ## 9. Dry-run / Self-check
 

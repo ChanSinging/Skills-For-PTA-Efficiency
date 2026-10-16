@@ -8,6 +8,17 @@ from pathlib import Path
 
 EXECUTION_TYPES = ("ADAPT", "TEST_ENABLE", "BACKPORT")
 
+# Execution tasks carry the structured PR test-porting & verification summary as their
+# notes (template: skills/output-and-report.md Section 2.2); watch tasks keep a one-line
+# 备注. Both render as their own markdown block, never inline.
+SUMMARY_HEADING = "**PR 测试移植与验证小结**"
+
+
+def _notes_lines(task_type, notes):
+    if task_type in EXECUTION_TYPES:
+        return [SUMMARY_HEADING, "", notes]
+    return [f"备注: {notes}"]
+
 CONCLUSION = {
     "done": "自验通过",
     "failed": "自验未通过",
@@ -119,7 +130,8 @@ def render_week(week, input_report, tasks, results):
         if _is_blocked(t):
             lines.append("**BLOCKED**: 达到迭代上限，建议人工介入。")
         if t.get("notes"):
-            lines.append(f"备注: {t['notes']}")
+            lines.append("")
+            lines.extend(_notes_lines(t.get("task_type", ""), t["notes"]))
         lines.append("")
     lines.append("## 观察与 do-not-sync")
     for t in tasks:
@@ -227,10 +239,22 @@ def render_task(state, week, task, result, gen_date):
         f"{conclusion}。【S6-FILL: 补充说明】",
         "## 五、转测说明",
         "测试范围：【S6-FILL: 实际验证套件路径】",
-        f"遗留问题/问题单：{notes or '无'}",
+    ]
+    if notes:
+        lines.append("")
+        lines.extend(_notes_lines(task["task_type"], notes))
+        lines.append("")
+    else:
+        # An execution task without notes is a state inconsistency (S5 must author
+        # them, template in output-and-report.md Section 2.2); still render the
+        # summary heading with a visible placeholder instead of the legacy label.
+        lines.append("")
+        lines.extend(_notes_lines(task["task_type"], "【处理结论】\n- （未记录小结——状态不一致，请人工确认）"))
+        lines.append("")
+    lines.extend([
         "【S6-FILL: BLOCKED/RESOURCE_BLOCKED/held/baseline 失败根因/安全边界违规(按需追加)】",
         attachment,
-    ]
+    ])
     return "\n".join(lines)
 
 

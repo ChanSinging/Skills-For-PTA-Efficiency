@@ -49,7 +49,33 @@ Load `$PTA_AGENT_ROOT/workdirs/<pr>/result.json` for the task. A missing file wh
 - `status` — the merged outcome: `done` when `result.json.status == "done"` and no failing test in `tests.summary`; `deferred` when the record is already deferred (S4 wrote it); `failed` only for a degraded P0/P1 failure record (`failure-and-gate.md` Section 3 row 3). Only the five status values of `failure-and-gate.md` Section 5 are ever written.
 - `attempts` — `result.json.attempts`.
 - `result` — the result.json object, extended with `validation` (the Section 2.1 evidence).
-- `notes` — the finalized notes (flaky verdicts, layer gaps, deferral reasons, remaining work).
+- `notes` — the finalized notes (flaky verdicts, layer gaps, deferral reasons, remaining work), authored in the canonical format below.
+
+**Notes format — 《PR 测试移植与验证小结》 (execution tasks only).** The task `notes` is the single source of the rendered summary block: for every execution task (ADAPT / TEST_ENABLE / BACKPORT — including a gated row that never executed) the tool renders the heading `**PR 测试移植与验证小结**` followed by the notes verbatim. Author the notes as exactly these four sections, in this order, each introduced by its literal label on its own line, blank lines between sections, `- ` bullets inside; start the body directly with the first label (never repeat the heading):
+
+```text
+【处理结论】
+- 上游更新：<what the PR adds/changes; landed commit + date; in-baseline or not>
+- 处理方式：<verify / adapt / TEST_ENABLE / BACKPORT, and why that handling>
+- 结论：<verdict — 自验通过 / 自验未通过 / 未执行(门控原因) / 自验未完成(已阻塞,原因); pass counts when run>
+
+【用例移植与结果】
+- <per layer (Layer 1-4 order): test path, ported verbatim vs adapted, what it asserts>
+- 结果：pass=<n> fail=<n> skip=<n> error=<n>，crash=...，pytest_rc=...；junit: workdirs/<pr>/junit/junit_results.xml
+- skip 说明：<per skip: the upstream gate / missing dependency — a skip is a layer gap, never a failure>
+
+【关键适配与踩坑排查】
+- <symptom> → 根因：<root cause> → 处理：<fix>   (one bullet per issue; "无（...）" when none)
+
+【产物路径与补充说明】
+- patch / 分支（commit @ ref, base, 本地未推送 — or 无 for verify）/ 结果 workdirs/<pr>/result.json / remaining gaps
+```
+
+Rules:
+
+- Preserve every key fact: test names, counts, error codes, commit hashes, patch line counts, paths — restructure, never drop.
+- A gated execution row keeps all four sections: gating reason in 【处理结论】, planned use cases in 【用例移植与结果】, "无" in 【关键适配与踩坑排查】, planned branch + 尚未创建 in 【产物路径与补充说明】.
+- Non-execution tasks (OBSERVE / DEFER / FOLLOW) do NOT get the block: their `notes` is a single Chinese line — `<source category>: <what the PR changes>; <impact verdict>; 不进入 S4。`
 
 The task record in state.json is the source of the BLOCKED marker: S6 decides it from the TASK RECORD (`status == "deferred"`, or `attempts >= max_attempts` with `status != "done"`), NOT from the workdir result file. Keep the record and the result.json consistent — a deferred record with a stale result.json status is a rendering error, not a tool bug.
 
@@ -71,7 +97,7 @@ python tools/report_gen.py \
 - One test-handover document per execution task (`task_type` in {ADAPT, TEST_ENABLE, BACKPORT}), named `report_<date>_<pr>.md`. Non-execution tasks (OBSERVE / DEFER / FOLLOW / DEP_CHECK) get no document.
 - The weekly summary report `report_<date>.md` — the task overview table for ALL tasks of the week (status / attempts), the per-task details (result status, branch, test counts, the BLOCKED line for blocked records, the task notes), the observe / do-not-sync list, the branch list, and the closing safety note. It is fully machine-rendered: S6 never edits it — the `S6-FILL` slots, the human-attention markers, and the layer evidence live in the per-task documents (Sections 3.1-3.3).
 - `--state` and `--out-dir` are required; `--workdir` defaults to `.pta_adapt_agent/workdirs` (tool fallback; S6 always passes the absolute `$PTA_AGENT_ROOT/workdirs`).
-- The tool fills every machine field: the PR link, the baseline environment line, the generation date, the self-verification conclusion from the task-record `status` (done → passed; failed → not passed; deferred → not completed / blocked; pending → not executed this round; in_progress → in progress), the three not-involved comparison rows, the functional-verification table from `result.json` (build status, pass/fail/skip/error counts, failing-test rows), the task notes in the remaining-issues line, and the attachment line (branch, build log, result path). A verify-handling task (`branch` empty — single test run, no code committed, `build: "n/a"`) renders the no-code-change attachment and the no-code-change file-list slot instead of the branch diff.
+- The tool fills every machine field: the PR link, the baseline environment line, the generation date, the self-verification conclusion from the task-record `status` (done → passed; failed → not passed; deferred → not completed / blocked; pending → not executed this round; in_progress → in progress), the three not-involved comparison rows, the functional-verification table from `result.json` (build status, pass/fail/skip/error counts, failing-test rows), the task notes as their own rendered block — the `**PR 测试移植与验证小结**` heading followed by the task notes for execution tasks, a one-line `备注:` for non-execution tasks — and the attachment line (branch, build log, result path). A verify-handling task (`branch` empty — single test run, no code committed, `build: "n/a"`) renders the no-code-change attachment and the no-code-change file-list slot instead of the branch diff.
 - The tool leaves two kinds of explicit gaps in each per-task document, both visible in the rendered text:
   - **`S6-FILL` slots** — bracketed markers carrying the ASCII token `S6-FILL`; S6 fills every one (Section 3.1) before the handoff. The Section 6 self-check greps for the token — it must be gone from every document.
   - **human placeholders** — the requirement link, the requirement owner, the transfer person / verifier, and the upstream-PR link. These are for the human reviewer; the agent NEVER fills them.
@@ -97,10 +123,10 @@ Fill every `S6-FILL` slot in the per-task documents from the records only — ne
 
 For every task, insert the following into its document at the stated anchor — content from the records only. `Section N` here refers to the generated document unless a stage file is named.
 
-- **BLOCKED recommendation** (task record `status == "deferred"`, or `attempts >= max_attempts` with `status != "done"`): below the remaining-issues line of Section 5, append the human-intervention point — the remaining-work text from the task's `notes`, extended by a matching `failure_memory` solution when one exists (`failure-and-gate.md` Section 6). When the notes are empty and no memory entry matches, append the generic report-language marker stating that manual confirmation is required — never invent technical content beyond the records.
-- **RESOURCE_BLOCKED marker** (`result.json` `tests.resource_blocked == true`, `failure-and-gate.md` Section 3 row 5): append the marker with the resource reason S4 recorded (`per-pr-iteration.md` Sections 3.2/3.3) below the remaining-issues line.
+- **BLOCKED recommendation** (task record `status == "deferred"`, or `attempts >= max_attempts` with `status != "done"`): below the notes block of Section 5 (the rendered `**PR 测试移植与验证小结**` block / `备注:` line), append the human-intervention point — the remaining-work text from the task's `notes`, extended by a matching `failure_memory` solution when one exists (`failure-and-gate.md` Section 6). When the notes are empty and no memory entry matches, append the generic report-language marker stating that manual confirmation is required — never invent technical content beyond the records.
+- **RESOURCE_BLOCKED marker** (`result.json` `tests.resource_blocked == true`, `failure-and-gate.md` Section 3 row 5): append the marker with the resource reason S4 recorded (`per-pr-iteration.md` Sections 3.2/3.3) below the notes block.
 - **Layer evidence** (this file's Section 2.1): insert the evidence block below the Section 4.4 table, before the Section 4.5 heading — anchor by the headings the tool rendered.
-- **Held-row marker** (never released at the plan review): append the held marker below the remaining-issues line — the missing-file list and the report-language phrase stating that human confirmation is still required before the task can execute; content from the task record's `notes` only. Released rows render normally.
+- **Held-row marker** (never released at the plan review): append the held marker below the notes block — the missing-file list and the report-language phrase stating that human confirmation is still required before the task can execute; content from the task record's `notes` only. Released rows render normally.
 - **Baseline failure** (`baseline.status == "BASELINE_FAILED"`, never recovered in S3 — no S5 merge happened): append the baseline-failure paragraph to Section 5 of EVERY document generated this week — the ROOT_CAUSE from the `failure_memory` baseline entry (`root_cause` + `log` path) and the human-intervention note (`baseline-and-build.md` Section 6). No automatic retry.
 - **Safety-boundary violation** (flagged during the run): append the safety-boundary paragraph (`failure-and-gate.md` Sections 3 row 7 / 7.2) to Section 5 of every document generated this week AND to the handoff message. No further work until a human resolves it.
 
@@ -143,7 +169,7 @@ cd "<pta-adapt-agent>"
 python tools/report_gen.py --state tools/tests/fixtures/state_sample.json --workdir tools/tests/fixtures/workdirs_sample --out-dir <any dir>
 ```
 
-Verify the rendered output: exactly one week folder (`2026-08-16`) holding the weekly summary report `report_2026-08-16.md` plus exactly three documents (`189863`, `190672`, `191111`) and NO document for the OBSERVE task (`193115`); every template section present; the weekly report carries the overview table with all four tasks, the observe row in the do-not-sync list, the deferred task's BLOCKED line with its notes, and the branch list (the two branch-carrying tasks only); the deferred task renders the blocked conclusion with its notes carried; the in-progress task renders its conclusion; the fixture result (189863) renders the build status and the test counts with the failing-test row; the task without a workdir (190672) renders the not-executed functional-verification row; the verify-handling task (191111, `branch` empty) renders the no-code-change attachment and file-list slot, its weekly detail line carries the tool's no-branch verify marker (no `adapt/...` branch shown), and it appears in no branch list; the human placeholders and the `S6-FILL` slots are present (the drill runs the tool only — the slots stay unfilled by design); the baseline tag renders in both environment tables.
+Verify the rendered output: exactly one week folder (`2026-08-16`) holding the weekly summary report `report_2026-08-16.md` plus exactly three documents (`189863`, `190672`, `191111`) and NO document for the OBSERVE task (`193115`); every template section present; the weekly report carries the overview table with all four tasks, the observe row in the do-not-sync list, the deferred task's BLOCKED line with its notes, and the branch list (the two branch-carrying tasks only); the deferred task renders the blocked conclusion with its notes carried; the in-progress task renders its conclusion; the execution tasks render their notes as the `**PR 测试移植与验证小结**` block (four sections) and the OBSERVE task as a one-line `备注:`; the fixture result (189863) renders the build status and the test counts with the failing-test row; the task without a workdir (190672) renders the not-executed functional-verification row; the verify-handling task (191111, `branch` empty) renders the no-code-change attachment and file-list slot, its weekly detail line carries the tool's no-branch verify marker (no `adapt/...` branch shown), and it appears in no branch list; the human placeholders and the `S6-FILL` slots are present (the drill runs the tool only — the slots stay unfilled by design); the baseline tag renders in both environment tables.
 
 Self-check checklist — every item must hold before the weekly run hands the week to a human:
 
@@ -154,7 +180,7 @@ Self-check checklist — every item must hold before the weekly run hands the we
 5. Every BLOCKED row carries a recommendation from the records (notes / failure_memory); every resource-blocked result carries the RESOURCE_BLOCKED marker; every never-released held row carries the held marker (Section 3.2).
 6. Branch cleanup listed every `adapt/*` branch with its diff stat and deleted NOTHING; every task branch appears in its task document; verify-handling tasks have no branch and no branch-list entry; the doc set and the local branches are consistent (Section 4).
 7. The human handoff names the week's report folder, the branch list, and the reference push commands labeled HUMAN-EXECUTED; the only approval point is the week's report folder + branch diff (Section 5).
-8. This file contains no CJK characters (English-only skill text).
+8. This file contains no CJK characters except the quoted notes-template literals of Section 2.2 (English-only skill text otherwise).
 9. No machine field, human placeholder, or other task's document was edited; every slot filled from the records only (Section 3.3).
 
 If any check fails, fix the state (or escalate per the referenced section). Only a passing S5-S6 closes the week.
