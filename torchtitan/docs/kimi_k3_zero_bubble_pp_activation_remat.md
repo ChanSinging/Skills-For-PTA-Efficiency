@@ -1,6 +1,6 @@
 # Kimi K3 7B 在 Ascend 950DT 上的 Zero-Bubble PP 与重计算实验报告
 
-> 日期：2026-11-13 ～ 2026-11-14
+> 日期：2026-11-13 ～ 2026-11-15（2026-11-15 追加 MoonEP / V 形结果，见 4.6、6、8 节）
 > 平台：8 x Ascend 950DT，torchtitan 0.4.0 + torchtitan-ascend
 > 目标：评估 InterleavedZeroBubble / ZBVZeroBubble / DualPipeV 与激活重计算的组合，寻找 32768 tokens x 8 microbatches 的可行配置
 
@@ -169,11 +169,49 @@ config.model.local_compile_regions = []
 | 显存 | 76-88 GiB reserved |
 | 步数 | 10 步稳定 |
 
+注：上表是 11-13 的旧分支 `_final` 运行；当前 main 代码在相同配方下为 4,510 tok/s/device、31.8% MFU、74.97 GiB（11-15 复测，见 4.6），旧数字仅作历史对照。
+
 不加 AC 的 1F1B 在 32768 tokens in-flight 时即 OOM。
 
-### 4.5 2 机 16 卡验证（进行中）
+### 4.5 2 机 16 卡验证
 
-`kimi_k3_7b_npu_1f1b_ac_2node`（DP-shard 8 / EP 4 / PP 2，16 卡，1F1B + FullActivationRematConfig）已于 2026-11-14 启动，报告撰写时仍处于 inductor benchmark / 编译阶段，尚无 step 结果。
+`kimi_k3_7b_npu_1f1b_ac_2node`（DP-shard 8 / EP 4 / PP 2，16 卡，1F1B + FullActivationRematConfig，32768 x 8）已于 2026-11-14 完成 10 步：
+
+| 指标 | 数值 |
+|------|------|
+| 吞吐 | 4,400-4,413 tok/s/device |
+| 算力 | 96.8-97.1 TFLOPS/device |
+| MFU | 31.0-31.1% |
+| 显存 | 70.5-79.2 GiB |
+| 步耗时 | 29.8 s/step |
+| 16 卡合计 | 约 1.55 PFLOPS |
+
+与同代码单机对照（dp_shard 4：4,461 tok/s/device、98.1 TFLOPS、31.5% MFU）相比，跨节点 PP P2P 加 8 路 FSDP reduce-scatter 每设备只损失约 1% 吞吐（98.9% 扩展效率）。
+
+### 4.6 周末追加：MoonEP 引擎下的 V 形调度（2026-11-15）
+
+11-15 用 MoonEP 适配引擎重跑 V 形调度，单机 8 卡、1024 x 4、10 步，`DefaultActivationRematConfig`（不是 Full），MoonEP 引擎对 V 形自动关闭 `attn_res_cache`：
+
+| 调度（MoonEP + Default AC） | rank 0 峰值 | rank 4 峰值 | 全 rank 最大 reserved | 吞吐 | 对照：原生 EP + Replayable AC |
+|------------------------------|-------------|-------------|------------------------|------|-------------------------------|
+| ZBVZeroBubble | 27.8 GiB | 38.1 GiB | 38.5 GiB | 985 tok/s/device；21.7 TFLOPS；7.0% MFU | 72.4 GiB；185 tok/s/device |
+| DualPipeV | 27.8 GiB | 36.3 GiB | 36.6 GiB | 1,476 tok/s/device；32.5 TFLOPS；10.4% MFU | 72.1 GiB；489 tok/s/device |
+
+同一周末的 1F1B 对照（32768 x 8 + Full AC）：
+
+| 实现 | 步耗时 | 吞吐 | MFU | 最大 reserved |
+|------|--------|------|-----|----------------|
+| 原生 EP + expandable segments | 29.06 s/step | 4,510 tok/s/device | 31.8% | 74.97 GiB |
+| MoonEP + expandable segments | 26.65 s/step | 4,918 tok/s/device | 34.7% | 83.56 GiB |
+
+注意事项：
+
+- rank 4 峰值从 72.1-72.4 GiB 降到 36.3-38.1 GiB，但引擎（MoonEP）、重计算（Replayable -> Default）、数据 packing、token 预算同时变化，不能把差异归因于单一变量。
+- Default 策略下 MoonEP 专家的 region 被标记为 `recompute=False`，低显存可能部分来自专家未整体重算；本轮未验证 Full，也未采集回放覆盖率。
+- 名义 token 预算只有 16,384/step，是目标 32k x 8（1,048,576/step）的 1/64，不能外推到目标预算。
+- 周末没有新的 IZB 数据；IZB 仍只有 11-14 的 2048 x 4（55.5-56.7 GiB、2,550 tok/s/device）。
+- 本轮未采集 profiler / NPU event 数据，只有主机端步耗时，没有 kernel 与通信的分解。
+- MFU 按 22,001,281,920 FLOPs/token 与 A100 回退峰值 312 TFLOPS 估算，不是 950DT 的真实 MFU。
 
 ---
 
@@ -232,13 +270,15 @@ ValueError: ... attn_res_cache is not supported with V-shaped placement ...
 
 | 调度 | backward 形态 | torch_remat | 可重放 AC | 额外补丁 | NPU 实测 |
 |------|---------------|-------------|-----------|----------|----------|
-| 1F1B | 单次完整 backward | 支持 | 不需要 | 无 | 32k x 8 通过 |
+| 1F1B | 单次完整 backward | 支持 | 不需要 | 无 | 32k x 8 通过（单机与 2 机 16 卡均通过） |
 | Interleaved1F1B | 单次完整 backward | 支持 | 不需要 | 无 | 未单独测 |
-| InterleavedZeroBubble | input/weight 两遍 | Default 策略失败 | 可用但费显存 | 无（loop 式，cache 可用） | 2048 x 4 通过（无 AC） |
-| ZBVZeroBubble | input/weight 两遍 | 未验证 | 可用但费显存 | `attn_res_cache=False` | 1024 x 4 通过 |
-| DualPipeV | input/weight 两遍 | 未验证 | 可用但费显存 | `attn_res_cache=False` | 1024 x 4 通过 |
+| InterleavedZeroBubble | input/weight 两遍 | Default 策略失败；Full 待测 | 可用但费显存 | 无（loop 式，cache 可用） | 2048 x 4 通过（无 AC）；32768 x 8 在 inductor 阶段 segfault |
+| ZBVZeroBubble | input/weight 两遍 | Default + MoonEP 通过（10 步）；Full 未验证 | 原生 EP 下费显存（rank 4 72.4 GiB）；MoonEP + Default 最大 reserved 38.5 GiB | `attn_res_cache=False`（MoonEP 自动关闭） | 1024 x 4 通过；MoonEP 985 tok/s/device |
+| DualPipeV | input/weight 两遍 | Default + MoonEP 通过（10 步）；Full 未验证 | 原生 EP 下费显存（rank 4 72.1 GiB）；MoonEP + Default 最大 reserved 36.6 GiB | `attn_res_cache=False`（MoonEP 自动关闭） | 1024 x 4 通过；MoonEP 1,476 tok/s/device |
 
 通用前提：`donated_buffer=False`、`local_compile_regions=[]`（NPU）。
+
+2026-11-15 周末追加：V 形在 MoonEP + `DefaultActivationRematConfig` 下完成 10 步，显存显著低于原生 EP + Replayable AC，但 token 预算只有 16,384/step（目标的 1/64），Full 策略未验证，也没有 profiler / event 数据；目前仍没有同预算下的 ZB 与 1F1B 受控对照。
 
 ---
 
@@ -303,6 +343,8 @@ Applied TorchTitan process-local compatibility backports [199884, 200238, 200199
 4. **V 形调度**：ZBV/DualPipeV 在 PP=2 下没有 virtual stage 收益，且需要关闭 block cache、增加传输、负载倾斜；如果追求吞吐，DualPipeV 在 1024 x 4 下有 2.6 倍优势，但需接受 8/13 层集中在 rank 4 的显存与计算倾斜。
 5. **NPU 专属 workaround**：`local_compile_regions=[]` 必须保留；`donated_buffer=False` 在启用 compile 的 split backward 场景下需要保留。
 6. **重计算策略选择**：在 1F1B 上优先 `FullActivationRematConfig`；零气泡上先验证 `FullActivationRematConfig`，再决定是否继续使用 `ReplayableBlockCheckpoint`。
+7. **周末追加结论（2026-11-15）**：到目前为止，没有任何证据显示 IZB / ZBV / DualPipeV 在目标 32768 x 8 预算下有显存或吞吐收益。V 形在 1024 x 4 + MoonEP + `DefaultActivationRematConfig` 下把 rank 4 峰值从 72.1-72.4 GiB 降到 36.3-38.1 GiB（全 rank 最大 reserved 36.6-38.5 GiB），但名义 token 预算只有 16,384/step（目标的 1/64），且引擎、重计算策略、packing 同时变化，不能作为调度收益的证据。周末未采集 profiler / NPU event，服务器上最新的 trace 仍是 11-13 的 1F1B profiling，因此"profiler 下收益不明显"目前既不能证实也不能证伪。
+8. **下一步**：要把调度对比升级为结论，需要同预算（32768 x 8）、同 `FullActivationRematConfig`、同 packing 的 1F1B vs IZB vs ZBV vs DualPipeV 受控实验，并加 event/profiler 分解。V 形值得在 MoonEP 引擎 + Full AC 下继续向更大 token 预算推进，而不是停在 1024 x 4；IZB 则先解决 32768 x 8 的 inductor 崩溃。
 
 ---
 
@@ -310,8 +352,9 @@ Applied TorchTitan process-local compatibility backports [199884, 200238, 200199
 
 - [ ] 运行 `kimi_k3_7b_npu_izb_full_ac`（建议 1024 x 4、3-10 步），确认 IZB + `FullActivationRematConfig` 在 NPU 上是否可用。
 - [ ] 若通过，重新测量 IZB / ZBV / DualPipeV + torch_remat 的显存上限，更新第 6 节矩阵。
-- [ ] 收集 2 机 16 卡 `kimi_k3_7b_npu_1f1b_ac_2node` 的 step 结果（显存、吞吐、loss）。
+- [x] 收集 2 机 16 卡 `kimi_k3_7b_npu_1f1b_ac_2node` 的 step 结果（显存、吞吐、loss），见 4.5。
 - [ ] 评估 PP=4 / 双机场景下 ZB + Full AC 相对 1F1B 的收益（需要先解决 V 形 cache 与负载均衡问题）。
+- [ ] 在 MoonEP 引擎 + `FullActivationRematConfig` 下把 V 形推到更大 token 预算，并采集 event / profiler 分解（周末只有 1024 x 4、主机端步耗时）。
 - [ ] 确认 `npu_chunk_kda_bwd` 在 4096 x 4 下的失败是显存边界问题还是算子问题（AOE/acl_meta 报错）。
 
 ---
