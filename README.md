@@ -56,6 +56,7 @@ Skills-For-PTA-Efficiency/
 | `docs/npu_p2p_memory_leak_analysis.md` | Pipeline P2P 显存泄漏分析：HCCL `dist.irecv` buffer 引用导致逐步泄漏 |
 | `k3_train/DEBUG_REPORT_kimi_k3_npu_1f1b*.md` | Kimi K3 1F1B 在 8×910B2 上的调试记录：修复 14 个问题后训练完整跑通 |
 | `k3_train/Kimi_K3_8Node_64Rank_NPU_Bringup_20261115.md` | 八机 64 卡（dp_shard 32 × PP 2，EP 4）迁移与跑通报告：triton-ascend 宿主机依赖、64 卡 HCCL 与 PP 卡死根因、干净重启检查单、日志路径与 10 步正式任务的可行性评估 |
+| `k3_train/Kimi_K3_GraphPP_Comparison_20261221.md` | Kimi K3 7B GraphPP 对比实验报告：Eager PP vs GraphPP 50 步精度与吞吐验收（+11.6% MFU、-13.0% 显存），以及 4 卡 Graph FSDP4+EP4（1-mb / GA4 控制变量）vs 8 卡 GraphPP 的 Step-7 Profiling 全维拆解（99.2% 扩展效率、-46.7% 活跃显存） |
 | `llama3/llama3_npu_test_report.md` | Llama3-8B 训练测试用例报告：A2 / A5 平台 5 种并行配置，定位 13 项缺陷 |
 | `scripts/_npu_workarounds.py` | NPU 适配补丁集合（A2 平台 6 项 patch，含加载自检标记） |
 | `scripts/run_qwen3_reshard_test.sh` | Qwen3 reshard 测试脚本 |
